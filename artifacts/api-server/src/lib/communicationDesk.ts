@@ -1,0 +1,202 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+import {
+  db, b2bBusinessProfilesTable as profiles, b2bCompanyMembersTable as members,
+  b2bCompanyTasksTable as tasks, b2bCompanyTaskReportsTable as reports,
+  workflowNotificationsTable as notifications, workflowApprovalsTable as approvals,
+  geminiWorkspaceTurnsTable as turns, memoryStore, memoryCounters,
+} from "@workspace/db";
+import type { z } from "zod/v4";
+import { GetCommunicationDeskResponse } from "@workspace/api-zod";
+import { isLogisticsFounder } from "./logisticsListingAuth";
+import { saveMemoryInTransaction } from "./memoryService";
+import { DESK_AGENT, DESK_SESSION, DeskError, assertDeskDecision, deskHash, type DeskInput, type DeskDecision } from "./communicationDeskPolicy";
+
+type Workspace = z.infer<typeof GetCommunicationDeskResponse>;
+type Section = Workspace["sections"][number];
+type Item = Section["items"][number];
+export type DeskContext = {
+  userId: string; owner: string; founder: boolean; profileId?: number;
+  memberId?: number; teamAccess: boolean;
+};
+const LIMIT = 100;
+const iso = (d: Date) => d.toISOString();
+
+/** Same ownership/active-membership rules, without requireMyCompany's lazy insert. */
+export async function getDeskContext(userId: string): Promise<DeskContext> {
+  const founder = isLogisticsFounder(userId);
+  const [owned] = await db.select().from(profiles).where(eq(profiles.ownerClerkUserId, userId)).limit(1);
+  const [membership] = await db.select().from(members).where(and(
+    eq(members.clerkUserId, userId),
+    ...(owned ? [eq(members.businessProfileId, owned.id)] : [eq(members.status, "active")]),
+  )).limit(1);
+  if (membership && membership.status !== "active") throw new DeskError(403, "Firma üyeliği etkin değil.");
+  const profile = owned ?? (membership ? (await db.select().from(profiles).where(eq(profiles.id, membership.businessProfileId)).limit(1))[0] : undefined);
+  if (!profile && !founder) throw new DeskError(403, "Etkin firma üyeliği veya mevcut kurucu yetkisi gerekiyor.");
+  return {
+    userId, founder, owner: profile?.ownerClerkUserId ?? userId,
+    profileId: profile?.id, memberId: membership?.id,
+    teamAccess: founder || Boolean(profile && profile.ownerClerkUserId === userId) ||
+      Boolean(membership && ["admin", "manager"].includes(membership.role) && !membership.isPilotAssistant),
+  };
+}
+function taskScope(ctx: DeskContext) {
+  return and(eq(tasks.businessProfileId, ctx.profileId ?? -1),
+    ...(ctx.teamAccess ? [] : [eq(tasks.assigneeMemberId, ctx.memberId ?? -1)]));
+}
+async function validateTask(ctx: DeskContext, taskId?: number) {
+  if (taskId === undefined) return;
+  const [row] = await db.select({ id: tasks.id }).from(tasks).where(and(taskScope(ctx), eq(tasks.id, taskId))).limit(1);
+  if (!row) throw new DeskError(403, "Göreve erişim doğrulanamadı.");
+}
+function unavailable(key: Section["key"], message: string): Section {
+  return { key, state: "unavailable", message, items: [], limited: false };
+}
+async function section(key: Section["key"], load: () => Promise<Item[]>, message = ""): Promise<Section> {
+  try {
+    const items = await load();
+    return { key, state: "ready", message, items: items.slice(0, LIMIT), limited: items.length > LIMIT };
+  } catch {
+    return unavailable(key, "Kayıtlar okunamadı. Bu bir boş liste değildir; mevcut şema/bağlantı doğrulanmalıdır.");
+  }
+}
+type RecordState = {
+  record: DeskInput; submittedBy: string; inputHash: string; contentHash: string;
+  status: string; event: { actor: string; action: string; at: string; note?: string; previousId?: string };
+};
+function recordState(row: typeof memoryStore.$inferSelect): RecordState | null {
+  const s = row.stateData as Partial<RecordState> | null;
+  if (!s || !s.record || !s.event || typeof s.record.title !== "string" ||
+      typeof s.record.body !== "string" || typeof s.contentHash !== "string" ||
+      typeof s.event.actor !== "string" || typeof s.status !== "string") return null;
+  return s as RecordState;
+}
+function memoryItem(row: typeof memoryStore.$inferSelect, s: RecordState): Item {
+  return {
+    id: row.id, title: s.record.title, body: s.record.body, status: s.status,
+    source: `${s.record.source} · elle eklenen kaynak etiketi`, at: iso(row.createdAt),
+    version: row.version, hash: s.contentHash, actor: s.event.actor,
+    correlationId: row.topic, ...(s.record.taskId ? { taskId: s.record.taskId } : {}),
+  };
+}
+
+export async function getCommunicationDesk(ctx: DeskContext): Promise<Workspace> {
+  const taskSection = ctx.profileId ? await section("tasks", async () =>
+    (await db.select().from(tasks).where(taskScope(ctx)).orderBy(desc(tasks.updatedAt)).limit(LIMIT + 1))
+      .map(t => ({ id: String(t.id), taskId: t.id, title: t.title, body: t.description,
+        status: t.status, source: "Şirket görevleri", at: iso(t.updatedAt),
+        mine: t.assigneeMemberId === ctx.memberId || t.createdByClerkUserId === ctx.userId })),
+  ) : unavailable("tasks", "Bu hesap için mevcut firma kaydı bulunamadı; otomatik firma/üyelik oluşturulmadı.");
+  const reportSection = ctx.profileId ? await section("reports", async () =>
+    (await db.select({ r: reports, title: tasks.title }).from(reports).innerJoin(tasks, eq(reports.taskId, tasks.id))
+      .where(taskScope(ctx)).orderBy(desc(reports.createdAt)).limit(LIMIT + 1))
+      .map(({ r, title }) => ({ id: `report:${r.id}`, title, body: r.content, status: "recorded",
+        source: "Görev raporu", at: iso(r.createdAt), taskId: r.taskId, actor: `Üye #${r.authorMemberId}` })),
+  ) : unavailable("reports", "Firma kaydı olmadan görev raporları okunamaz.");
+  const notificationSection = await section("notifications", async () =>
+    (await db.select().from(notifications).where(eq(notifications.recipientClerkUserId, ctx.userId))
+      .orderBy(desc(notifications.createdAt)).limit(LIMIT + 1))
+      .map(n => ({ id: String(n.id), title: n.title, body: n.body, status: n.readAt ? "read" : "unread",
+        source: n.type, at: iso(n.createdAt) })),
+  );
+  const approvalSection = ctx.founder && ctx.profileId ? await section("approvals", async () =>
+    (await db.select().from(approvals).where(and(eq(approvals.businessProfileId, ctx.profileId!), eq(approvals.ownerClerkUserId, ctx.userId)))
+      .orderBy(desc(approvals.updatedAt)).limit(LIMIT + 1))
+      .map(a => ({ id: `workflow:${a.id}`, title: a.title, body: a.summary, status: a.status,
+        source: "Mevcut iş akışı · bu masada salt okunur", at: iso(a.updatedAt) })),
+    "Mevcut iş akışı kayıtları salt okunur. Bu ekran otomatik onay veya iş yürütmez.",
+  ) : unavailable("approvals", "Mevcut iş akışı onayları için kurucu ve bağlı firma gerekir.");
+  const aiSection = ctx.founder ? await section("ai", async () =>
+    (await db.select().from(turns).where(eq(turns.ownerClerkUserId, ctx.userId)).orderBy(desc(turns.createdAt)).limit(LIMIT + 1))
+      .map(t => ({ id: `gemini:${t.id}`, title: t.instruction.slice(0, 160), body: t.reply ?? t.failureMessage ?? "Yanıt henüz yok.",
+        status: t.status, source: "Mevcut Gemini geçmişi · yeni model çağrısı yapılmadı", at: iso(t.createdAt) })),
+  ) : unavailable("ai", "Kurucunun özel Gemini geçmişi ekip üyelerine açılmaz.");
+
+  const memorySection = await section("memory", async () => {
+    const rows = await db.select().from(memoryStore).where(and(eq(memoryStore.ownerClerkUserId, ctx.owner),
+      eq(memoryStore.sessionKey, DESK_SESSION), eq(memoryStore.agentName, DESK_AGENT)))
+      .orderBy(desc(memoryStore.createdAt), desc(memoryStore.version)).limit(LIMIT + 1);
+    return rows.flatMap(row => {
+      const state = recordState(row);
+      if (!state) throw new Error("Invalid stored desk record");
+      // Ordinary/pilot members do not acquire access to other members' records.
+      if (!ctx.teamAccess && state.submittedBy !== ctx.userId) return [];
+      return [{ ...memoryItem(row, state), body: `${state.event.action}${state.event.note ? `: ${state.event.note}` : ""}\n${state.record.evidence ? `Kanıt referansı: ${state.record.evidence}\n` : ""}${state.record.body}` }];
+    });
+  }, "Yalnız bu masanın ortak kayıt sürümleri. Diğer özel hafıza oturumları paylaşılmaz.");
+  const history = { ...memorySection, key: "history" as const, message: "Kaydedilmiş sürüm/aktör/karar geçmişi; bütün sistemin değiştirilemez audit günlüğü değildir." };
+  const latest = new Map<string, Item>();
+  for (const item of memorySection.items) if (item.correlationId && !latest.has(item.correlationId)) latest.set(item.correlationId, item);
+  const messages: Section = { ...memorySection, key: "messages", items: [...latest.values()], message: "Ortak elle eklenen mesaj, rapor ve AI çıktıları. Kaynak etiketi ajan kimliğini doğrulamaz." };
+  if (ctx.founder && memorySection.state === "ready") {
+    const recordedApprovals = [...latest.values()].filter(i => ["pending_review", "approved", "rejected", "revision_requested"].includes(i.status));
+    if (approvalSection.state === "ready") approvalSection.items = [...recordedApprovals, ...approvalSection.items];
+    else if (recordedApprovals.length) {
+      approvalSection.message += " Ortak masa karar kayıtları ayrıca gösteriliyor.";
+      // Keep legacy unavailable status honest; UI still renders known records.
+      approvalSection.items = recordedApprovals;
+    }
+  }
+  let countersAvailable = false;
+  try { await db.select({ version: memoryCounters.currentVersion }).from(memoryCounters).limit(0); countersAvailable = true; } catch { /* explicit block below */ }
+  const writesAvailable = memorySection.state === "ready" && countersAvailable;
+  return { isFounder: ctx.founder, writesAvailable,
+    writeBlockReason: writesAvailable ? "" : "Mevcut hafıza tabloları doğrulanamadı. Kayıt/karar kapalı; tablo veya migration oluşturulmadı.",
+    sections: [taskSection, reportSection, notificationSection, approvalSection, aiSection, memorySection, history, messages] };
+}
+
+export async function createDeskRecord(ctx: DeskContext, input: DeskInput): Promise<Item> {
+  if (!ctx.founder && ["CIO", "WelatTR"].includes(input.source)) throw new DeskError(403, "Kurucu kaynak etiketi yalnız kurucu tarafından kullanılabilir.");
+  await validateTask(ctx, input.taskId);
+  return db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${ctx.owner}:${DESK_SESSION}:${input.requestId}`}, 0))`);
+    const [previous] = await tx.select().from(memoryStore).where(and(
+      eq(memoryStore.ownerClerkUserId, ctx.owner), eq(memoryStore.sessionKey, DESK_SESSION),
+      eq(memoryStore.agentName, DESK_AGENT), eq(memoryStore.topic, input.requestId),
+    )).orderBy(desc(memoryStore.version)).limit(1);
+    const inputHash = deskHash({ input, actor: ctx.userId });
+    if (previous) {
+      const state = recordState(previous);
+      if (!state || state.inputHash !== inputHash) throw new DeskError(409, "Aynı istek kimliği farklı içerikle kullanılamaz.");
+      return memoryItem(previous, state);
+    }
+    const state: RecordState = {
+      record: input, submittedBy: ctx.userId, inputHash,
+      contentHash: deskHash({ record: input, submittedBy: ctx.userId }),
+      status: input.kind === "message" ? "recorded" : "pending_review",
+      event: { actor: ctx.userId, action: "record_created", at: new Date().toISOString() },
+    };
+    const row = await saveMemoryInTransaction(tx, {
+      ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: DESK_AGENT,
+      topic: input.requestId, stateData: state, sourceOrigin: "manual_desk",
+      agentIdentity: ctx.userId, verificationStatus: "raw_import",
+    });
+    return memoryItem(row, state);
+  });
+}
+
+export async function decideDeskRecord(ctx: DeskContext, id: string, input: DeskDecision): Promise<Item> {
+  if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "CIO kararı yalnız kurucunun kendi çalışma alanında verilebilir.");
+  return db.transaction(async tx => {
+    const scope = and(eq(memoryStore.ownerClerkUserId, ctx.owner),
+      eq(memoryStore.sessionKey, DESK_SESSION), eq(memoryStore.agentName, DESK_AGENT));
+    const [target] = await tx.select().from(memoryStore).where(and(scope, eq(memoryStore.id, id))).limit(1);
+    if (!target) throw new DeskError(404, "İncelenecek kayıt bulunamadı.");
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${ctx.owner}:${DESK_SESSION}:${target.topic}`}, 0))`);
+    const [latest] = await tx.select().from(memoryStore).where(and(scope, eq(memoryStore.topic, target.topic)))
+      .orderBy(desc(memoryStore.version)).limit(1);
+    const old = latest && recordState(latest);
+    if (!old || latest.id !== id) throw new DeskError(409, "Güncel sürümü yeniden açın.");
+    const recomputed = deskHash({ record: old.record, submittedBy: old.submittedBy });
+    if (recomputed !== old.contentHash) throw new DeskError(409, "İçerik bütünlüğü doğrulanamadı.");
+    assertDeskDecision(ctx.founder, { version: latest.version, hash: recomputed, status: old.status }, input);
+    const next: RecordState = {
+      ...old, status: input.decision,
+      event: { actor: ctx.userId, action: input.decision, at: new Date().toISOString(), note: input.note, previousId: latest.id },
+    };
+    const saved = await saveMemoryInTransaction(tx, {
+      ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: DESK_AGENT, topic: target.topic,
+      stateData: next, sourceOrigin: "manual_desk", agentIdentity: ctx.userId, verificationStatus: "raw_import",
+    });
+    return memoryItem(saved, next);
+  });
+}

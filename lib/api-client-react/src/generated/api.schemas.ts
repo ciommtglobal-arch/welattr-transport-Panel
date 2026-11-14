@@ -5,6 +5,120 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface DeskItem {
+  id: string;
+  title: string;
+  body: string;
+  status: string;
+  source: string;
+  at: string;
+  taskId?: number;
+  mine?: boolean;
+  version?: number;
+  hash?: string;
+  actor?: string;
+  correlationId?: string;
+}
+
+export type DeskSectionKey = typeof DeskSectionKey[keyof typeof DeskSectionKey];
+
+
+export const DeskSectionKey = {
+  tasks: 'tasks',
+  reports: 'reports',
+  notifications: 'notifications',
+  approvals: 'approvals',
+  ai: 'ai',
+  memory: 'memory',
+  history: 'history',
+  messages: 'messages',
+} as const;
+
+export type DeskSectionState = typeof DeskSectionState[keyof typeof DeskSectionState];
+
+
+export const DeskSectionState = {
+  ready: 'ready',
+  unavailable: 'unavailable',
+} as const;
+
+export interface DeskSection {
+  key: DeskSectionKey;
+  state: DeskSectionState;
+  message: string;
+  items: DeskItem[];
+  limited: boolean;
+}
+
+export interface CommunicationDesk {
+  isFounder: boolean;
+  writesAvailable: boolean;
+  writeBlockReason: string;
+  sections: DeskSection[];
+}
+
+export type DeskRecordInputKind = typeof DeskRecordInputKind[keyof typeof DeskRecordInputKind];
+
+
+export const DeskRecordInputKind = {
+  message: 'message',
+  report: 'report',
+  ai_output: 'ai_output',
+} as const;
+
+export type DeskRecordInputSource = typeof DeskRecordInputSource[keyof typeof DeskRecordInputSource];
+
+
+export const DeskRecordInputSource = {
+  CIO: 'CIO',
+  WelatTR: 'WelatTR',
+  ChatGPT: 'ChatGPT',
+  Gemini: 'Gemini',
+  Ekip: 'Ekip',
+} as const;
+
+export interface DeskRecordInput {
+  requestId: string;
+  kind: DeskRecordInputKind;
+  source: DeskRecordInputSource;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  body: string;
+  /** @minimum 1 */
+  taskId?: number;
+  /** @maxLength 300 */
+  evidence?: string;
+}
+
+export type DeskDecisionInputDecision = typeof DeskDecisionInputDecision[keyof typeof DeskDecisionInputDecision];
+
+
+export const DeskDecisionInputDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export interface DeskDecisionInput {
+  /** @minimum 1 */
+  version: number;
+  /** @pattern ^[a-f0-9]{64}$ */
+  hash: string;
+  decision: DeskDecisionInputDecision;
+  /**
+     * @minLength 3
+     * @maxLength 2000
+     */
+  note: string;
+}
+
 /**
  * AgentMail message.received event; verified using the original raw bytes
  */

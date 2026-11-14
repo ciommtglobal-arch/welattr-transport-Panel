@@ -33,6 +33,7 @@ function Shell({ children }: { children: ReactNode }) {
             <span className="truncate text-sm font-bold tracking-[0.18em]">MMT <span className="font-normal text-foreground/50">GLOBAL</span></span>
             <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-primary sm:inline">Gemini çalışma alanı</span>
           </div>
+          {import.meta.env.DEV ? <Link href="/staff/iletisim-masasi" className="ml-auto shrink-0 text-xs text-foreground/55 hover:text-primary" data-testid="link-communication-desk">İletişim masası</Link> : null}
           <UserButton />
         </div>
       </header>

@@ -136,6 +136,103 @@ export const ReceiveTelegramMarketUpdateBody = zod.record(zod.string(), zod.unkn
 export const ReceiveTelegramMarketUpdateResponse = zod.unknown()
 
 
+export const GetCommunicationDeskResponse = zod.object({
+  "isFounder": zod.boolean(),
+  "writesAvailable": zod.boolean(),
+  "writeBlockReason": zod.string(),
+  "sections": zod.array(zod.object({
+  "key": zod.enum(['tasks', 'reports', 'notifications', 'approvals', 'ai', 'memory', 'history', 'messages']),
+  "state": zod.enum(['ready', 'unavailable']),
+  "message": zod.string(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "status": zod.string(),
+  "source": zod.string(),
+  "at": zod.string(),
+  "taskId": zod.int().optional(),
+  "mine": zod.boolean().optional(),
+  "version": zod.int().optional(),
+  "hash": zod.string().optional(),
+  "actor": zod.string().optional(),
+  "correlationId": zod.string().optional()
+})),
+  "limited": zod.boolean()
+}))
+})
+
+
+export const createDeskRecordBodyTitleMin = 2;
+export const createDeskRecordBodyTitleMax = 160;
+
+export const createDeskRecordBodyBodyMax = 8000;
+
+
+export const createDeskRecordBodyEvidenceMax = 300;
+
+
+
+export const CreateDeskRecordBody = zod.object({
+  "requestId": zod.uuid(),
+  "kind": zod.enum(['message', 'report', 'ai_output']),
+  "source": zod.enum(['CIO', 'WelatTR', 'ChatGPT', 'Gemini', 'Ekip']),
+  "title": zod.string().min(createDeskRecordBodyTitleMin).max(createDeskRecordBodyTitleMax),
+  "body": zod.string().min(1).max(createDeskRecordBodyBodyMax),
+  "taskId": zod.int().min(1).optional(),
+  "evidence": zod.string().max(createDeskRecordBodyEvidenceMax).optional()
+})
+
+export const CreateDeskRecordResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "status": zod.string(),
+  "source": zod.string(),
+  "at": zod.string(),
+  "taskId": zod.int().optional(),
+  "mine": zod.boolean().optional(),
+  "version": zod.int().optional(),
+  "hash": zod.string().optional(),
+  "actor": zod.string().optional(),
+  "correlationId": zod.string().optional()
+})
+
+
+export const DecideDeskRecordParams = zod.object({
+  "id": zod.uuid()
+})
+
+
+export const decideDeskRecordBodyHashRegExp = new RegExp('^[a-f0-9]{64}$');
+export const decideDeskRecordBodyNoteMin = 3;
+export const decideDeskRecordBodyNoteMax = 2000;
+
+
+
+export const DecideDeskRecordBody = zod.object({
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(decideDeskRecordBodyHashRegExp),
+  "decision": zod.enum(['approved', 'rejected', 'revision_requested']),
+  "note": zod.string().min(decideDeskRecordBodyNoteMin).max(decideDeskRecordBodyNoteMax)
+})
+
+export const DecideDeskRecordResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "status": zod.string(),
+  "source": zod.string(),
+  "at": zod.string(),
+  "taskId": zod.int().optional(),
+  "mine": zod.boolean().optional(),
+  "version": zod.int().optional(),
+  "hash": zod.string().optional(),
+  "actor": zod.string().optional(),
+  "correlationId": zod.string().optional()
+})
+
+
 export const GetGeminiWorkspaceResponse = zod.object({
   "mode": zod.enum(['preview_drafts_only']),
   "model": zod.string(),

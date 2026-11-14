@@ -54,6 +54,7 @@ import type {
   B2BRequestInput,
   B2BRequestPage,
   B2BRequestStatusUpdate,
+  CommunicationDesk,
   CompanyFundAmendment,
   CompanyFundAmendmentInput,
   CompanyFundInput,
@@ -75,6 +76,9 @@ import type {
   ConstructionQuoteStatusUpdate,
   CopiedMarketAdsInput,
   CopiedMarketAdsResult,
+  DeskDecisionInput,
+  DeskItem,
+  DeskRecordInput,
   ErrorEnvelope,
   ErrorResponse,
   ExportCompanyRecordsParams,
@@ -737,6 +741,226 @@ export const useReceiveTelegramMarketUpdate = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getReceiveTelegramMarketUpdateMutationOptions(options));
+    }
+
+export const getGetCommunicationDeskUrl = () => {
+
+
+
+
+  return `/api/communication-desk`
+}
+
+export const getCommunicationDesk = async ( options?: Parameters<typeof customFetch>[1]): Promise<CommunicationDesk> => {
+
+  return customFetch<CommunicationDesk>(getGetCommunicationDeskUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCommunicationDeskQueryKey = () => {
+    return [
+    `/api/communication-desk`
+    ] as const;
+    }
+
+
+export const getGetCommunicationDeskQueryOptions = <TData = Awaited<ReturnType<typeof getCommunicationDesk>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCommunicationDesk>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCommunicationDeskQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCommunicationDesk>>> = ({ signal }) => getCommunicationDesk({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCommunicationDesk>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCommunicationDeskQueryResult = NonNullable<Awaited<ReturnType<typeof getCommunicationDesk>>>
+export type GetCommunicationDeskQueryError = ErrorType<void>
+
+
+
+export function useGetCommunicationDesk<TData = Awaited<ReturnType<typeof getCommunicationDesk>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCommunicationDesk>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCommunicationDeskQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDeskRecordUrl = () => {
+
+
+
+
+  return `/api/communication-desk/records`
+}
+
+export const createDeskRecord = async (deskRecordInput: DeskRecordInput, options?: Parameters<typeof customFetch>[1]): Promise<DeskItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<DeskItem>(getCreateDeskRecordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deskRecordInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDeskRecordMutationKey = () => ['createDeskRecord'] as const;
+
+export const getCreateDeskRecordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeskRecord>>, TError,CreateDeskRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeskRecord>>, TError,CreateDeskRecordMutationVariables, TContext> => {
+
+const mutationKey = getCreateDeskRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeskRecord>>, CreateDeskRecordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDeskRecord(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDeskRecordMutationResult = NonNullable<Awaited<ReturnType<typeof createDeskRecord>>>
+    export type CreateDeskRecordMutationBody = BodyType<DeskRecordInput>
+    export type CreateDeskRecordMutationError = ErrorType<void>
+    export type CreateDeskRecordMutationVariables = {data: BodyType<DeskRecordInput>}
+
+    export const useCreateDeskRecord = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeskRecord>>, TError,CreateDeskRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDeskRecord>>,
+        TError,
+        CreateDeskRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDeskRecordMutationOptions(options));
+    }
+
+export const getDecideDeskRecordUrl = (id: string,) => {
+
+
+
+
+  return `/api/communication-desk/records/${id}/decision`
+}
+
+export const decideDeskRecord = async (id: string,
+    deskDecisionInput: DeskDecisionInput, options?: Parameters<typeof customFetch>[1]): Promise<DeskItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<DeskItem>(getDecideDeskRecordUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deskDecisionInput)
+  }
+);}
+
+
+
+
+
+export const getDecideDeskRecordMutationKey = () => ['decideDeskRecord'] as const;
+
+export const getDecideDeskRecordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideDeskRecord>>, TError,DecideDeskRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideDeskRecord>>, TError,DecideDeskRecordMutationVariables, TContext> => {
+
+const mutationKey = getDecideDeskRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideDeskRecord>>, DecideDeskRecordMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  decideDeskRecord(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideDeskRecordMutationResult = NonNullable<Awaited<ReturnType<typeof decideDeskRecord>>>
+    export type DecideDeskRecordMutationBody = BodyType<DeskDecisionInput>
+    export type DecideDeskRecordMutationError = ErrorType<void>
+    export type DecideDeskRecordMutationVariables = {id: string;data: BodyType<DeskDecisionInput>}
+
+    export const useDecideDeskRecord = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideDeskRecord>>, TError,DecideDeskRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof decideDeskRecord>>,
+        TError,
+        DecideDeskRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideDeskRecordMutationOptions(options));
     }
 
 export const getGetGeminiWorkspaceUrl = () => {

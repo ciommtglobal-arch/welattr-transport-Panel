@@ -22,13 +22,20 @@ export interface SaveMemoryInput {
 }
 
 export async function saveMemory(input: SaveMemoryInput) {
+  return db.transaction(tx => saveMemoryInTransaction(tx, input));
+}
+
+/** Reuse the existing version counter within a caller's atomic audit operation. */
+export async function saveMemoryInTransaction(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  input: SaveMemoryInput,
+) {
   if (!input.ownerClerkUserId || !input.sessionKey || !input.topic) {
     throw new Error("Memory owner, session and topic are required.");
   }
 
   const now = new Date();
 
-  return db.transaction(async (tx) => {
     const [counter] = await tx
       .insert(memoryCounters)
       .values({
@@ -80,7 +87,6 @@ export async function saveMemory(input: SaveMemoryInput) {
       .returning();
 
     return saved;
-  });
 }
 
 export async function getLatestMemory(input: {

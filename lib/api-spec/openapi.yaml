@@ -204,6 +204,69 @@ paths:
           description: Source/group not permitted
         '503':
           description: Persistence failed; provider may retry
+  /communication-desk:
+    get:
+      operationId: getCommunicationDesk
+      responses:
+        "200":
+          description: Preview-only scoped records; unavailable sections are explicit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunicationDesk"
+        "403":
+          description: No active workspace access
+        "404":
+          description: Disabled outside development
+  /communication-desk/records:
+    post:
+      operationId: createDeskRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeskRecordInput"
+      responses:
+        "200":
+          description: Recorded without calling an AI or dispatching any action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeskItem"
+        "409":
+          description: Request conflict
+        "503":
+          description: Existing memory schema unavailable
+  /communication-desk/records/{id}/decision:
+    post:
+      operationId: decideDeskRecord
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeskDecisionInput"
+      responses:
+        "200":
+          description: CIO record-only decision, no operational side effects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeskItem"
+        "403":
+          description: Founder required
+        "409":
+          description: Reviewed content or status changed
+        "503":
+          description: Existing memory schema unavailable
   /gemini/workspace:
     get:
       operationId: getGeminiWorkspace
@@ -4605,6 +4668,74 @@ components:
       name: pageSize
       schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
   schemas:
+    DeskItem:
+      type: object
+      required: [id, title, body, status, source, at]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        body: {type: string}
+        status: {type: string}
+        source: {type: string}
+        at: {type: string}
+        taskId: {type: integer}
+        mine: {type: boolean}
+        version: {type: integer}
+        hash: {type: string}
+        actor: {type: string}
+        correlationId: {type: string}
+    DeskSection:
+      type: object
+      required: [key, state, message, items, limited]
+      properties:
+        key:
+          type: string
+          enum: [tasks, reports, notifications, approvals, ai, memory, history, messages]
+        state:
+          type: string
+          enum: [ready, unavailable]
+        message: {type: string}
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeskItem"
+        limited: {type: boolean}
+    CommunicationDesk:
+      type: object
+      required: [isFounder, writesAvailable, writeBlockReason, sections]
+      properties:
+        isFounder: {type: boolean}
+        writesAvailable: {type: boolean}
+        writeBlockReason: {type: string}
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeskSection"
+    DeskRecordInput:
+      type: object
+      required: [requestId, kind, source, title, body]
+      properties:
+        requestId: {type: string, format: uuid}
+        kind:
+          type: string
+          enum: [message, report, ai_output]
+        source:
+          type: string
+          enum: [CIO, WelatTR, ChatGPT, Gemini, Ekip]
+        title: {type: string, minLength: 2, maxLength: 160}
+        body: {type: string, minLength: 1, maxLength: 8000}
+        taskId: {type: integer, minimum: 1}
+        evidence: {type: string, maxLength: 300}
+    DeskDecisionInput:
+      type: object
+      required: [version, hash, decision, note]
+      properties:
+        version: {type: integer, minimum: 1}
+        hash: {type: string, pattern: "^[a-f0-9]{64}$"}
+        decision:
+          type: string
+          enum: [approved, rejected, revision_requested]
+        note: {type: string, minLength: 3, maxLength: 2000}
     LogisticsEmailEvent:
       type: object
       additionalProperties: true

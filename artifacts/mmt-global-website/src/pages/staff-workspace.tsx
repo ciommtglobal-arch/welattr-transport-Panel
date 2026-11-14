@@ -138,6 +138,7 @@ export function FounderDashboard() {
             <Link href="/staff/medya-merkezi">Medya Merkezi</Link>
             <Link href="/staff/insaat-teklifleri">İnşaat teklifleri</Link>
             <Link href="/staff/lojistik-ilanlari">Lojistik İlanları</Link>
+            {import.meta.env.DEV ? <Link href="/staff/iletisim-masasi" data-testid="link-communication-desk">İletişim Masası (önizleme)</Link> : null}
           </nav>
           <UserButton />
         </header>
