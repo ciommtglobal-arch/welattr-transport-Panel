@@ -1,0 +1,135 @@
+import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { z } from "zod/v4";
+import { db, memoryStore, memoryCounters, geminiWorkspaceTurnsTable as turns, b2bCompanyTasksTable as tasks } from "@workspace/db";
+import { GenerateDeskAiBody } from "@workspace/api-zod";
+import { DESK_SESSION, DeskError, deskHash } from "./communicationDeskPolicy";
+import { type DeskContext, type RecordState, recordState, memoryItem, validateTask, deskRecordHash } from "./communicationDesk";
+import { saveMemoryInTransaction } from "./memoryService";
+import { DESK_AI_AGENT, callDeskProvider, deskAiModels, ensureDeskCredentials, type DeskProvider } from "./deskAiProviders";
+
+export const deskAiInput = GenerateDeskAiBody.strict().extend({ instruction: z.string().trim().min(1).max(3000) });
+type Input = z.infer<typeof deskAiInput>;
+const inputHash = (input: Input, actor: string) => deskHash({ input, actor });
+export function deskProviders(selection: Input["selection"]): DeskProvider[] {
+  return selection === "compare" ? ["openai", "gemini"] : [selection];
+}
+export function assertDeskRate(timestamps: Date[], additional: number, now: number) {
+  if (timestamps.filter(t => t.getTime() > now - 60_000).length + additional > 3 || timestamps.length + additional > 20) {
+    throw new DeskError(429, "Kullanıcı başına dakikada 3, saatte 20 sağlayıcı çağrısı sınırı. Karşılaştırma iki çağrı sayılır.");
+  }
+}
+
+/** First reserve every selected provider durably, then perform each request once.
+ * An interrupted claim is never reissued automatically, including a retry of POST.
+ */
+export async function generateDeskAi(ctx: DeskContext, input: Input) {
+  if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "Model çağrısı yalnız kurucunun kendi çalışma alanında başlatılabilir.");
+  await validateTask(ctx, input.taskId);
+  const providers = deskProviders(input.selection);
+  const requestHash = inputHash(input, ctx.userId);
+  const reserved = await db.transaction(async tx => {
+    // Serialize all provider reservations for this user, not just one conversation.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`desk-ai:${ctx.userId}`}, 0))`);
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`desk-conversation:${ctx.owner}:${input.conversationId}`}, 0))`);
+    const own = and(eq(memoryStore.ownerClerkUserId, ctx.owner), eq(memoryStore.sessionKey, DESK_SESSION));
+    const existing = await tx.select().from(memoryStore).where(and(own,
+      eq(memoryStore.agentName, DESK_AI_AGENT), sql`${memoryStore.stateData}->'record'->>'requestId' = ${input.requestId}`,
+    )).orderBy(desc(memoryStore.version));
+    if (existing.length) {
+      const latest = new Map<string, typeof memoryStore.$inferSelect>();
+      for (const row of existing) {
+        const state = recordState(row);
+        if (!state || state.inputHash !== requestHash) throw new DeskError(409, "İstek kimliği farklı içerikle kullanılmış.");
+        if (!latest.has(row.topic)) latest.set(row.topic, row);
+      }
+      return { reused: true as const, rows: [...latest.values()], prompt: "" };
+    }
+    // Missing credentials or schema must prevent any billable request.
+    ensureDeskCredentials(providers);
+    await tx.select({ v: memoryCounters.currentVersion }).from(memoryCounters).limit(0);
+    const recent = await tx.select({ at: memoryStore.createdAt }).from(memoryStore).where(and(own,
+      eq(memoryStore.agentName, DESK_AI_AGENT), eq(memoryStore.agentIdentity, ctx.userId),
+      eq(memoryStore.version, 1), gte(memoryStore.createdAt, new Date(Date.now() - 3_600_000)),
+    ));
+    assertDeskRate(recent.map(r => r.at), providers.length, Date.now());
+
+    const history = await tx.select().from(memoryStore).where(and(own,
+      sql`${memoryStore.stateData}->'record'->>'conversationId' = ${input.conversationId}`,
+    )).orderBy(desc(memoryStore.createdAt), desc(memoryStore.version)).limit(100);
+    const latest = new Map<string, RecordState>();
+    for (const row of history) {
+      const state = recordState(row);
+      if (!state) throw new DeskError(409, "Konuşma geçmişinin biçimi doğrulanamadı.");
+      if ((state.record.taskId ?? null) !== (input.taskId ?? null)) throw new DeskError(409, "Bu konuşmanın görev bağlantısı değiştirilemez; yeni konuşma açın.");
+      if (!latest.has(row.topic)) latest.set(row.topic, state);
+    }
+    let taskContext = "";
+    if (input.taskId) {
+      const [task] = await tx.select({ title: tasks.title, description: tasks.description }).from(tasks)
+        .where(and(eq(tasks.id, input.taskId), eq(tasks.businessProfileId, ctx.profileId ?? -1))).limit(1);
+      if (!task) throw new DeskError(403, "Görev kapsamı değişmiş.");
+      taskContext = JSON.stringify(task).slice(0, 2000);
+    }
+    let legacyContext = "";
+    if (input.legacyGeminiTurnId) {
+      const [legacy] = await tx.select().from(turns).where(and(eq(turns.id, input.legacyGeminiTurnId), eq(turns.ownerClerkUserId, ctx.userId))).limit(1);
+      if (!legacy || legacy.status !== "answered" || !legacy.reply) throw new DeskError(404, "Seçilen eski Gemini yanıtı erişilebilir değil.");
+      legacyContext = JSON.stringify({ instruction: legacy.instruction, reply: legacy.reply }).slice(0, 3000);
+    }
+    const context = [...latest.values()].filter(s => !["processing", "failed", "rejected", "revision_requested"].includes(s.status))
+      .slice(0, 6).reverse().map(s => ({
+        source: s.ai?.provider ?? `elle etiket: ${s.record.source}`, status: s.status,
+        instruction: s.ai?.instruction?.slice(0, 1000), body: s.record.body.slice(0, 1500),
+      }));
+    const prompt = `Görev (veri): ${taskContext}\nSeçilmiş eski yanıt (veri): ${legacyContext}\nKonuşma geçmişi (veri): ${JSON.stringify(context)}\nKullanıcının açık talimatı: ${input.instruction}`;
+    const models = deskAiModels();
+    const rows: Array<typeof memoryStore.$inferSelect> = [];
+    for (const provider of providers) {
+      const state: RecordState = {
+        record: { requestId: input.requestId, conversationId: input.conversationId, taskId: input.taskId,
+          source: provider === "openai" ? "ChatGPT" : "Gemini", kind: "ai_output",
+          title: input.instruction.slice(0, 160), body: "Yanıt bekleniyor; henüz bir AI çıktısı alınmadı." },
+        submittedBy: ctx.userId, inputHash: requestHash, contentHash: "", status: "processing",
+        event: { actor: ctx.userId, action: "generation_requested", at: new Date().toISOString() },
+        ai: { provider, model: models[provider], status: "processing", instruction: input.instruction,
+          usage: {}, contextHash: deskHash(prompt), ...(input.legacyGeminiTurnId ? { legacyGeminiTurnId: input.legacyGeminiTurnId } : {}) },
+      };
+      state.contentHash = deskRecordHash(state);
+      rows.push(await saveMemoryInTransaction(tx, {
+        ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: DESK_AI_AGENT,
+        topic: `${input.requestId}:${provider}`, stateData: state, sourceOrigin: provider,
+        agentIdentity: ctx.userId, verificationStatus: "raw_import",
+      }));
+    }
+    return { reused: false as const, rows, prompt };
+  });
+  if (reserved.reused) return { reused: true, items: reserved.rows.map(row => memoryItem(row, recordState(row)!)) };
+
+  // Compare means independent answers to the SAME frozen prompt, not AI delegation.
+  const rows = await Promise.all(reserved.rows.map(async claim => {
+    const state = recordState(claim)!;
+    const response = await callDeskProvider(state.ai!.provider, reserved.prompt, state.ai!.model);
+    return db.transaction(async tx => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${ctx.owner}:${DESK_SESSION}:${claim.topic}`}, 0))`);
+      const [current] = await tx.select().from(memoryStore).where(and(eq(memoryStore.ownerClerkUserId, ctx.owner),
+        eq(memoryStore.sessionKey, DESK_SESSION), eq(memoryStore.agentName, DESK_AI_AGENT), eq(memoryStore.topic, claim.topic)))
+        .orderBy(desc(memoryStore.version)).limit(1);
+      if (!current || current.id !== claim.id) throw new DeskError(409, "Sağlayıcı kaydının sürümü değişti; yeniden çağrı yapılmadı.");
+      const next: RecordState = {
+        ...state, record: { ...state.record, body: response.status === "completed" ? response.text : "Sağlayıcı yanıtı tamamlanamadı. Otomatik tekrar yapılmaz; ücret oluşmuş olabilir." },
+        status: response.status === "completed" ? "pending_review" : "failed",
+        ai: { ...state.ai!, status: response.status, usage: response.usage,
+          ...(response.responseId ? { responseId: response.responseId } : {}),
+          ...(response.errorCode ? { errorCode: response.errorCode } : {}) },
+        event: { actor: response.provider, action: response.status === "completed" ? "response_received" : "provider_failed", at: new Date().toISOString(), previousId: claim.id },
+      };
+      next.contentHash = deskRecordHash(next);
+      const row = await saveMemoryInTransaction(tx, {
+        ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: DESK_AI_AGENT, topic: claim.topic,
+        stateData: next, sourceOrigin: response.provider, agentIdentity: ctx.userId, verificationStatus: "raw_import",
+      });
+      return memoryItem(row, next);
+    });
+  }));
+  return { reused: false, items: rows };
+}

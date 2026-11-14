@@ -5,6 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type DeskItemProvider = typeof DeskItemProvider[keyof typeof DeskItemProvider];
+
+
+export const DeskItemProvider = {
+  openai: 'openai',
+  gemini: 'gemini',
+} as const;
+
 export interface DeskItem {
   id: string;
   title: string;
@@ -18,6 +26,16 @@ export interface DeskItem {
   hash?: string;
   actor?: string;
   correlationId?: string;
+  conversationId?: string;
+  instruction?: string;
+  provider?: DeskItemProvider;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  providerStatus?: string;
+  errorCode?: string;
+  legacyGeminiTurnId?: string;
 }
 
 export type DeskSectionKey = typeof DeskSectionKey[keyof typeof DeskSectionKey];
@@ -50,11 +68,46 @@ export interface DeskSection {
   limited: boolean;
 }
 
+export type CommunicationDeskAiModels = {
+  openai: string;
+  gemini: string;
+  maxOutputTokens: number;
+};
+
 export interface CommunicationDesk {
   isFounder: boolean;
   writesAvailable: boolean;
   writeBlockReason: string;
   sections: DeskSection[];
+  aiModels?: CommunicationDeskAiModels;
+}
+
+export type DeskAiInputSelection = typeof DeskAiInputSelection[keyof typeof DeskAiInputSelection];
+
+
+export const DeskAiInputSelection = {
+  openai: 'openai',
+  gemini: 'gemini',
+  compare: 'compare',
+} as const;
+
+export interface DeskAiInput {
+  requestId: string;
+  conversationId: string;
+  selection: DeskAiInputSelection;
+  /**
+     * @minLength 1
+     * @maxLength 3000
+     */
+  instruction: string;
+  /** @minimum 1 */
+  taskId?: number;
+  legacyGeminiTurnId?: string;
+}
+
+export interface DeskAiResult {
+  items: DeskItem[];
+  reused: boolean;
 }
 
 export type DeskRecordInputKind = typeof DeskRecordInputKind[keyof typeof DeskRecordInputKind];
@@ -95,6 +148,7 @@ export interface DeskRecordInput {
   taskId?: number;
   /** @maxLength 300 */
   evidence?: string;
+  conversationId?: string;
 }
 
 export type DeskDecisionInputDecision = typeof DeskDecisionInputDecision[keyof typeof DeskDecisionInputDecision];

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeskItemProvider } from './deskItemProvider';
 
 export interface DeskItem {
   id: string;
@@ -19,4 +20,14 @@ export interface DeskItem {
   hash?: string;
   actor?: string;
   correlationId?: string;
+  conversationId?: string;
+  instruction?: string;
+  provider?: DeskItemProvider;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  providerStatus?: string;
+  errorCode?: string;
+  legacyGeminiTurnId?: string;
 }

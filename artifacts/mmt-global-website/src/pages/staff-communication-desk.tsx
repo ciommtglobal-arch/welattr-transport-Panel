@@ -4,6 +4,7 @@ import { Link, Redirect } from "wouter";
 import { getGetCommunicationDeskQueryKey, useGetCommunicationDesk, type DeskSection } from "@workspace/api-client-react";
 import { AlertTriangle, ChevronLeft, Lock, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 import { btnGhost, btnPrimary, classifyError, errorStatus } from "@/components/logistics-ops/shared";
+import { AiConversationPanel } from "@/components/communication-desk/desk-ai-panel";
 import { ItemDetail, RecordForm, SectionList, sectionMeta } from "@/components/communication-desk/desk-parts";
 
 const ORDER: DeskSection["key"][] = ["tasks", "approvals", "reports", "messages", "notifications", "ai", "memory", "history"];
@@ -85,7 +86,8 @@ function Desk({ userId }: { userId: string }) {
   const data = desk.data!;
   const sections = ORDER.map((k) => data.sections.find((s) => s.key === k)).filter((s): s is DeskSection => Boolean(s));
   const current = sections.find((s) => s.key === active) ?? sections[0];
-  const selItem = current?.state === "ready" ? current.items.find((i) => i.id === selected) : undefined;
+  const selItem = current?.items.find((i) => i.id === selected);
+  const openItem = (id: string) => { const s = sections.find((x) => x.items.some((i) => i.id === id)); if (s) { setActive(s.key); setSelected(id); } };
   const polling = desk.dataUpdatedAt && desk.data ? new Date(desk.dataUpdatedAt).toLocaleTimeString("tr-TR") : "";
 
   return (
@@ -94,7 +96,7 @@ function Desk({ userId }: { userId: string }) {
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">{data.isFounder ? "Kurucu" : "Şirket üyesi"} · önizleme</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">Merkezi iletişim ve çalışma masası</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/60">Burada yalnız gerçekten kayıtlı işler ve açıkça kaydedilmiş kararlar görünür. Kendi kendine çalışan bir yapay zekâ köprüsü yoktur; bu sayfa hiçbir model çağrısı yapmaz.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/60">Burada yalnız gerçekten kayıtlı işler ve açıkça kaydedilmiş kararlar görünür. Kendi kendine çalışan yapay zekâ ajanı yoktur; ChatGPT veya Gemini yalnız kurucu açıkça istediğinde çağrılır ve her yanıt CIO kararını bekler.</p>
         </div>
         <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/45">
           <span>{desk.isFetching ? "yenileniyor" : `son: ${polling}`}</span>
@@ -103,6 +105,8 @@ function Desk({ userId }: { userId: string }) {
       </div>
 
       {desk.isError ? <p className="mt-3 flex items-start gap-2 border-l-2 border-red-400 bg-red-400/10 px-3 py-2 text-xs text-red-200" role="alert"><WifiOff size={14} className="mt-0.5 shrink-0" />Son yenileme başarısız; gösterilen veriler eskimiş olabilir. Otomatik yenileme durdu.</p> : null}
+
+      <AiConversationPanel sections={sections} isFounder={data.isFounder} writesAvailable={data.writesAvailable} writeBlockReason={data.writeBlockReason} models={data.aiModels} onOpenItem={openItem} />
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)_380px]">
         <nav aria-label="Bölümler" className="-mx-4 flex gap-px overflow-x-auto border-y border-border bg-border px-4 lg:mx-0 lg:flex-col lg:self-start lg:border lg:px-0">
@@ -137,7 +141,7 @@ function Desk({ userId }: { userId: string }) {
         </section>
 
         <aside className="min-w-0 space-y-5">
-          {selItem && current ? <ItemDetail key={`${selItem.id}:${selItem.version ?? 0}`} item={selItem} sectionKey={current.key} isFounder={data.isFounder} /> : (
+          {selItem && current ? <ItemDetail key={`${selItem.id}:${selItem.version ?? 0}`} item={selItem} sectionKey={current.key} isFounder={data.isFounder} writesAvailable={data.writesAvailable} /> : (
             <p className="border border-dashed border-border px-4 py-6 text-center text-xs text-foreground/50">Ayrıntı ve karar için listeden bir kayıt seçin.</p>
           )}
           <RecordForm isFounder={data.isFounder} writesAvailable={data.writesAvailable} writeBlockReason={data.writeBlockReason} />

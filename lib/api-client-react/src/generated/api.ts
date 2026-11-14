@@ -76,6 +76,8 @@ import type {
   ConstructionQuoteStatusUpdate,
   CopiedMarketAdsInput,
   CopiedMarketAdsResult,
+  DeskAiInput,
+  DeskAiResult,
   DeskDecisionInput,
   DeskItem,
   DeskRecordInput,
@@ -813,6 +815,80 @@ export function useGetCommunicationDesk<TData = Awaited<ReturnType<typeof getCom
 
 
 
+
+export const getGenerateDeskAiUrl = () => {
+
+
+
+
+  return `/api/communication-desk/ai`
+}
+
+export const generateDeskAi = async (deskAiInput: DeskAiInput, options?: Parameters<typeof customFetch>[1]): Promise<DeskAiResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<DeskAiResult>(getGenerateDeskAiUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deskAiInput)
+  }
+);}
+
+
+
+
+
+export const getGenerateDeskAiMutationKey = () => ['generateDeskAi'] as const;
+
+export const getGenerateDeskAiMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateDeskAi>>, TError,GenerateDeskAiMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateDeskAi>>, TError,GenerateDeskAiMutationVariables, TContext> => {
+
+const mutationKey = getGenerateDeskAiMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateDeskAi>>, GenerateDeskAiMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateDeskAi(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateDeskAiMutationResult = NonNullable<Awaited<ReturnType<typeof generateDeskAi>>>
+    export type GenerateDeskAiMutationBody = BodyType<DeskAiInput>
+    export type GenerateDeskAiMutationError = ErrorType<void>
+    export type GenerateDeskAiMutationVariables = {data: BodyType<DeskAiInput>}
+
+    export const useGenerateDeskAi = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateDeskAi>>, TError,GenerateDeskAiMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateDeskAi>>,
+        TError,
+        GenerateDeskAiMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGenerateDeskAiMutationOptions(options));
+    }
 
 export const getCreateDeskRecordUrl = () => {
 

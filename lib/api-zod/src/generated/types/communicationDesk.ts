@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CommunicationDeskAiModels } from './communicationDeskAiModels';
 import type { DeskSection } from './deskSection';
 
 export interface CommunicationDesk {
@@ -12,4 +13,5 @@ export interface CommunicationDesk {
   writesAvailable: boolean;
   writeBlockReason: string;
   sections: DeskSection[];
+  aiModels?: CommunicationDeskAiModels;
 }

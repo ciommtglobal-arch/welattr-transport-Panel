@@ -2,8 +2,12 @@ import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
-  auth: vi.fn(), context: vi.fn(), read: vi.fn(), create: vi.fn(), decide: vi.fn(),
+  auth: vi.fn(), context: vi.fn(), read: vi.fn(), create: vi.fn(), decide: vi.fn(), generate: vi.fn(),
 }));
+vi.mock("../lib/deskAi", async () => {
+  const { GenerateDeskAiBody } = await import("@workspace/api-zod");
+  return { deskAiInput: GenerateDeskAiBody.strict(), generateDeskAi: mocks.generate };
+});
 vi.mock("../lib/staffAuth", () => ({ requireUser: mocks.auth }));
 vi.mock("../lib/communicationDesk", () => ({
   getDeskContext: mocks.context, getCommunicationDesk: mocks.read, createDeskRecord: mocks.create, decideDeskRecord: mocks.decide,
@@ -22,6 +26,7 @@ describe("communication desk route boundary", () => {
     vi.stubEnv("NODE_ENV", "production");
     expect((await request(app).get("/api/communication-desk")).status).toBe(404);
     expect((await request(app).post("/api/communication-desk/records").send({})).status).toBe(404);
+    expect((await request(app).post("/api/communication-desk/ai").send({})).status).toBe(404);
     expect(mocks.context).not.toHaveBeenCalled();
   });
   it("returns explicit forbidden access", async () => {
@@ -46,5 +51,14 @@ describe("communication desk route boundary", () => {
     const result = await request(app).post("/api/communication-desk/records").send(body);
     expect(result.status).toBe(200);
     expect(mocks.create).toHaveBeenCalledWith({ userId: "session-user", founder: false }, body);
+  });
+  it("rejects model, actor and tool overrides and leaks no provider errors", async () => {
+    const data = { requestId: "12345678-1234-4123-8123-123456789012",
+      conversationId: "12345678-1234-4123-8123-123456789013", selection: "openai", instruction: "Taslak hazırla" };
+    expect((await request(app).post("/api/communication-desk/ai").send({ ...data, model: "forged", actor: "CIO" })).status).toBe(400);
+    expect(mocks.generate).not.toHaveBeenCalled();
+    mocks.generate.mockRejectedValue(new Error("private upstream credentials"));
+    const result = await request(app).post("/api/communication-desk/ai").send(data);
+    expect(result.status).toBe(503); expect(result.text).not.toContain("private");
   });
 });

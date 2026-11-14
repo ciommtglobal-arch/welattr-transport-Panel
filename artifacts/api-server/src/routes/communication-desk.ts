@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { z } from "zod/v4";
-import { GetCommunicationDeskResponse, CreateDeskRecordResponse, DecideDeskRecordResponse } from "@workspace/api-zod";
+import { GetCommunicationDeskResponse, CreateDeskRecordResponse, DecideDeskRecordResponse, GenerateDeskAiResponse } from "@workspace/api-zod";
 import { requireUser } from "../lib/staffAuth";
 import { getDeskContext, getCommunicationDesk, createDeskRecord, decideDeskRecord } from "../lib/communicationDesk";
 import { deskEnabled, deskInput, deskDecision, DeskError } from "../lib/communicationDeskPolicy";
+import { deskAiInput, generateDeskAi } from "../lib/deskAi";
 
 const router = Router();
 router.use("/communication-desk", (req, res, next) => {
@@ -14,6 +15,13 @@ router.use("/communication-desk", (req, res, next) => {
 router.get("/communication-desk", async (req, res): Promise<void> => {
   const userId = requireUser(req, res); if (!userId) return;
   try { res.json(GetCommunicationDeskResponse.parse(await getCommunicationDesk(await getDeskContext(userId)))); }
+  catch (error) { replyError(error, res); }
+});
+router.post("/communication-desk/ai", async (req, res): Promise<void> => {
+  const userId = requireUser(req, res); if (!userId) return;
+  const parsed = deskAiInput.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: "Sağlayıcı seçimi, konuşma, istek kimliği ve talimat zorunludur." }); return; }
+  try { res.json(GenerateDeskAiResponse.parse(await generateDeskAi(await getDeskContext(userId), parsed.data))); }
   catch (error) { replyError(error, res); }
 });
 router.post("/communication-desk/records", async (req, res): Promise<void> => {

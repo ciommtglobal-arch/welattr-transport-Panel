@@ -26,4 +26,5 @@ export interface DeskRecordInput {
   taskId?: number;
   /** @maxLength 300 */
   evidence?: string;
+  conversationId?: string;
 }

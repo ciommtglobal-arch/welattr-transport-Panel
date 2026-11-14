@@ -218,6 +218,30 @@ paths:
           description: No active workspace access
         "404":
           description: Disabled outside development
+  /communication-desk/ai:
+    post:
+      operationId: generateDeskAi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeskAiInput"
+      responses:
+        "200":
+          description: Provider records, including explicit failures; no automatic retry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeskAiResult"
+        "403":
+          description: Founder required
+        "409":
+          description: Request or conversation conflict
+        "429":
+          description: User rate limit
+        "503":
+          description: Credentials or existing memory schema unavailable
   /communication-desk/records:
     post:
       operationId: createDeskRecord
@@ -4684,6 +4708,16 @@ components:
         hash: {type: string}
         actor: {type: string}
         correlationId: {type: string}
+        conversationId: {type: string, format: uuid}
+        instruction: {type: string}
+        provider: {type: string, enum: [openai, gemini]}
+        model: {type: string}
+        inputTokens: {type: integer}
+        outputTokens: {type: integer}
+        totalTokens: {type: integer}
+        providerStatus: {type: string}
+        errorCode: {type: string}
+        legacyGeminiTurnId: {type: string, format: uuid}
     DeskSection:
       type: object
       required: [key, state, message, items, limited]
@@ -4711,6 +4745,31 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DeskSection"
+        aiModels:
+          type: object
+          required: [openai, gemini, maxOutputTokens]
+          properties:
+            openai: {type: string}
+            gemini: {type: string}
+            maxOutputTokens: {type: integer}
+    DeskAiInput:
+      type: object
+      required: [requestId, conversationId, selection, instruction]
+      properties:
+        requestId: {type: string, format: uuid}
+        conversationId: {type: string, format: uuid}
+        selection: {type: string, enum: [openai, gemini, compare]}
+        instruction: {type: string, minLength: 1, maxLength: 3000}
+        taskId: {type: integer, minimum: 1}
+        legacyGeminiTurnId: {type: string, format: uuid}
+    DeskAiResult:
+      type: object
+      required: [items, reused]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/DeskItem"}
+        reused: {type: boolean}
     DeskRecordInput:
       type: object
       required: [requestId, kind, source, title, body]
@@ -4726,6 +4785,7 @@ components:
         body: {type: string, minLength: 1, maxLength: 8000}
         taskId: {type: integer, minimum: 1}
         evidence: {type: string, maxLength: 300}
+        conversationId: {type: string, format: uuid}
     DeskDecisionInput:
       type: object
       required: [version, hash, decision, note]

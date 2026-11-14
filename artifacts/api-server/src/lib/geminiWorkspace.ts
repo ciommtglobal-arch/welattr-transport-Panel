@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type Content } from "@google/genai";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { db, geminiWorkspaceTurnsTable as turns, type GeminiWorkspaceTurn } from "@workspace/db";
 import { getGeminiOperationalContext } from "./geminiOperationalContext";
@@ -39,6 +39,22 @@ Kullanıcı durum/başlangıç/lojistik planı istediğinde şu başlıklarla so
 Yük/taşıyıcı sayısı sıfırsa eşleşme var deme. Kaynak tanımlı olsa bile veri aktığını iddia etme.
 İş bulunacağına garanti verme; isim, telefon, fiyat veya plaka uydurma. Aynı bilgiyi yeniden isteme;
 sohbetteki bilgileri hatırla, güncelliği belirsizse yalnız değişen kritik bilgiyi sor.`;
+
+/** Shared existing GoogleGenAI transport. No tools or automatic retries. */
+export async function generateGeminiWorkspaceText(options: {
+  contents: Content[]; systemInstruction: string; maxOutputTokens: number; model?: string;
+}) {
+  const apiKey = process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
+  const baseUrl = process.env.AI_INTEGRATIONS_GEMINI_BASE_URL;
+  if (!apiKey || !baseUrl) throw new GeminiWorkspaceError(503, "Gemini bağlantısı yapılandırılmamış.");
+  const ai = new GoogleGenAI({ apiKey, httpOptions: {
+    baseUrl, apiVersion: "", timeout: 45_000, retryOptions: { attempts: 1 },
+  } });
+  return ai.models.generateContent({
+    model: options.model ?? GEMINI_WORKSPACE_MODEL, contents: options.contents,
+    config: { systemInstruction: options.systemInstruction, maxOutputTokens: options.maxOutputTokens },
+  });
+}
 
 function present(turn: GeminiWorkspaceTurn) {
   const stale = turn.status === "pending" && turn.createdAt.getTime() < Date.now() - STALE_MS;
@@ -103,13 +119,10 @@ export async function sendGeminiInstruction(owner: string, input: { requestId: s
       { role: "model", parts: [{ text: t.reply! }] },
     ]);
     contents.push({ role: "user", parts: [{ text: instruction }] });
-    const ai = new GoogleGenAI({ apiKey, httpOptions: { baseUrl, apiVersion: "", timeout: 45_000 } });
-    const response = await ai.models.generateContent({
-      model: GEMINI_WORKSPACE_MODEL, contents,
-      config: {
-        systemInstruction: `${SYSTEM_INSTRUCTION}\n${OPERATIONAL_GUIDANCE}\nSunucunun anlık operasyon özeti:\n${operationalContext}`,
-        maxOutputTokens: 8192,
-      },
+    const response = await generateGeminiWorkspaceText({
+      contents,
+      systemInstruction: `${SYSTEM_INSTRUCTION}\n${OPERATIONAL_GUIDANCE}\nSunucunun anlık operasyon özeti:\n${operationalContext}`,
+      maxOutputTokens: 8192,
     });
     const reply = response.text?.trim();
     if (!reply || reply.length > 16_000) throw new Error("Invalid model output");

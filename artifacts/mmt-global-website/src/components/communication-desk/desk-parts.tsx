@@ -13,6 +13,7 @@ import {
 } from "@workspace/api-client-react";
 import { AlertTriangle, CheckCircle2, ExternalLink, FileLock2, Lock, RefreshCw, Save, Scale } from "lucide-react";
 import { btnGhost, btnPrimary, classifyError, errorStatus, fmtDateTime, inputCls } from "@/components/logistics-ops/shared";
+import { fmtTokens, isServerGenerated, MANUAL_SOURCE_NOTE, providerName, providerOutputUsable } from "./desk-ai-helpers";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HASH = /^[a-f0-9]{64}$/;
@@ -22,7 +23,7 @@ export const sectionMeta: Record<DeskSection["key"], { label: string; hint: stri
   reports: { label: "Raporlar", hint: "Görevlere bağlı kayıtlı raporlar" },
   messages: { label: "İç mesajlar", hint: "Elle kaydedilen ekip içi notlar" },
   notifications: { label: "Bildirimler", hint: "Sistem bildirim kayıtları" },
-  ai: { label: "AI kayıtları", hint: "Elle yapıştırılmış model çıktıları" },
+  ai: { label: "AI kayıtları", hint: "Sunucunun gerçek model yanıtları ve elle yapıştırılmış çıktılar" },
   memory: { label: "Hafıza", hint: "Kalıcı masa kayıtları" },
   approvals: { label: "CIO kuyruğu", hint: "Karar bekleyen kayıtlar" },
   history: { label: "Denetim geçmişi", hint: "Kim, ne zaman, ne yaptı" },
@@ -42,24 +43,29 @@ function StatusTag({ status }: { status: string }) {
 }
 
 export function isDecidable(item: DeskItem) {
-  return UUID.test(item.id) && typeof item.version === "number" && item.version >= 1 && typeof item.hash === "string" && HASH.test(item.hash) && item.status === "pending_review";
+  return UUID.test(item.id) && typeof item.version === "number" && item.version >= 1 && typeof item.hash === "string" && HASH.test(item.hash) && item.status === "pending_review" && providerOutputUsable(item);
+}
+
+export function sourceText(item: DeskItem) {
+  return isServerGenerated(item) && item.provider ? `${providerName[item.provider]} · ${item.model ?? "model?"}` : `elle: ${item.source}`;
 }
 
 export function SectionList({ section, isFounder, selectedId, onSelect, filter }: {
   section: DeskSection; isFounder: boolean; selectedId: string | null; onSelect: (id: string) => void; filter?: "mine" | "team" | "all";
 }) {
-  if (section.state === "unavailable") {
-    return (
-      <div className="border border-dashed border-red-400/40 bg-red-400/5 px-4 py-6 text-sm text-red-200" role="alert" data-testid={`unavailable-${section.key}`}>
-        <p className="flex items-center gap-2 font-semibold"><AlertTriangle size={14} />Bu bölüm şu an okunamıyor</p>
-        <p className="mt-1 text-xs leading-5 text-red-200/80">{section.message || "Kaynak erişilemedi."} Bu, kayıt olmadığı anlamına gelmez.</p>
-      </div>
-    );
-  }
+  const unavailable = section.state === "unavailable";
+  const warn = unavailable ? (
+    <div className="mb-2 border border-dashed border-red-400/40 bg-red-400/5 px-4 py-3 text-sm text-red-200" role="alert" data-testid={`unavailable-${section.key}`}>
+      <p className="flex items-center gap-2 font-semibold"><AlertTriangle size={14} />Bu bölüm tam okunamıyor</p>
+      <p className="mt-1 text-xs leading-5 text-red-200/80">{section.message || "Kaynak erişilemedi."} {section.items.length ? "Aşağıdaki kayıtlar eksik olabilir." : "Bu, kayıt olmadığı anlamına gelmez."}</p>
+    </div>
+  ) : null;
+  if (unavailable && section.items.length === 0) return warn;
   const items = section.items.filter((i) => filter === "mine" ? i.mine === true : filter === "team" ? i.mine !== true : true);
   return (
     <div>
-      {section.message ? <p className="mb-2 text-xs text-foreground/50">{section.message}</p> : null}
+      {warn}
+      {!unavailable && section.message ? <p className="mb-2 text-xs text-foreground/50">{section.message}</p> : null}
       {items.length === 0 ? (
         <div className="flex flex-col items-center border border-dashed border-border px-5 py-10 text-center" data-testid={`empty-${section.key}`}>
           <FileLock2 className="h-8 w-8 text-foreground/25" strokeWidth={1.4} />
@@ -74,7 +80,7 @@ export function SectionList({ section, isFounder, selectedId, onSelect, filter }
                 <button type="button" onClick={() => onSelect(item.id)} aria-pressed={active}
                   className={`block w-full min-w-0 px-4 py-3 text-left transition-colors ${active ? "bg-primary/10" : "bg-card hover:bg-card/60"}`} data-testid={`item-${item.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/45">
-                    <span>{item.source} · {fmtDateTime(item.at)}{item.taskId ? ` · görev #${item.taskId}` : ""}{item.mine ? " · bana" : ""}</span>
+                    <span>{sourceText(item)} · {fmtDateTime(item.at)}{item.taskId ? ` · görev #${item.taskId}` : ""}{item.mine ? " · bana" : ""}</span>
                     <StatusTag status={item.status} />
                   </div>
                   <p className="mt-1.5 truncate text-sm font-semibold">{item.title}</p>
@@ -101,7 +107,7 @@ function decideErr(e: unknown) {
   return "Sonuç belirsiz. Karar kaydedilmiş sayılmaz; liste yeniden kontrol ediliyor.";
 }
 
-export function ItemDetail({ item, sectionKey, isFounder }: { item: DeskItem; sectionKey: DeskSection["key"]; isFounder: boolean }) {
+export function ItemDetail({ item, sectionKey, isFounder, writesAvailable = true }: { item: DeskItem; sectionKey: DeskSection["key"]; isFounder: boolean; writesAvailable?: boolean }) {
   const qc = useQueryClient();
   const decide = useDecideDeskRecord({ mutation: { retry: false } });
   const [read, setRead] = useState(false);
@@ -111,7 +117,7 @@ export function ItemDetail({ item, sectionKey, isFounder }: { item: DeskItem; se
   const busy = useRef(false);
   const decidable = isDecidable(item);
   const legacy = !UUID.test(item.id) || item.version === undefined || !item.hash;
-  const canSubmit = isFounder && decidable && read && decision !== "" && note.trim().length >= 3 && !decide.isPending;
+  const canSubmit = writesAvailable && isFounder && decidable && read && decision !== "" && note.trim().length >= 3 && !decide.isPending;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -138,7 +144,7 @@ export function ItemDetail({ item, sectionKey, isFounder }: { item: DeskItem; se
           <StatusTag status={item.status} />
         </div>
         <h2 className="mt-2 break-words text-lg font-semibold">{item.title}</h2>
-        <p className="mt-1 text-xs text-foreground/55">Kaynak etiketi: <span className="font-mono">{item.source}</span> (elle girilen etiket; yazarlık doğrulanmadı){item.actor ? <> · Kaydeden: <span className="font-mono break-all">{item.actor}</span></> : null}</p>
+        <p className="mt-1 text-xs text-foreground/55">{isServerGenerated(item) && item.provider ? <>Sunucu model çağrısı: <span className="font-mono">{providerName[item.provider]}</span></> : <>Kaynak etiketi: <span className="font-mono">{item.source}</span> ({MANUAL_SOURCE_NOTE})</>}{item.actor ? <> · Kaydeden: <span className="font-mono break-all">{item.actor}</span></> : null}</p>
       </header>
       <div className="max-h-[50dvh] overflow-y-auto px-4 py-3">
         <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground/85">{item.body}</p>
@@ -147,6 +153,14 @@ export function ItemDetail({ item, sectionKey, isFounder }: { item: DeskItem; se
         <div className="bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Kimlik</dt><dd className="break-all">{item.id}</dd></div>
         <div className="bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Sürüm</dt><dd>{item.version ?? "yok"}</dd></div>
         <div className="col-span-2 bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Özet (hash)</dt><dd className="break-all">{item.hash ?? "yok"}</dd></div>
+        {isServerGenerated(item) ? <>
+          <div className="col-span-2 bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Model (sunucu)</dt><dd className="break-all">{item.model ?? "bildirilmedi"}</dd></div>
+          <div className="bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Sağlayıcı durumu</dt><dd className="break-all">{item.providerStatus ?? "yok"}{item.errorCode ? ` · ${item.errorCode}` : ""}</dd></div>
+          <div className="bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Token</dt><dd>{fmtTokens(item)}</dd></div>
+        </> : null}
+        {item.instruction ? <div className="col-span-2 bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">İstem</dt><dd className="whitespace-pre-wrap break-words">{item.instruction}</dd></div> : null}
+        {item.conversationId ? <div className="col-span-2 bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Konuşma</dt><dd className="break-all">{item.conversationId}</dd></div> : null}
+        {item.legacyGeminiTurnId ? <div className="col-span-2 bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">Eski Gemini turu bağlamı</dt><dd className="break-all">{item.legacyGeminiTurnId}</dd></div> : null}
         {item.correlationId ? <div className="col-span-2 bg-card px-3 py-2"><dt className="uppercase tracking-[0.12em]">İlişki kimliği</dt><dd className="break-all">{item.correlationId}</dd></div> : null}
       </dl>
 
@@ -158,11 +172,16 @@ export function ItemDetail({ item, sectionKey, isFounder }: { item: DeskItem; se
         </div>
       ) : null}
 
+      {isServerGenerated(item) && !providerOutputUsable(item) ? (
+        <p className="border-t border-border px-4 py-3 text-xs text-red-200" data-testid="provider-not-approvable"><Lock size={12} className="mr-1 inline" />Başarısız veya işlemdeki model çıktısı onaylanamaz.</p>
+      ) : null}
+
       {decidable && !isFounder ? (
         <p className="border-t border-border px-4 py-3 text-xs text-foreground/60"><Lock size={12} className="mr-1 inline" />Bu kayıt kurucu kararı bekliyor. Şirket üyeleri karar veremez.</p>
       ) : null}
 
-      {decidable && isFounder ? (
+      {decidable && isFounder && !writesAvailable ? <p className="border-t border-border px-4 py-3 text-xs text-red-200" role="alert"><Lock size={12} className="mr-1 inline" />Yazma kapalı; karar verilemez.</p> : null}
+      {decidable && isFounder && writesAvailable ? (
         <form onSubmit={submit} className="space-y-3 border-t border-border px-4 py-4" data-testid="form-decision">
           <p className="flex items-start gap-2 text-xs leading-5 text-foreground/65"><Scale size={14} className="mt-0.5 shrink-0 text-primary" />CIO kayıt kararı: yalnız bu masa kaydının durumunu değiştirir. Eski iş akışı onayı, birleştirme, ödeme, dağıtım veya Telegram gönderimi yapmaz.</p>
           <label className="flex items-start gap-2 text-xs text-foreground/80">
@@ -210,6 +229,7 @@ export function RecordForm({ isFounder, writesAvailable, writeBlockReason }: { i
   const [body, setBody] = useState("");
   const [taskId, setTaskId] = useState("");
   const [evidence, setEvidence] = useState("");
+  const [convId, setConvId] = useState("");
   const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const pending = useRef<{ sig: string; requestId: string } | null>(null);
@@ -217,21 +237,21 @@ export function RecordForm({ isFounder, writesAvailable, writeBlockReason }: { i
 
   const tId = taskId.trim() ? Number(taskId) : undefined;
   const taskBad = tId !== undefined && (!Number.isInteger(tId) || tId < 1);
-  const valid = title.trim().length >= 2 && title.length <= 160 && body.trim().length >= 1 && body.length <= 8000 && evidence.length <= 300 && !taskBad;
+  const valid = title.trim().length >= 2 && title.length <= 160 && body.trim().length >= 1 && body.length <= 8000 && evidence.length <= 300 && !taskBad && (!convId.trim() || UUID.test(convId.trim()));
   const disabled = !writesAvailable || sending || !valid;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (disabled || inflight.current) return;
     inflight.current = true;
-    const data = { kind, source, title: title.trim(), body: body.trim(), ...(tId ? { taskId: tId } : {}), ...(evidence.trim() ? { evidence: evidence.trim() } : {}) };
+    const data = { kind, source, title: title.trim(), body: body.trim(), ...(tId ? { taskId: tId } : {}), ...(evidence.trim() ? { evidence: evidence.trim() } : {}), ...(convId.trim() ? { conversationId: convId.trim() } : {}) };
     const sig = JSON.stringify(data);
     if (!pending.current || pending.current.sig !== sig) pending.current = { sig, requestId: crypto.randomUUID() };
     setSending(true); setMsg(null);
     try {
       const saved = await create.mutateAsync({ data: { requestId: pending.current.requestId, ...data } });
       pending.current = null;
-      setTitle(""); setBody(""); setTaskId(""); setEvidence("");
+      setTitle(""); setBody(""); setTaskId(""); setEvidence(""); setConvId("");
       setMsg({ kind: "ok", text: saved.status === "pending_review" ? "Sunucuda kaydedildi; durum: inceleme bekliyor." : kind === "message" ? "Mesaj kaydedildi (yalnız kayıt; kimseye gönderilmedi)." : `Sunucuda kaydedildi; durum: ${statusLabel[saved.status] ?? saved.status}.` });
     } catch (err) {
       const r = createErr(err);
@@ -248,7 +268,7 @@ export function RecordForm({ isFounder, writesAvailable, writeBlockReason }: { i
     <form onSubmit={submit} className="space-y-3 border border-border bg-card p-4" data-testid="form-record">
       <div>
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">Yeni kayıt</p>
-        <p className="mt-1 text-xs leading-5 text-foreground/60">Kaynak etiketi elle seçilir; içeriğin gerçekten o model veya kişiden geldiği doğrulanmaz. Bu ekran hiçbir yapay zekâ modelini çağırmaz. Rapor ve AI çıktısı "inceleme bekliyor" olarak kaydedilir; mesajlar yalnız kaydedilir, kimseye iletilmez.</p>
+        <p className="mt-1 text-xs leading-5 text-foreground/60">Elle kayıt: kaynak etiketi elle seçilir; içeriğin gerçekten o model veya kişiden geldiği doğrulanmaz. Bu form model çağırmaz (gerçek çağrı için yukarıdaki konuşma panelini kullanın). Rapor ve AI çıktısı "inceleme bekliyor" olarak kaydedilir; mesajlar yalnız kaydedilir, kimseye iletilmez.</p>
       </div>
       {!writesAvailable ? (
         <p className="flex items-start gap-2 border-l-2 border-red-400 bg-red-400/10 px-3 py-2 text-xs text-red-200" role="alert" data-testid="write-blocked"><Lock size={13} className="mt-0.5 shrink-0" />Kayıt şu an kapalı: {writeBlockReason || "sunucu yazmaya izin vermiyor."} Hiçbir şey kaydedilmez.</p>
@@ -282,6 +302,9 @@ export function RecordForm({ isFounder, writesAvailable, writeBlockReason }: { i
           <input value={evidence} onChange={(e) => setEvidence(e.target.value)} maxLength={300} className={`${inputCls} mt-1`} data-testid="input-evidence" />
         </label>
       </div>
+      <label className="block text-xs text-foreground/70">Konuşma kimliği (isteğe bağlı, UUID)
+        <input value={convId} onChange={(e) => setConvId(e.target.value)} className={`${inputCls} mt-1 font-mono`} data-testid="input-conversation" />
+      </label>
       <p className="flex items-start gap-2 text-[11px] text-foreground/50"><AlertTriangle size={12} className="mt-0.5 shrink-0 text-primary" />Şifre, token, kart bilgisi veya müşteri kişisel verisi yazmayın.</p>
       <button type="submit" disabled={disabled} className={btnPrimary} data-testid="button-save-record">
         {sending ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}{sending ? "Kaydediliyor" : "Kaydet"}
