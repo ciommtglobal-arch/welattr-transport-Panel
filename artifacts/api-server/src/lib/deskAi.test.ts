@@ -3,6 +3,11 @@ const fake = vi.hoisted(() => ({
   answers: [] as Array<unknown[] | (() => unknown[])>,
   saved: [] as any[], call: vi.fn(), execute: vi.fn(), transaction: vi.fn(),
 }));
+// Legacy orchestration unit fixtures bypass the new closed pilot release gate.
+// The gate itself is separately tested; this is not evidence of pilot readiness.
+vi.mock("./sharedWorkspace/pilotRepository", () => ({
+  requireVerifiedPilot: vi.fn(), PILOT_BLOCKER: "Pilot not verified",
+}));
 vi.mock("@workspace/db", async () => {
   const schema = await import("@workspace/db/schema");
   const select = () => {

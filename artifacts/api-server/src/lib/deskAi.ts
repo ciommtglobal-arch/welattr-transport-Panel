@@ -6,6 +6,7 @@ import { DESK_SESSION, DeskError, deskHash } from "./communicationDeskPolicy";
 import { type DeskContext, type RecordState, recordState, memoryItem, validateTask, deskRecordHash } from "./communicationDesk";
 import { saveMemoryInTransaction } from "./memoryService";
 import { DESK_AI_AGENT, callDeskProvider, deskAiModels, ensureDeskCredentials, type DeskProvider } from "./deskAiProviders";
+import { requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
 
 export const deskAiInput = GenerateDeskAiBody.strict().extend({ instruction: z.string().trim().min(1).max(3000) });
 type Input = z.infer<typeof deskAiInput>;
@@ -24,6 +25,7 @@ export function assertDeskRate(timestamps: Date[], additional: number, now: numb
  */
 export async function generateDeskAi(ctx: DeskContext, input: Input) {
   if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "Model çağrısı yalnız kurucunun kendi çalışma alanında başlatılabilir.");
+  requireVerifiedPilot();
   await validateTask(ctx, input.taskId);
   const providers = deskProviders(input.selection);
   const requestHash = inputHash(input, ctx.userId);

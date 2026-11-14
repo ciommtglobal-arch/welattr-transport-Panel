@@ -1,4 +1,6 @@
 -- PREPARED ONLY. Never run by application startup, build, or deployment.
+-- SUPERSEDED for the Neon shared workspace: that target uses existing ai_* tables.
+-- Do not apply this file to activate the new pilot or personal assistant.
 -- Review the target database and existing public schema before approving execution.
 -- These are the two EXISTING canonical memory tables used by the desk, not a
 -- second AI task system. JSONB holds provider/conversation metadata additively.

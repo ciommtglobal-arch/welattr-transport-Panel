@@ -204,6 +204,50 @@ paths:
           description: Source/group not permitted
         '503':
           description: Persistence failed; provider may retry
+  /personal-assistant:
+    get:
+      operationId: getPersonalAssistant
+      responses:
+        "200":
+          description: Personal preparation scope; no verified executing connectors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, persisted, writesAvailable, blockReason, capabilities]
+                properties:
+                  mode: {type: string, enum: [personal]}
+                  persisted: {type: boolean}
+                  writesAvailable: {type: boolean}
+                  blockReason: {type: string}
+                  capabilities:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, status, executable, detail]
+                      properties:
+                        name: {type: string}
+                        status: {type: string}
+                        executable: {type: boolean}
+                        detail: {type: string}
+  /personal-assistant/plan:
+    post:
+      operationId: preparePersonalAssistantPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonalAssistantPlanInput"
+      responses:
+        "200":
+          description: Unpersisted deterministic preparation, not AI execution or approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalAssistantPlan"
+        "400":
+          description: Invalid input; no actor, approval or signature accepted
   /communication-desk:
     get:
       operationId: getCommunicationDesk
@@ -4752,6 +4796,35 @@ components:
             openai: {type: string}
             gemini: {type: string}
             maxOutputTokens: {type: integer}
+    PersonalAssistantPlanInput:
+      type: object
+      required: [instruction, domain]
+      properties:
+        instruction: {type: string, minLength: 3, maxLength: 3000}
+        domain: {type: string, enum: [daily, phone, message, email, calendar, bank, legal, finance, mmt]}
+    PersonalAssistantPlan:
+      type: object
+      required: [mode, domain, instruction, status, persisted, executed, steps, approval, signatureRequired, notice, hash]
+      properties:
+        mode: {type: string, enum: [personal]}
+        domain: {type: string}
+        instruction: {type: string}
+        status: {type: string, enum: [draft_only]}
+        persisted: {type: boolean}
+        executed: {type: boolean}
+        approval: {type: string, enum: [PENDING]}
+        signatureRequired: {type: boolean}
+        notice: {type: string}
+        hash: {type: string}
+        steps:
+          type: array
+          items:
+            type: object
+            required: [title, status, detail]
+            properties:
+              title: {type: string}
+              status: {type: string}
+              detail: {type: string}
     DeskAiInput:
       type: object
       required: [requestId, conversationId, selection, instruction]

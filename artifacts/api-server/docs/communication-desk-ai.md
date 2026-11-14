@@ -1,5 +1,10 @@
 # Communication Desk provider integration
 
+> Historical implementation note. The newer shared pilot preparation has closed
+> legacy desk writes/model dispatch until target identity and consumers are verified.
+> See shared-workspace-preparation.md. The earlier memory migration is not the
+> activation path for the Neon ai_* schema.
+
 ## Boundaries
 - Development/test only, never `REPLIT_DEPLOYMENT`. No startup/model jobs.
 - Founder in their own company workspace may explicitly select OpenAI, Gemini, or compare.

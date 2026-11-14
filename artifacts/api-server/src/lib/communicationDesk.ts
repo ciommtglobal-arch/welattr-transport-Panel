@@ -3,7 +3,7 @@ import {
   db, b2bBusinessProfilesTable as profiles, b2bCompanyMembersTable as members,
   b2bCompanyTasksTable as tasks, b2bCompanyTaskReportsTable as reports,
   workflowNotificationsTable as notifications, workflowApprovalsTable as approvals,
-  geminiWorkspaceTurnsTable as turns, memoryStore, memoryCounters,
+  geminiWorkspaceTurnsTable as turns, memoryStore,
 } from "@workspace/db";
 import type { z } from "zod/v4";
 import { GetCommunicationDeskResponse } from "@workspace/api-zod";
@@ -11,6 +11,7 @@ import { isLogisticsFounder } from "./logisticsListingAuth";
 import { saveMemoryInTransaction } from "./memoryService";
 import { DESK_AGENT, DESK_SESSION, DeskError, assertDeskDecision, deskHash, type DeskInput, type DeskDecision } from "./communicationDeskPolicy";
 import { DESK_AI_AGENT, deskAiModels, type DeskProvider, type DeskUsage } from "./deskAiProviders";
+import { PILOT_BLOCKER, requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
 
 type Workspace = z.infer<typeof GetCommunicationDeskResponse>;
 type Section = Workspace["sections"][number];
@@ -155,16 +156,16 @@ export async function getCommunicationDesk(ctx: DeskContext): Promise<Workspace>
       approvalSection.items = recordedApprovals;
     }
   }
-  let countersAvailable = false;
-  try { await db.select({ version: memoryCounters.currentVersion }).from(memoryCounters).limit(0); countersAvailable = true; } catch { /* explicit block below */ }
-  const writesAvailable = memorySection.state === "ready" && countersAvailable;
+  // Legacy history remains read-only. Do not resume the superseded memory writer.
+  const writesAvailable = false;
   return { isFounder: ctx.founder, writesAvailable, aiModels: deskAiModels(),
-    writeBlockReason: writesAvailable ? "" : "Mevcut hafıza tabloları doğrulanamadı. Kayıt/karar kapalı; tablo veya migration oluşturulmadı.",
+    writeBlockReason: PILOT_BLOCKER,
     sections: [taskSection, reportSection, notificationSection, approvalSection, aiSection, memorySection, history, messages] };
 }
 
 export async function createDeskRecord(ctx: DeskContext, input: DeskInput): Promise<Item> {
   if (!ctx.founder && ["CIO", "WelatTR"].includes(input.source)) throw new DeskError(403, "Kurucu kaynak etiketi yalnız kurucu tarafından kullanılabilir.");
+  requireVerifiedPilot();
   await validateTask(ctx, input.taskId);
   return db.transaction(async tx => {
     if (input.conversationId) {
@@ -206,6 +207,7 @@ export async function createDeskRecord(ctx: DeskContext, input: DeskInput): Prom
 
 export async function decideDeskRecord(ctx: DeskContext, id: string, input: DeskDecision): Promise<Item> {
   if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "CIO kararı yalnız kurucunun kendi çalışma alanında verilebilir.");
+  requireVerifiedPilot();
   return db.transaction(async tx => {
     const scope = and(eq(memoryStore.ownerClerkUserId, ctx.owner),
       eq(memoryStore.sessionKey, DESK_SESSION), inArray(memoryStore.agentName, [DESK_AGENT, DESK_AI_AGENT]));

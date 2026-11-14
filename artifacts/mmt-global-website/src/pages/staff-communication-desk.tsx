@@ -21,7 +21,10 @@ function Shell({ children }: { children: ReactNode }) {
             <span className="truncate text-sm font-bold tracking-[0.18em]">MMT <span className="font-normal text-foreground/50">CONNECT</span></span>
             <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-primary sm:inline">İletişim ve çalışma masası</span>
           </div>
-          <UserButton />
+          <div className="flex shrink-0 items-center gap-3">
+            <Link href="/staff/kisisel-asistan" className="text-xs text-foreground/55 hover:text-primary" data-testid="link-personal-assistant">Kişisel asistan</Link>
+            <UserButton />
+          </div>
         </div>
       </header>
       {children}
