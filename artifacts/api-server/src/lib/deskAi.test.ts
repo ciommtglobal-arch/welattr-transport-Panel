@@ -38,8 +38,9 @@ vi.mock("./memoryService", () => ({
 }));
 vi.mock("./deskAiProviders", () => ({
   DESK_AI_AGENT: "provider-records", callDeskProvider: fake.call, ensureDeskCredentials: vi.fn(),
-  deskAiModels: () => ({ openai: "gpt-6.1-sol", gemini: "existing-gemini", meta: "meta-llama/Muse-Spark",
-    metaAvailable: false, maxOutputTokens: 2048 }),
+  deskAiModels: () => ({ openai: "gpt-6.1-sol", gemini: "existing-gemini", geminiAvailable: true,
+    googleAiStudioGemini: "gemini-2.5-flash", googleAiStudioGeminiAvailable: false,
+    meta: "meta-llama/Muse-Spark", metaAvailable: false, maxOutputTokens: 2048 }),
 }));
 import { generateDeskAi, assertDeskRate, deskAiInput, MAX_EXPLICIT_REVIEW_ROUNDS, nextExplicitReviewRound } from "./deskAi";
 import { decideDeskRecord, deskRecordHash, memoryItem } from "./communicationDesk";
@@ -65,6 +66,7 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
   });
   it("requires explicit selection and rejects forged actor/model/status fields", () => {
     expect(deskAiInput.safeParse(input).success).toBe(true);
+    expect(deskAiInput.safeParse({ ...input, selection: "google_ai_studio_gemini" }).success).toBe(true);
     for (const extra of [{ actor: "CIO" }, { model: "other" }, { status: "approved" }, { selection: undefined }]) {
       expect(deskAiInput.safeParse({ ...input, ...extra }).success).toBe(false);
     }
@@ -85,6 +87,9 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     });
     expect(PILOT_AGENT_REGISTRY.chatgpt.role).toBe("provider");
     expect(PILOT_AGENT_REGISTRY.gemini.role).toBe("provider");
+    expect(PILOT_AGENT_REGISTRY.google_ai_studio_gemini).toMatchObject({
+      role: "provider", status: "disabled_by_default", canApprove: false, canSendExternal: false,
+    });
     expect(PILOT_AGENT_REGISTRY.meta_model_api).toMatchObject({
       role: "provider", status: "disabled_by_default", canApprove: false, canSendExternal: false,
     });
@@ -117,6 +122,21 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
       conversationId: input.conversationId,
     });
     expect(result.items[0].statusTransitions?.map(t => [t.from, t.to])).toEqual([[null, "processing"], ["processing", "pending_review"]]);
+    expect(fake.saved.at(-1)?.stateData.status).toBe("pending_review");
+  });
+  it("records an explicitly selected Google AI Studio Gemini response as a separate pending-review provider", async () => {
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
+    fake.call.mockImplementation(async provider => success(provider));
+    const result = await generateDeskAi(ctx, { ...input, selection: "google_ai_studio_gemini" });
+    expect(fake.call).toHaveBeenCalledTimes(1);
+    expect(fake.call.mock.calls[0][0]).toBe("google_ai_studio_gemini");
+    expect(result.items[0]).toMatchObject({
+      status: "pending_review",
+      provider: "google_ai_studio_gemini",
+      source: "Gemini · Google AI Studio · sunucu sağlayıcı kaydı",
+      model: "gemini-2.5-flash",
+      conversationId: input.conversationId,
+    });
     expect(fake.saved.at(-1)?.stateData.status).toBe("pending_review");
   });
   it("sends an explicitly selected Meta Model API response into the same pending-review record flow", async () => {
@@ -176,6 +196,7 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
   it.each([
     ["openai", "gemini"],
     ["gemini", "openai"],
+    ["google_ai_studio_gemini", "openai"],
   ] as const)("lets an explicit %s answer receive one mock %s review in the same conversation", async (sourceProvider, targetProvider) => {
     fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
     fake.call.mockImplementation(async provider => success(provider));

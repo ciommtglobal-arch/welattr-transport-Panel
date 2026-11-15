@@ -18,7 +18,7 @@ import { callDeskProvider, deskAiModels, type DeskProvider } from "./deskAiProvi
 
 const fetchMock = vi.fn();
 const MOCK_ONLY_META_NOTICE = "META MODEL API MOCK ONLY — gerçek Meta API çağrısı yapılmadı.";
-const providers: DeskProvider[] = ["openai", "gemini", "meta"];
+const providers: Exclude<DeskProvider, "google_ai_studio_gemini">[] = ["openai", "gemini", "meta"];
 const cases: Record<string, string> = {
   "openai-independent": "POSITION=PROCEED\nOPENAI mock independent proposal.",
   "gemini-independent": "POSITION=HOLD\nGemini mock independent proposal.",
@@ -139,7 +139,8 @@ async function coordinateInMemoryTask(repo: InMemoryCoordinationRepository) {
     }));
   }
 
-  const reviewTargets: Array<{ reviewer: DeskProvider; reviewed: DeskProvider }> = [
+  type TestProvider = Exclude<DeskProvider, "google_ai_studio_gemini">;
+  const reviewTargets: Array<{ reviewer: TestProvider; reviewed: TestProvider }> = [
     { reviewer: "openai", reviewed: "gemini" },
     { reviewer: "gemini", reviewed: "meta" },
     { reviewer: "meta", reviewed: "openai" },

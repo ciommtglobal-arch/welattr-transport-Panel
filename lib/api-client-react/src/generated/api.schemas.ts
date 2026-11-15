@@ -11,6 +11,7 @@ export type DeskItemProvider = typeof DeskItemProvider[keyof typeof DeskItemProv
 export const DeskItemProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
 } as const;
 
@@ -20,6 +21,7 @@ export type DeskItemSender = typeof DeskItemSender[keyof typeof DeskItemSender];
 export const DeskItemSender = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
 } as const;
 
@@ -36,6 +38,7 @@ export type DeskItemReplyToProvider = typeof DeskItemReplyToProvider[keyof typeo
 export const DeskItemReplyToProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
 } as const;
 
@@ -101,6 +104,7 @@ export type MetaHandoffStateTargetProvider = typeof MetaHandoffStateTargetProvid
 export const MetaHandoffStateTargetProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
 } as const;
 
@@ -185,6 +189,7 @@ export type MetaHandoffInputTargetProvider = typeof MetaHandoffInputTargetProvid
 export const MetaHandoffInputTargetProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
 } as const;
 
@@ -239,6 +244,9 @@ export interface DeskSection {
 export type CommunicationDeskAiModels = {
   openai: string;
   gemini: string;
+  geminiAvailable: boolean;
+  googleAiStudioGemini: string;
+  googleAiStudioGeminiAvailable: boolean;
   meta: string;
   metaAvailable: boolean;
   maxOutputTokens: number;
@@ -323,6 +331,7 @@ export type DeskAiInputSelection = typeof DeskAiInputSelection[keyof typeof Desk
 export const DeskAiInputSelection = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
   compare: 'compare',
 } as const;

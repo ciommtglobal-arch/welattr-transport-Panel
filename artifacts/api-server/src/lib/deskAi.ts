@@ -167,15 +167,17 @@ export async function generateDeskAi(ctx: DeskContext, input: Input) {
     for (const provider of providers) {
       const requestedAt = new Date().toISOString();
       assertDeskTransition(null, "processing", "requester");
+      const model = provider === "google_ai_studio_gemini" ? models.googleAiStudioGemini : models[provider];
       const state: RecordState = {
         record: { requestId: input.requestId, conversationId: input.conversationId, taskId: input.taskId,
-          source: provider === "openai" ? "ChatGPT" : provider === "gemini" ? "Gemini" : "Meta Model API",
+          source: provider === "openai" ? "ChatGPT" : provider === "gemini" ? "Gemini · Replit Model Farm"
+            : provider === "google_ai_studio_gemini" ? "Gemini · Google AI Studio" : "Meta Model API",
           kind: "ai_output",
           title: input.instruction.slice(0, 160), body: "Yanıt bekleniyor; henüz bir AI çıktısı alınmadı." },
         submittedBy: ctx.userId, inputHash: requestHash, contentHash: "", status: "processing",
         event: { actor: ctx.userId, action: "generation_requested", at: requestedAt, ...(replyTo ? { replyToId: replyTo.recordId } : {}) },
         statusTransitions: [{ from: null, to: "processing", actor: ctx.userId, at: requestedAt }],
-        ai: { provider, model: models[provider], status: "processing", instruction: input.instruction,
+        ai: { provider, model, status: "processing", instruction: input.instruction,
           usage: {}, contextHash: deskHash(prompt), ...(input.legacyGeminiTurnId ? { legacyGeminiTurnId: input.legacyGeminiTurnId } : {}),
           sender: provider, recipient: "cio_review", reviewRound, reviewRoundsUsed,
           ...(replyTo ? { parentResponseId: replyTo.recordId } : {}),

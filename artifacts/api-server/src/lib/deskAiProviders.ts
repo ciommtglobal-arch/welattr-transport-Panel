@@ -1,8 +1,13 @@
 import { GEMINI_WORKSPACE_MODEL, generateGeminiWorkspaceText } from "./geminiWorkspace";
 import { DeskError } from "./communicationDeskPolicy";
 import { assertDeskWriteGate } from "./communicationDeskWriteGate";
+import {
+  generateGoogleAiStudioGeminiText,
+  googleAiStudioGeminiEnabled,
+  googleAiStudioGeminiModel,
+} from "./googleAiStudioGemini";
 
-export type DeskProvider = "openai" | "gemini" | "meta";
+export type DeskProvider = "openai" | "gemini" | "google_ai_studio_gemini" | "meta";
 export type DeskUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
 export type DeskProviderResult = {
   text: string; model: string; provider: DeskProvider; status: "completed" | "failed";
@@ -32,6 +37,9 @@ export function deskAiModels() {
   return {
     openai: process.env.MMT_DESK_OPENAI_MODEL?.trim() || "gpt-6.1-sol",
     gemini: GEMINI_WORKSPACE_MODEL,
+    geminiAvailable: Boolean(process.env.AI_INTEGRATIONS_GEMINI_API_KEY && process.env.AI_INTEGRATIONS_GEMINI_BASE_URL),
+    googleAiStudioGemini: googleAiStudioGeminiModel(),
+    googleAiStudioGeminiAvailable: googleAiStudioGeminiEnabled() && Boolean(process.env.GEMINI_API_KEY?.trim()),
     meta: process.env.MMT_DESK_META_MODEL?.trim() || META_DEFAULT_MODEL,
     metaAvailable: metaProviderAvailable(),
     maxOutputTokens: DESK_OUTPUT_TOKENS,
@@ -43,6 +51,10 @@ export function ensureDeskCredentials(providers: DeskProvider[]) {
   }
   if (providers.includes("gemini") && (!process.env.AI_INTEGRATIONS_GEMINI_API_KEY || !process.env.AI_INTEGRATIONS_GEMINI_BASE_URL)) {
     throw new DeskError(503, "Mevcut Gemini bağlantısı eksik; çağrı yapılmadı.");
+  }
+  if (providers.includes("google_ai_studio_gemini")) {
+    if (!googleAiStudioGeminiEnabled()) throw new DeskError(503, "Google AI Studio Gemini sağlayıcısı varsayılan olarak kapalı.");
+    if (!process.env.GEMINI_API_KEY?.trim()) throw new DeskError(503, "Google AI Studio Gemini anahtarı mevcut değil; çağrı yapılmadı.");
   }
   if (providers.includes("meta")) {
     if (!metaProviderEnabled()) throw new DeskError(503, "Meta Model API sağlayıcısı varsayılan olarak kapalı.");
@@ -128,6 +140,33 @@ async function callDeskProviderOnce(provider: DeskProvider, prompt: string, mode
       const reason = response.candidates?.[0]?.finishReason;
       if (!text || text.length > 16000 || reason !== "STOP") return { result: failed(provider, model, "incomplete_or_blocked_output", usage) };
       return { result: { provider, model, text, usage, status: "completed", responseId: safeId(response.responseId),
+        attemptCount: 1, retryCount: 0, retryHistory: [] } };
+    }
+    if (provider === "google_ai_studio_gemini") {
+      let response;
+      try {
+        response = await generateGoogleAiStudioGeminiText({
+          prompt,
+          systemInstruction: INSTRUCTIONS,
+          model,
+          maxOutputTokens: DESK_OUTPUT_TOKENS,
+          timeoutMs: DESK_PROVIDER_TIMEOUT_MS,
+        });
+      } catch (error) {
+        if (statusCode(error) === 429) {
+          return { result: failed(provider, model, "provider_rate_limit"), safeToRetry429: true, retryAfterMs: errorRetryAfter(error) };
+        }
+        throw error;
+      }
+      const usage = {
+        inputTokens: token(response.usageMetadata?.promptTokenCount),
+        outputTokens: token(response.usageMetadata?.candidatesTokenCount),
+        totalTokens: token(response.usageMetadata?.totalTokenCount),
+      };
+      if (!response.text || response.text.length > 16000 || response.finishReason !== "STOP") {
+        return { result: failed(provider, model, "incomplete_or_blocked_output", usage) };
+      }
+      return { result: { provider, model, text: response.text, usage, status: "completed", responseId: safeId(response.responseId),
         attemptCount: 1, retryCount: 0, retryHistory: [] } };
     }
     if (provider === "meta") {

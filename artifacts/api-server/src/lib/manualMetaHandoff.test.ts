@@ -64,8 +64,9 @@ vi.mock("./communicationDeskWriteGate", () => ({
 vi.mock("./deskAiProviders", () => ({
   DESK_AI_AGENT: "provider-records",
   DESK_OUTPUT_TOKENS: 2048,
-  deskAiModels: () => ({ openai: "mock-openai", gemini: "mock-gemini", meta: "mock-meta",
-    metaAvailable: false, maxOutputTokens: 2048 }),
+  deskAiModels: () => ({ openai: "mock-openai", gemini: "mock-gemini", geminiAvailable: true,
+    googleAiStudioGemini: "mock-google-ai-studio-gemini", googleAiStudioGeminiAvailable: false,
+    meta: "mock-meta", metaAvailable: false, maxOutputTokens: 2048 }),
 }));
 
 import { createDeskRecord, createManualMetaHandoff, decideDeskRecord, type DeskContext } from "./communicationDesk";

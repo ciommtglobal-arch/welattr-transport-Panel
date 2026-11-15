@@ -12,5 +12,6 @@ export type DeskItemSender = typeof DeskItemSender[keyof typeof DeskItemSender];
 export const DeskItemSender = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
 } as const;

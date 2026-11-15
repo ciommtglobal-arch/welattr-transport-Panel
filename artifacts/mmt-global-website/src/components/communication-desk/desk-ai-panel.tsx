@@ -261,10 +261,14 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-primary"><MessagesSquare size={13} />Ortak konuşma · açık model isteği</p>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-foreground/60">Model yalnız aşağıdaki düğmelerden birine basıldığında çağrılır; sayfa açılışında, yenilemede veya arka planda çağrı yapılmaz. Her çağrı ücretli olabilir. Karşılaştırma aynı istemi iki modele paralel gönderir; üçüncü bir hakem çağrısı yoktur. Tüm yanıtlar CIO kararını bekler.</p>
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-foreground/60">Model yalnız aşağıdaki düğmelerden birine basıldığında çağrılır; sayfa açılışında, yenilemede veya arka planda çağrı yapılmaz. Her çağrı ücretli olabilir. Replit Model Farm Gemini ve Google AI Studio Gemini ayrı sağlayıcılardır; AI Studio yolu varsayılan olarak kapalıdır. Karşılaştırma ChatGPT ile mevcut Replit Gemini yolunu kullanır. Tüm yanıtlar CIO kararını bekler.</p>
         </div>
         <div className="font-mono text-[10px] leading-5 text-foreground/55">
-          {models ? <>ChatGPT: <span className="text-foreground">{models.openai}</span><br />Gemini: <span className="text-foreground">{models.gemini}</span><br />Meta Model API: <span className="text-foreground">{models.meta}</span> · {models.metaAvailable ? "açık" : "varsayılan olarak kapalı"}<br />azami çıkış: {models.maxOutputTokens} token</> : <span className="text-red-300">Sunucu model bilgisi döndürmedi; çağrı kapalı.</span>}
+          {models ? <>ChatGPT: <span className="text-foreground">{models.openai}</span><br />
+            Gemini · Replit Model Farm: <span className="text-foreground">{models.gemini}</span><br />
+            Gemini · Google AI Studio: <span className="text-foreground">{models.googleAiStudioGemini}</span> · {models.googleAiStudioGeminiAvailable ? "yapılandırılmış" : "kapalı/yapılandırılmamış"}<br />
+            Meta Model API: <span className="text-foreground">{models.meta}</span> · {models.metaAvailable ? "açık" : "varsayılan olarak kapalı"}<br />
+            azami çıkış: {models.maxOutputTokens} token</> : <span className="text-red-300">Sunucu model bilgisi döndürmedi; çağrı kapalı.</span>}
         </div>
       </header>
 
@@ -337,6 +341,7 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
                 <select value={metaTarget} onChange={(event) => setMetaTarget(event.target.value as MetaHandoffInput["targetProvider"])}
                   disabled={blocked || locked || busy || metaHandoff.isPending} className={`${inputCls} mt-1`} data-testid="select-meta-handoff-provider">
                   <option value="gemini">Gemini (bekleyen görev)</option>
+                  <option value="google_ai_studio_gemini">Gemini · Google AI Studio (bekleyen görev)</option>
                   <option value="openai">ChatGPT (bekleyen görev)</option>
                   <option value="meta">Meta Model API (bekleyen görev)</option>
                   <option value="meta">Meta Model API (bekleyen görev)</option>
@@ -377,9 +382,10 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
 
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => start("openai")} disabled={blocked || !valid || locked} className={btnPrimary} data-testid="button-ai-openai"><Send size={13} />ChatGPT'ye sor</button>
-            <button type="button" onClick={() => start("gemini")} disabled={blocked || !valid || locked} className={btnPrimary} data-testid="button-ai-gemini"><Bot size={13} />Gemini'ye sor</button>
+            <button type="button" onClick={() => start("gemini")} disabled={blocked || !valid || locked || !models?.geminiAvailable} className={btnPrimary} data-testid="button-ai-gemini"><Bot size={13} />Gemini · Replit Model Farm'a sor</button>
+            <button type="button" onClick={() => start("google_ai_studio_gemini")} disabled={blocked || !valid || locked || !models?.googleAiStudioGeminiAvailable} className={btnPrimary} data-testid="button-ai-gemini-ai-studio"><Bot size={13} />Gemini · Google AI Studio'ya sor</button>
             <button type="button" onClick={() => start("meta")} disabled={blocked || !valid || locked || !models?.metaAvailable} className={btnPrimary} data-testid="button-ai-meta"><Bot size={13} />Meta Model API'ye sor</button>
-            <button type="button" onClick={() => start("compare")} disabled={blocked || !valid || locked} className={btnGhost} data-testid="button-ai-compare"><GitCompare size={13} />İkisini karşılaştır (2 çağrı)</button>
+            <button type="button" onClick={() => start("compare")} disabled={blocked || !valid || locked || !models?.geminiAvailable} className={btnGhost} data-testid="button-ai-compare"><GitCompare size={13} />ChatGPT + Replit Gemini'yi karşılaştır (2 çağrı)</button>
             {busy ? <span className="flex items-center gap-1 text-xs text-foreground/55"><RefreshCw size={12} className="animate-spin" />Model yanıtı bekleniyor</span> : null}
           </div>
           {msg ? <p role="status" className={`text-xs ${msg.kind === "error" ? "text-red-300" : "text-primary"}`} data-testid="status-ai">{msg.text}</p> : null}

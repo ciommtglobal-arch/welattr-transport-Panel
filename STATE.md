@@ -7,74 +7,55 @@ Updated: 2026-11-15
 
 ## Verified local repository state
 - Branch: `pilot/ai-collaboration`.
-- Base HEAD: `fb93b31146a632fbfa3898e05d535798b8e83d9d`; this task did not create
-  a commit. The working tree was clean before this task.
-- This task leaves local, uncommitted changes in the UI and this handoff only.
-- Prior commit `0569f654` contains
-  `artifacts/api-server/src/lib/threeAgentCoordination.test.ts`, the provider
-  adapter-level in-memory mock coordination test.
+- HEAD: `7f50b2f26b35ae7cbfb73d3065543fe7fd07f6eb`. This task did not create a
+  commit; source, generated contract files, tests, and this handoff are uncommitted.
+- The working tree was clean before this task. No push, merge, deployment, or
+  publication was performed.
 
-## AI collaboration and validation
-- Before this UI task, 6 focused API mock test files passed (53 tests) and
-  `pnpm run typecheck` passed on base HEAD `fb93b31`.
-- After this task, the same 6 API mock test files passed (53 tests), the new
-  local simulation test passed (3 tests), and `pnpm run typecheck` passed.
-- Validation after the UI task was run against the uncommitted working tree;
-  the test runs made no external provider or database calls.
-- `artifacts/api-server/src/lib/threeAgentCoordination.test.ts` remains a
-  test-only provider adapter simulation. OpenAI/Meta fetch and Gemini transport
-  are mocked; its test-only write-gate stub does not change the real gate.
-- The direct provider-adapter gate fix was recorded on prior HEAD
-  `ce56bdc3b030e0bf92e5ff9031dcf600e1860ab3`. Do not infer that a live provider
-  integration is enabled from code or mock tests.
-- The last reported production write policy remained closed:
-  `DESK_WRITES_ENABLED=false` and `writesAvailable=false`. This was not
-  independently re-verified while writing this handoff; do not open or bypass
-  the gate.
+## Gemini provider separation
+- The existing `gemini` provider remains the Replit integration path:
+  `AI_INTEGRATIONS_GEMINI_API_KEY` + `AI_INTEGRATIONS_GEMINI_BASE_URL`, model
+  `gemini-3.8-flash`, through `geminiWorkspace.ts`.
+- New provider selection `google_ai_studio_gemini` uses only `GEMINI_API_KEY`
+  for authentication and calls the Google REST `generateContent` route through
+  a separate adapter. Its model defaults to configurable `gemini-2.5-flash`;
+  `GOOGLE_AI_STUDIO_GEMINI_MODEL` can override it.
+- The new route is fail-closed by default and also requires
+  `GOOGLE_AI_STUDIO_GEMINI_ENABLED=true`. No environment setting was changed.
+  The common Communication Desk gate remains `DESK_WRITES_ENABLED=false`;
+  `requireVerifiedPilot()` and existing CIO review behavior remain in place.
+- The Gemini API key name was confirmed present without reading its value.
+  Key validity, endpoint reachability, account quota, and billing were not tested.
+- No external documentation request was made because network/API access was
+  prohibited. The exact current Google model availability and endpoint contract
+  therefore still require read-only official-document verification before any
+  live call.
 
-## Local three-agent simulator
-- Development-only route: `/staff/iletisim-masasi/simulasyon`, registered in
-  `artifacts/mmt-global-website/src/App.tsx`; the founder workspace links to it.
-- `artifacts/mmt-global-website/src/pages/staff-communication-simulation.tsx`
-  keeps the existing Clerk session check. The simulation itself does not use
-  Communication Desk query/mutation hooks, provider adapters, `fetch`,
-  localStorage, sessionStorage, or database access.
-- `artifacts/mmt-global-website/src/lib/threeAgentLocalSimulation.ts` creates
-  deterministic ChatGPT/Gemini/Meta-mock answers, cross-reviews, score summary,
-  dissent, and pending-CIO status. Data is held only in React page memory and is
-  cleared on refresh. Meta is explicitly mock-only, not a live API.
-- `artifacts/mmt-global-website/src/components/communication-desk/local-simulation-panel.tsx`
-  shows the required `YEREL SİMÜLASYON — GERÇEK API DEĞİL` label. The existing
-  production write gate and provider/API routes were not changed.
-- `artifacts/mmt-global-website/src/lib/threeAgentLocalSimulation.test.ts`
-  validates the local fixture and static UI output, including no `fetch`.
-  Browser-level click/phone-preview verification was not performed; the existing
-  Clerk session flow remains in place.
-
-## Integrations and credentials — status limits
-- A prior status check reported the variable names `OPENAI_API_KEY` and
-  `AI_INTEGRATIONS_GEMINI_API_KEY` as present. Their values were not displayed;
-  validity, provider access, quota, and billing balance were not verified.
-- A prior status check reported no Meta API secret or enable flag. This was not
-  rechecked for this handoff. Meta remains mock-only in the tested scenario.
-- WhatsApp was reported as closed/disabled; no live WhatsApp or Graph operation
-  was performed or verified here.
-- No real PostgreSQL/Neon connection or write was made for this work.
+## Validation and boundaries
+- OpenAPI code generation completed; its library typecheck passed.
+- Focused local/mock tests passed: 5 files, 51 tests. These mock the Google
+  request and do not call OpenAI, either Gemini path, Meta, or the network.
+- `pnpm run typecheck` passed after the final source/test fixes.
+- No provider API call, database connection/query/write, migration, secret or
+  environment change, billing action, commit, push, merge, deploy, or publish
+  was performed.
+- The Google AI Studio provider has not been verified by a real API call. A
+  separate explicit user/CIO authorization and cost limit are required before
+  any one-time live test; no such call is implied by this handoff.
 
 ## Safe next steps
-1. On the current HEAD, rerun the focused mock tests and `pnpm run typecheck`;
-   record the actual post-commit results.
-2. Have the CIO review the mock-only test and its pending-review boundary.
-3. Treat any real provider call, database connection/write, migration, or
-   external messaging as a separate decision requiring explicit CIO approval
-   and a stated cost/risk limit.
+1. Verify the endpoint and selected Flash model against current official Google
+   documentation without sending a model request.
+2. Keep the provider disabled until the CIO explicitly authorizes a one-time
+   live test and its cost boundary.
+3. Keep all provider output pending CIO review; no provider can approve, publish,
+   or perform an external action.
 
 ## Approval and no-action boundaries
 - AI outputs stay pending CIO review; no AI may approve its own output.
-- No fees, paid calls, secret changes, real external API/database activity, gate
-  opening, external messaging, commit, push, merge, deployment, or publication
-  are authorized by this handoff. Do not perform them without a separate,
-  explicit CIO decision; this record itself authorizes none of them.
+- No fees, live model calls, secret changes, real external API/database activity,
+  gate opening, external messaging, commit, push, merge, deployment, or
+  publication are authorized by this handoff.
 
 # MMT GLOBAL — STATE
 

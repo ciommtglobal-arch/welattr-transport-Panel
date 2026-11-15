@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { groupConversations, turnsOf, providerOutputUsable, payloadSignature, fmtTokens } from "../../mmt-global-website/src/components/communication-desk/desk-ai-helpers";
+import {
+  groupConversations, turnsOf, providerOutputUsable, payloadSignature, fmtTokens,
+  providerName, reviewProviderFor, isServerGenerated,
+} from "../../mmt-global-website/src/components/communication-desk/desk-ai-helpers";
 type DeskItem = Parameters<typeof providerOutputUsable>[0];
 type DeskSection = Parameters<typeof groupConversations>[0][number];
 const item: DeskItem = { id: "v2", conversationId: "conversation", correlationId: "request:openai",
@@ -27,9 +30,20 @@ describe("shared conversation presentation", () => {
   it("request signatures bind provider, task, prompt and conversation", () => {
     const input = { selection: "openai" as const, conversationId: "a", instruction: "b" };
     expect(payloadSignature(input)).toBe(payloadSignature({ ...input }));
-    for (const change of [{ selection: "gemini" as const }, { taskId: 5 }, { conversationId: "other" }, { instruction: "changed" }]) {
+    for (const change of [
+      { selection: "gemini" as const },
+      { selection: "google_ai_studio_gemini" as const },
+      { taskId: 5 }, { conversationId: "other" }, { instruction: "changed" },
+    ]) {
       expect(payloadSignature({ ...input, ...change })).not.toBe(payloadSignature(input));
     }
+  });
+  it("keeps Google AI Studio and Replit Model Farm Gemini identities distinct", () => {
+    const studio = { ...item, provider: "google_ai_studio_gemini" as const };
+    expect(providerName.gemini).toContain("Replit Model Farm");
+    expect(providerName.google_ai_studio_gemini).toContain("Google AI Studio");
+    expect(reviewProviderFor("google_ai_studio_gemini")).toBe("openai");
+    expect(isServerGenerated(studio)).toBe(true);
   });
   it("unknown token usage is not presented as free or zero", () => {
     expect(fmtTokens(item)).toBe("sunucu bildirmedi");

@@ -5,22 +5,25 @@ export const MANUAL_SOURCE_NOTE = "elle girilen etiket; yazarlık doğrulanmadı
 type DeskProvider = NonNullable<DeskItem["provider"]>;
 export const providerName: Record<DeskProvider, string> = {
   openai: "ChatGPT (OpenAI)",
-  gemini: "Gemini (Google)",
+  gemini: "Gemini · Replit Model Farm",
+  google_ai_studio_gemini: "Gemini · Google AI Studio",
   meta: "Meta Model API",
 };
 export const providerShortName: Record<DeskProvider, string> = {
   openai: "ChatGPT",
-  gemini: "Gemini",
+  gemini: "Gemini · Replit",
+  google_ai_studio_gemini: "Gemini · AI Studio",
   meta: "Meta Model API",
 };
 
 export function reviewProviderFor(provider: DeskProvider): Exclude<DeskAiInput["selection"], "compare"> {
-  return provider === "gemini" ? "openai" : provider === "meta" ? "openai" : "gemini";
+  return provider === "openai" ? "gemini" : "openai";
 }
 
 /** True when the server itself recorded this item as a real model call. */
 export function isServerGenerated(item: DeskItem) {
-  return item.provider === "openai" || item.provider === "gemini" || item.provider === "meta";
+  return item.provider === "openai" || item.provider === "gemini" ||
+    item.provider === "google_ai_studio_gemini" || item.provider === "meta";
 }
 
 /** Failed/processing provider output can never be approved. */

@@ -12,5 +12,6 @@ export type DeskItemProvider = typeof DeskItemProvider[keyof typeof DeskItemProv
 export const DeskItemProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
 } as const;

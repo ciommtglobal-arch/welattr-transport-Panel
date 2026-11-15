@@ -3,7 +3,14 @@ const gemini = vi.hoisted(() => vi.fn());
 const assertDeskWriteGate = vi.hoisted(() => vi.fn());
 vi.mock("./geminiWorkspace", () => ({ GEMINI_WORKSPACE_MODEL: "existing-gemini", generateGeminiWorkspaceText: gemini }));
 vi.mock("./communicationDeskWriteGate", () => ({ assertDeskWriteGate }));
-import { callDeskProvider, deskAiModels, ensureDeskCredentials, DESK_PROVIDER_TIMEOUT_MS, MAX_SAFE_PROVIDER_RETRIES, META_API_BASE_URL, META_DEFAULT_MODEL } from "./deskAiProviders";
+import {
+  callDeskProvider, deskAiModels, ensureDeskCredentials, DESK_PROVIDER_TIMEOUT_MS,
+  MAX_SAFE_PROVIDER_RETRIES, META_API_BASE_URL, META_DEFAULT_MODEL,
+} from "./deskAiProviders";
+import {
+  GOOGLE_AI_STUDIO_GEMINI_BASE_URL, GOOGLE_AI_STUDIO_GEMINI_DEFAULT_MODEL,
+  GOOGLE_AI_STUDIO_GEMINI_ENABLE_ENV, GOOGLE_AI_STUDIO_GEMINI_MODEL_ENV,
+} from "./googleAiStudioGemini";
 const fetchMock = vi.fn();
 describe("one-shot desk provider transports (no real HTTP)", () => {
   beforeEach(() => {
@@ -17,9 +24,12 @@ describe("one-shot desk provider transports (no real HTTP)", () => {
     vi.stubEnv("MMT_DESK_META_ENABLED", "");
     vi.stubEnv("MMT_DESK_META_MODEL", "");
     vi.stubEnv("MODEL_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv(GOOGLE_AI_STUDIO_GEMINI_ENABLE_ENV, "");
+    vi.stubEnv(GOOGLE_AI_STUDIO_GEMINI_MODEL_ENV, "");
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
-  it.each(["openai", "gemini", "meta"] as const)("requires the shared gate before any %s provider side effect", async provider => {
+  it.each(["openai", "gemini", "google_ai_studio_gemini", "meta"] as const)("requires the shared gate before any %s provider side effect", async provider => {
     assertDeskWriteGate.mockImplementationOnce(() => { throw new Error("desk writes closed"); });
     await expect(callDeskProvider(provider, "prompt", "model")).rejects.toThrow("desk writes closed");
     expect(assertDeskWriteGate).toHaveBeenCalledOnce();
@@ -30,6 +40,79 @@ describe("one-shot desk provider transports (no real HTTP)", () => {
     expect(deskAiModels().openai).toBe("gpt-6.1-sol");
     vi.stubEnv("MMT_DESK_OPENAI_MODEL", "explicit-admin-model");
     expect(deskAiModels().openai).toBe("explicit-admin-model");
+  });
+  it("keeps the separate Google AI Studio adapter disabled unless explicitly enabled", () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-only-studio-key");
+    expect(deskAiModels()).toMatchObject({
+      googleAiStudioGemini: GOOGLE_AI_STUDIO_GEMINI_DEFAULT_MODEL,
+      googleAiStudioGeminiAvailable: false,
+    });
+    expect(() => ensureDeskCredentials(["google_ai_studio_gemini"])).toThrow(/varsayılan olarak kapalı/);
+    vi.stubEnv(GOOGLE_AI_STUDIO_GEMINI_ENABLE_ENV, "true");
+    vi.stubEnv("GEMINI_API_KEY", "");
+    expect(deskAiModels().googleAiStudioGeminiAvailable).toBe(false);
+    expect(() => ensureDeskCredentials(["google_ai_studio_gemini"])).toThrow(/anahtarı mevcut değil/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(gemini).not.toHaveBeenCalled();
+  });
+  it("uses the separate mocked Google AI Studio REST adapter and only GEMINI_API_KEY", async () => {
+    vi.stubEnv(GOOGLE_AI_STUDIO_GEMINI_ENABLE_ENV, "true");
+    vi.stubEnv("GEMINI_API_KEY", "unit-test-ai-studio-key");
+    vi.stubEnv(GOOGLE_AI_STUDIO_GEMINI_MODEL_ENV, "");
+    const timeoutSignal = new AbortController().signal;
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeoutSignal);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Google AI Studio taslağı" }] } }],
+        usageMetadata: { promptTokenCount: 9, candidatesTokenCount: 14, totalTokenCount: 23 },
+      }),
+    });
+    const model = deskAiModels().googleAiStudioGemini;
+    const result = await callDeskProvider("google_ai_studio_gemini", "Talimat", model);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${GOOGLE_AI_STUDIO_GEMINI_BASE_URL}/v1beta/models/${model}:generateContent`);
+    expect(url).not.toContain("unit-test-ai-studio-key");
+    expect(request.method).toBe("POST");
+    expect(request.redirect).toBe("error");
+    expect(request.signal).toBe(timeoutSignal);
+    expect(timeout).toHaveBeenCalledWith(DESK_PROVIDER_TIMEOUT_MS);
+    expect(request.headers).toMatchObject({
+      "Content-Type": "application/json",
+      "x-goog-api-key": "unit-test-ai-studio-key",
+    });
+    expect(JSON.parse(request.body)).toMatchObject({
+      systemInstruction: { parts: [{ text: expect.any(String) }] },
+      contents: [{ role: "user", parts: [{ text: "Talimat" }] }],
+      generationConfig: { maxOutputTokens: 2048 },
+    });
+    expect(result).toMatchObject({
+      provider: "google_ai_studio_gemini",
+      model: GOOGLE_AI_STUDIO_GEMINI_DEFAULT_MODEL,
+      text: "Google AI Studio taslağı",
+      status: "completed",
+      usage: { inputTokens: 9, outputTokens: 14, totalTokens: 23 },
+    });
+    expect(gemini).not.toHaveBeenCalled();
+  });
+  it("uses the configured Google AI Studio model and retries only explicit 429 responses", async () => {
+    vi.stubEnv(GOOGLE_AI_STUDIO_GEMINI_ENABLE_ENV, "true");
+    vi.stubEnv("GEMINI_API_KEY", "unit-test-ai-studio-key");
+    vi.stubEnv(GOOGLE_AI_STUDIO_GEMINI_MODEL_ENV, "configured-flash-model");
+    expect(deskAiModels().googleAiStudioGemini).toBe("configured-flash-model");
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 429, headers: { get: () => "0" } })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Tamamlandı" }] } }] }),
+      });
+    const sleep = vi.fn(async (_ms: number) => undefined);
+    const result = await callDeskProvider("google_ai_studio_gemini", "prompt", deskAiModels().googleAiStudioGemini, sleep);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ status: "completed", model: "configured-flash-model", attemptCount: 2, retryCount: 1 });
+    expect(gemini).not.toHaveBeenCalled();
   });
   it("uses official Responses, bounded output, no tools, and records usage", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ status: "completed", id: "resp_test",

@@ -9,6 +9,9 @@
 export type CommunicationDeskAiModels = {
   openai: string;
   gemini: string;
+  geminiAvailable: boolean;
+  googleAiStudioGemini: string;
+  googleAiStudioGeminiAvailable: boolean;
   meta: string;
   metaAvailable: boolean;
   maxOutputTokens: number;

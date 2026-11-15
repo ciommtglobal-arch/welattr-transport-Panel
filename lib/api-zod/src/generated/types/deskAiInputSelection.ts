@@ -12,6 +12,7 @@ export type DeskAiInputSelection = typeof DeskAiInputSelection[keyof typeof Desk
 export const DeskAiInputSelection = {
   openai: 'openai',
   gemini: 'gemini',
+  google_ai_studio_gemini: 'google_ai_studio_gemini',
   meta: 'meta',
   compare: 'compare',
 } as const;

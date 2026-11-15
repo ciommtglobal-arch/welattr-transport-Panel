@@ -18,7 +18,9 @@ type Workspace = z.infer<typeof GetCommunicationDeskResponse>;
 type Section = Workspace["sections"][number];
 type Item = Section["items"][number];
 type MetaHandoffRecord = Omit<DeskInput, "source"> & { kind: "message"; source: "MANUAL_META_HANDOFF" };
-type DeskRecord = DeskInput | MetaHandoffRecord;
+type AiProviderSource = "ChatGPT" | "Gemini · Replit Model Farm" | "Gemini · Google AI Studio" | "Meta Model API";
+type AiDeskRecord = Omit<DeskInput, "source" | "kind"> & { kind: "ai_output"; source: AiProviderSource };
+type DeskRecord = DeskInput | MetaHandoffRecord | AiDeskRecord;
 export type DeskContext = {
   userId: string; owner: string; founder: boolean; profileId?: number;
   memberId?: number; teamAccess: boolean;
@@ -90,7 +92,7 @@ export function recordState(row: typeof memoryStore.$inferSelect): RecordState |
   const replyTo = s.ai?.replyTo;
   if (replyTo && (typeof replyTo.recordId !== "string" || !Number.isSafeInteger(replyTo.version) ||
       typeof replyTo.hash !== "string" || !/^[a-f0-9]{64}$/.test(replyTo.hash) ||
-      !["openai", "gemini", "meta"].includes(replyTo.provider))) return null;
+       !["openai", "gemini", "google_ai_studio_gemini", "meta"].includes(replyTo.provider))) return null;
   if (s.ai && (
     (s.ai.sender !== undefined && s.ai.sender !== s.ai.provider) ||
     (s.ai.recipient !== undefined && s.ai.recipient !== "cio_review") ||
@@ -114,7 +116,7 @@ export function recordState(row: typeof memoryStore.$inferSelect): RecordState |
       (!s.ai.replyTo || s.ai.parentResponseId !== s.ai.replyTo.recordId)) return null;
   if (s.metaHandoff && (s.metaHandoff.protocol !== "MANUAL_META_HANDOFF" ||
       s.metaHandoff.attribution !== "user_supplied_unverified" ||
-      !["openai", "gemini", "meta"].includes(s.metaHandoff.targetProvider) ||
+       !["openai", "gemini", "google_ai_studio_gemini", "meta"].includes(s.metaHandoff.targetProvider) ||
       s.metaHandoff.reviewStatus !== "awaiting_explicit_provider_action" ||
       s.metaHandoff.connectorStatus !== "disabled" || s.record.source !== "MANUAL_META_HANDOFF" ||
       s.record.kind !== "message" || s.status !== "awaiting_provider_action" || s.ai)) return null;

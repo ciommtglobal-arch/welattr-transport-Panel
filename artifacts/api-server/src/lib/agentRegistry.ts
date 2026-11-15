@@ -1,4 +1,4 @@
-export type PilotAgentId = "chatgpt" | "gemini" | "meta_model_api" | "meta_ai" | "welattr";
+export type PilotAgentId = "chatgpt" | "gemini" | "google_ai_studio_gemini" | "meta_model_api" | "meta_ai" | "welattr";
 export type PilotAgentStatus = "user_selected_provider" | "disabled_by_default" | "not_integrated" | "rule_based_draft_only";
 export type PilotAgentRole = "provider" | "coordinator_placeholder" | "workflow";
 
@@ -16,6 +16,10 @@ export const PILOT_AGENT_REGISTRY: Readonly<Record<PilotAgentId, {
   }),
   gemini: Object.freeze({
     id: "gemini", label: "Gemini", role: "provider", status: "user_selected_provider",
+    canApprove: false, canSendExternal: false,
+  }),
+  google_ai_studio_gemini: Object.freeze({
+    id: "google_ai_studio_gemini", label: "Gemini · Google AI Studio", role: "provider", status: "disabled_by_default",
     canApprove: false, canSendExternal: false,
   }),
   meta_model_api: Object.freeze({
