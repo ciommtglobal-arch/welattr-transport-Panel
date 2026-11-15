@@ -93,6 +93,12 @@ Kullanıcı Gemini ile de bu sohbet gibi kaldığı yerden devam etmek istiyor; 
 
 **How to apply:** Kayıtlı geçmişin korunması ile modelin yanıt verirken hangi geçmişi gördüğünü ayrı doğrula. Sınırlı son mesaj bağlamını sınırsız hafıza olarak sunma. Oturum erişimi doğrulanmadıysa geçmişin kaydedilmesini kesintisiz mobil erişimle eşitleme.
 
+Kullanıcı, MMT çalışmalarında mevcut kayıtlı dosya ve proje bağlamının kullanılıp kaldığı yerden devam edilmesini; bilinen bilgilerin tekrar tekrar kendisinden istenmemesini açıkça istedi.
+
+**Why:** Kullanıcı aynı bağlamı yeniden anlatmaktan yorulduğunu belirtti.
+
+**How to apply:** Yeni bir MMT işi geldiğinde önce mevcut proje dosyalarını, kayıtları ve bu oturumdaki doğrulanmış bulguları kullan. Zaten bilinen bilgiyi yeniden sorma; yalnızca mevcut kayıtlarda gerçekten eksik olan, ilerlemeyi engelleyen ayrıntıyı tek ve net soruyla iste. Kayıtlı bağlamın kapsamını veya güncelliğini doğrulamadan kesin bilgi gibi sunma.
+
 Kullanıcı iletişim ekranındaki iyileştirmelerin ardından “entegrasyon ve çalışmalara başlayacağımız şekilde ayarla, gerilemeyelim, lojistikten başlayalım” dedi.
 
 **Why:** Genel sohbet hazırlığında kalmak yerine mevcut lojistik işleriyle bağlantılı bir başlangıç istiyor.
