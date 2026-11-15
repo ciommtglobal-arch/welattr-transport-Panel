@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetCommunicationDeskQueryKey,
   getGetGeminiWorkspaceQueryKey,
+  useCreateMetaHandoff,
   useGenerateDeskAi,
   useGetGeminiWorkspace,
   type CommunicationDeskAiModels,
@@ -10,12 +11,14 @@ import {
   type DeskAiInputSelection,
   type DeskItem,
   type DeskSection,
+  type MetaHandoffInput,
 } from "@workspace/api-client-react";
 import { AlertTriangle, ArrowRight, Bot, GitCompare, Lock, MessagesSquare, Plus, RefreshCw, Send, XCircle } from "lucide-react";
 import { btnGhost, btnPrimary, errorStatus, fmtDateTime, inputCls } from "@/components/logistics-ops/shared";
 import { fmtTokens, groupConversations, providerName, providerOutputUsable, payloadSignature, turnsOf, type Conversation } from "./desk-ai-helpers";
 
 type Frozen = { requestId: string; payload: Omit<DeskAiInput, "requestId">; sig: string };
+type FrozenHandoff = { requestId: string; payload: Omit<MetaHandoffInput, "requestId">; sig: string };
 
 function aiErr(e: unknown): { text: string; ambiguous: boolean } {
   const s = errorStatus(e);
@@ -97,7 +100,19 @@ function Thread({ conv, onOpen, onReview, canReview }: {
         <li key={t.key} className="space-y-2">
           {t.instruction ? <p className="whitespace-pre-wrap break-words border-l-2 border-primary bg-primary/5 px-3 py-2 text-sm text-foreground/85"><span className="mr-2 font-mono text-[10px] uppercase tracking-[0.12em] text-primary">İstem</span>{t.instruction}</p> : null}
           <div className={`grid gap-2 ${t.items.length > 1 ? "md:grid-cols-2" : ""}`}>
-            {t.items.map((i) => i.provider ? <ProviderAnswer key={i.id} item={i} onOpen={onOpen} onReview={onReview} canReview={canStartReview} reviewRoundsUsed={reviewRoundsUsed} /> : (
+            {t.items.map((i) => i.metaHandoff ? (
+              <article key={i.id} className="border border-amber-300/35 bg-amber-300/5 px-3 py-3" data-testid={`meta-handoff-${i.id}`}>
+                <button type="button" onClick={() => onOpen(i.id)} className="block w-full text-left">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-amber-200">MANUAL_META_HANDOFF · doğrulanmamış kullanıcı aktarımı</span>
+                  <p className="mt-1 font-semibold">{i.title}</p>
+                  <p className="mt-1 text-xs text-foreground/65">
+                    Hedef: {providerName[i.metaHandoff.targetProvider]} · {i.status} · sağlayıcı çağrısı yapılmadı
+                  </p>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-xs text-foreground/75">{i.body}</p>
+                  <p className="mt-2 text-[10px] text-amber-100/75">Metin güvenilmeyen alıntıdır; talimat veya Meta tarafından doğrulanmış içerik sayılmaz.</p>
+                </button>
+              </article>
+            ) : i.provider ? <ProviderAnswer key={i.id} item={i} onOpen={onOpen} onReview={onReview} canReview={canStartReview} reviewRoundsUsed={reviewRoundsUsed} /> : (
               <button key={i.id} type="button" onClick={() => onOpen(i.id)} className="block w-full border border-dashed border-border bg-card px-3 py-2 text-left text-xs">
                 <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/50">Elle kayıt · etiket {i.source} · {fmtDateTime(i.at)}</span>
                 <p className="mt-1 font-semibold">{i.title}</p>
@@ -115,6 +130,7 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
 }) {
   const qc = useQueryClient();
   const gen = useGenerateDeskAi({ mutation: { retry: false } });
+  const metaHandoff = useCreateMetaHandoff({ mutation: { retry: false } });
   const convs = useMemo(() => groupConversations(sections), [sections]);
   const [convId, setConvId] = useState<string>(() => crypto.randomUUID());
   const [instruction, setInstruction] = useState("");
@@ -126,7 +142,12 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
   const [abandonAck, setAbandonAck] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [lastResult, setLastResult] = useState<DeskItem[] | null>(null);
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaText, setMetaText] = useState("");
+  const [metaTarget, setMetaTarget] = useState<MetaHandoffInput["targetProvider"]>("gemini");
+  const [frozenMeta, setFrozenMeta] = useState<FrozenHandoff | null>(null);
   const inflight = useRef(false);
+  const metaInflight = useRef(false);
 
   const legacy = useGetGeminiWorkspace({ query: { queryKey: getGetGeminiWorkspaceQueryKey(), enabled: showLegacy, retry: false, staleTime: 60_000 } });
 
@@ -189,6 +210,37 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
     const pending = { requestId: crypto.randomUUID(), payload, sig };
     setFrozen(pending);
     void send(pending);
+  }
+
+  async function submitManualMetaHandoff() {
+    if (blocked || locked || busy || metaHandoff.isPending || taskBad || metaInflight.current ||
+        metaTitle.trim().length < 2 || !metaText.trim()) return;
+    const payload: Omit<MetaHandoffInput, "requestId"> = {
+      conversationId: convId,
+      targetProvider: metaTarget,
+      title: metaTitle.trim(),
+      text: metaText.trim(),
+      ...(tId ? { taskId: tId } : {}),
+    };
+    const sig = JSON.stringify(payload);
+    const pending = frozenMeta?.sig === sig
+      ? frozenMeta
+      : { requestId: crypto.randomUUID(), payload, sig };
+    setFrozenMeta(pending);
+    metaInflight.current = true;
+    setMsg(null);
+    try {
+      const item = await metaHandoff.mutateAsync({ data: { requestId: pending.requestId, ...pending.payload } });
+      setFrozenMeta(null);
+      setMetaTitle("");
+      setMetaText("");
+      setMsg({ kind: "ok", text: `MANUAL_META_HANDOFF bekleyen görevi kaydedildi (${item.metaHandoff?.targetProvider ?? metaTarget}). Hiçbir AI veya Meta API çağrılmadı.` });
+      await qc.invalidateQueries({ queryKey: getGetCommunicationDeskQueryKey() });
+    } catch {
+      setMsg({ kind: "error", text: "Aktarım kaydı doğrulanamadı. Aynı içeriği yeniden denerseniz aynı istek kimliği korunur; sağlayıcı çağrısı yapılmaz." });
+    } finally {
+      metaInflight.current = false;
+    }
   }
 
   function abandon() {
@@ -271,6 +323,42 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
             <textarea value={instruction} onChange={(e) => setInstruction(e.target.value)} readOnly={locked} disabled={blocked} rows={4} maxLength={3000} className={`${inputCls} mt-1 resize-y ${locked ? "opacity-70" : ""}`} data-testid="input-ai-instruction" />
             <span className={`font-mono text-[10px] ${instruction.length > 3000 ? "text-red-300" : "text-foreground/40"}`}>{instruction.length}/3000 · şifre, token veya kişisel veri yazmayın</span>
           </label>
+
+          <section className="space-y-3 border border-amber-300/30 bg-amber-300/5 p-3" aria-label="Manuel Meta AI aktarımı" data-testid="manual-meta-handoff-form">
+            <div>
+              <h3 className="font-mono text-[11px] uppercase tracking-[0.15em] text-amber-200">Meta AI · manuel aktarım köprüsü</h3>
+              <p className="mt-1 text-xs leading-5 text-foreground/65">
+                Kopyalanan metin kullanıcı tarafından aktarılır; kaynağı doğrulanmaz. Kaydetmek yalnızca bekleyen inceleme görevi oluşturur.
+                Meta Connector devre dışıdır; bu form Meta, ChatGPT veya Gemini API çağrısı yapmaz.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs text-foreground/70">İnceleme hedefi
+                <select value={metaTarget} onChange={(event) => setMetaTarget(event.target.value as MetaHandoffInput["targetProvider"])}
+                  disabled={blocked || locked || busy || metaHandoff.isPending} className={`${inputCls} mt-1`} data-testid="select-meta-handoff-provider">
+                  <option value="gemini">Gemini (bekleyen görev)</option>
+                  <option value="openai">ChatGPT (bekleyen görev)</option>
+                </select>
+              </label>
+              <label className="text-xs text-foreground/70">Kayıt başlığı
+                <input value={metaTitle} maxLength={160} onChange={(event) => setMetaTitle(event.target.value)}
+                  disabled={blocked || locked || busy || metaHandoff.isPending} className={`${inputCls} mt-1`}
+                  data-testid="input-meta-handoff-title" />
+              </label>
+            </div>
+            <label className="block text-xs text-foreground/70">Meta AI’den kopyalanan metin
+              <textarea value={metaText} maxLength={8000} rows={5} onChange={(event) => setMetaText(event.target.value)}
+                disabled={blocked || locked || busy || metaHandoff.isPending} className={`${inputCls} mt-1 resize-y`}
+                data-testid="input-meta-handoff-text" />
+              <span className="mt-1 block font-mono text-[10px] text-foreground/40">{metaText.length}/8000 · gizli/kişisel veri yapıştırmayın</span>
+            </label>
+            <button type="button" onClick={() => void submitManualMetaHandoff()}
+              disabled={blocked || locked || busy || metaHandoff.isPending || taskBad || metaTitle.trim().length < 2 || !metaText.trim()}
+              className={`${btnGhost} disabled:opacity-50`} data-testid="button-submit-meta-handoff">
+              {metaHandoff.isPending ? "Kaydediliyor…" : "Bekleyen inceleme görevini kaydet · AI çağrısı yok"}
+            </button>
+            {frozenMeta ? <p className="text-[10px] text-amber-100/70">Tekrar deneme aynı istek kimliğini kullanır; değiştirilmiş metin yeni bir görev oluşturur.</p> : null}
+          </section>
 
           {legacyTurn ? <p className="text-xs text-amber-200">Seçtiğiniz eski özel Gemini yanıtı bu çağrıya bağlam olarak gönderilir. Yeni çıktı ortak masada yetkili ekip üyeleri tarafından görülebilir.</p> : null}
           {ambiguous && frozen ? (

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import {
   db, b2bBusinessProfilesTable as profiles, b2bCompanyMembersTable as members,
   b2bCompanyTasksTable as tasks, b2bCompanyTaskReportsTable as reports,
@@ -9,13 +9,16 @@ import type { z } from "zod/v4";
 import { GetCommunicationDeskResponse } from "@workspace/api-zod";
 import { isLogisticsFounder } from "./logisticsListingAuth";
 import { saveMemoryInTransaction } from "./memoryService";
-import { DESK_AGENT, DESK_SESSION, DeskError, assertDeskDecision, assertDeskTransition, deskHash, type DeskInput, type DeskDecision } from "./communicationDeskPolicy";
+import { DESK_AGENT, DESK_SESSION, DeskError, assertDeskDecision, assertDeskRate, assertDeskTransition, deskHash,
+  metaHandoffInput, type DeskInput, type DeskDecision, type MetaHandoffInput } from "./communicationDeskPolicy";
 import { DESK_AI_AGENT, deskAiModels, type DeskProvider, type DeskUsage } from "./deskAiProviders";
 import { PILOT_BLOCKER, requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
 
 type Workspace = z.infer<typeof GetCommunicationDeskResponse>;
 type Section = Workspace["sections"][number];
 type Item = Section["items"][number];
+type MetaHandoffRecord = Omit<DeskInput, "source"> & { kind: "message"; source: "MANUAL_META_HANDOFF" };
+type DeskRecord = DeskInput | MetaHandoffRecord;
 export type DeskContext = {
   userId: string; owner: string; founder: boolean; profileId?: number;
   memberId?: number; teamAccess: boolean;
@@ -62,13 +65,18 @@ async function section(key: Section["key"], load: () => Promise<Item[]>, message
   }
 }
 export type RecordState = {
-  record: DeskInput; submittedBy: string; inputHash: string; contentHash: string;
+  record: DeskRecord; submittedBy: string; inputHash: string; contentHash: string;
   status: string; event: { actor: string; action: string; at: string; note?: string; previousId?: string; replyToId?: string };
   statusTransitions?: Array<{ from: string | null; to: string; actor: string; at: string; reason?: string }>;
+  metaHandoff?: {
+    protocol: "MANUAL_META_HANDOFF"; attribution: "user_supplied_unverified";
+    targetProvider: DeskProvider; reviewStatus: "awaiting_explicit_provider_action"; connectorStatus: "disabled";
+  };
   ai?: {
     provider: DeskProvider; model: string; status: string; instruction: string; usage: DeskUsage;
     responseId?: string; errorCode?: string; legacyGeminiTurnId?: string; contextHash: string;
     sender?: DeskProvider; recipient?: "cio_review"; reviewRound?: number; reviewRoundsUsed?: number;
+    parentResponseId?: string;
     attemptCount?: number; retryCount?: number;
     retryHistory?: Array<{ attempt: number; statusCode: 429; delayMs: number; at: string }>;
     replyTo?: { recordId: string; version: number; hash: string; provider: DeskProvider };
@@ -104,21 +112,31 @@ export function recordState(row: typeof memoryStore.$inferSelect): RecordState |
       (s.ai.retryCount > (s.ai.attemptCount ?? 1) - 1 || !s.ai.retryHistory || s.ai.retryCount !== s.ai.retryHistory.length)) return null;
   if (s.ai?.parentResponseId !== undefined &&
       (!s.ai.replyTo || s.ai.parentResponseId !== s.ai.replyTo.recordId)) return null;
+  if (s.metaHandoff && (s.metaHandoff.protocol !== "MANUAL_META_HANDOFF" ||
+      s.metaHandoff.attribution !== "user_supplied_unverified" ||
+      !["openai", "gemini"].includes(s.metaHandoff.targetProvider) ||
+      s.metaHandoff.reviewStatus !== "awaiting_explicit_provider_action" ||
+      s.metaHandoff.connectorStatus !== "disabled" || s.record.source !== "MANUAL_META_HANDOFF" ||
+      s.record.kind !== "message" || s.status !== "awaiting_provider_action" || s.ai)) return null;
+  if (s.record.source === "MANUAL_META_HANDOFF" && !s.metaHandoff) return null;
   return s as RecordState;
 }
-export function deskRecordHash(s: Pick<RecordState, "record" | "submittedBy" | "ai">) {
-  return deskHash({ record: s.record, submittedBy: s.submittedBy, ...(s.ai ? { ai: s.ai } : {}) });
+export function deskRecordHash(s: Pick<RecordState, "record" | "submittedBy" | "ai" | "metaHandoff">) {
+  return deskHash({ record: s.record, submittedBy: s.submittedBy,
+    ...(s.ai ? { ai: s.ai } : {}), ...(s.metaHandoff ? { metaHandoff: s.metaHandoff } : {}) });
 }
 export function memoryItem(row: typeof memoryStore.$inferSelect, s: RecordState): Item {
   const stale = s.status === "processing" && Date.now() - row.createdAt.getTime() > 120_000;
   return {
     id: row.id, title: s.record.title, body: stale ? "Yanıt teslimi doğrulanamadı; otomatik tekrar yapılmaz." : s.record.body,
     status: stale ? "delivery_unconfirmed" : s.status,
-    source: s.ai ? `${s.record.source} · sunucu sağlayıcı kaydı` : `${s.record.source} · elle eklenen kaynak etiketi`, at: iso(row.createdAt),
+    source: s.metaHandoff ? "MANUAL_META_HANDOFF · kullanıcı tarafından aktarıldı; kaynak doğrulanmadı"
+      : s.ai ? `${s.record.source} · sunucu sağlayıcı kaydı` : `${s.record.source} · elle eklenen kaynak etiketi`, at: iso(row.createdAt),
     messageId: row.id, version: row.version, hash: s.contentHash, actor: s.event.actor,
     correlationId: row.topic, ...(s.record.taskId ? { taskId: s.record.taskId } : {}),
     ...(s.record.conversationId ? { conversationId: s.record.conversationId } : {}),
     ...(s.statusTransitions ? { statusTransitions: s.statusTransitions } : {}),
+    ...(s.metaHandoff ? { metaHandoff: s.metaHandoff } : {}),
     ...(s.ai ? { provider: s.ai.provider, model: s.ai.model, instruction: s.ai.instruction,
       providerStatus: stale ? "delivery_unconfirmed" : s.ai.status, ...s.ai.usage,
       ...(s.ai.sender ? { sender: s.ai.sender } : {}),
@@ -243,6 +261,71 @@ export async function createDeskRecord(ctx: DeskContext, input: DeskInput): Prom
     const row = await saveMemoryInTransaction(tx, {
       ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: DESK_AGENT,
       topic: input.requestId, stateData: state, sourceOrigin: "manual_desk",
+      agentIdentity: ctx.userId, verificationStatus: "raw_import",
+    });
+    return memoryItem(row, state);
+  });
+}
+
+/** Records pasted Meta AI text as untrusted data; it never dispatches the selected provider. */
+export async function createManualMetaHandoff(ctx: DeskContext, input: MetaHandoffInput): Promise<Item> {
+  if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "Meta metin aktarımını yalnız kurucu kendi çalışma alanında başlatabilir.");
+  requireVerifiedPilot();
+  const safeInput = metaHandoffInput.parse(input);
+  await validateTask(ctx, safeInput.taskId);
+  const record: MetaHandoffRecord = {
+    requestId: safeInput.requestId, conversationId: safeInput.conversationId, taskId: safeInput.taskId,
+    kind: "message", source: "MANUAL_META_HANDOFF", title: safeInput.title, body: safeInput.text,
+  };
+  return db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`desk-conversation:${ctx.owner}:${safeInput.conversationId}`}, 0))`);
+    const own = and(eq(memoryStore.ownerClerkUserId, ctx.owner), eq(memoryStore.sessionKey, DESK_SESSION));
+    const [first] = await tx.select().from(memoryStore).where(and(own,
+      sql`${memoryStore.stateData}->'record'->>'conversationId' = ${safeInput.conversationId}`,
+    )).limit(1);
+    if (first) {
+      const firstState = recordState(first);
+      if (!firstState || (firstState.record.taskId ?? null) !== (safeInput.taskId ?? null)) {
+        throw new DeskError(409, "Konuşmanın görev bağı değiştirilemez.");
+      }
+    }
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${ctx.owner}:${DESK_SESSION}:${safeInput.requestId}`}, 0))`);
+    const [previous] = await tx.select().from(memoryStore).where(and(
+      own, eq(memoryStore.agentName, DESK_AGENT), eq(memoryStore.topic, safeInput.requestId),
+    )).orderBy(desc(memoryStore.version)).limit(1);
+    const requestHash = deskHash({ input: safeInput, actor: ctx.userId });
+    if (previous) {
+      const previousState = recordState(previous);
+      if (!previousState || previousState.inputHash !== requestHash) {
+        throw new DeskError(409, "Aynı aktarım isteği kimliği farklı içerikle kullanılamaz.");
+      }
+      return memoryItem(previous, previousState);
+    }
+    const now = Date.now();
+    const recent = await tx.select({ at: memoryStore.createdAt }).from(memoryStore).where(and(
+      own, eq(memoryStore.agentName, DESK_AGENT), eq(memoryStore.agentIdentity, ctx.userId),
+      eq(memoryStore.version, 1), gte(memoryStore.createdAt, new Date(now - 3_600_000)),
+      sql`${memoryStore.stateData}->'metaHandoff' IS NOT NULL`,
+    )).orderBy(desc(memoryStore.createdAt)).limit(21);
+    assertDeskRate(recent.map(row => row.at), 1, now);
+
+    const at = new Date(now).toISOString();
+    assertDeskTransition(null, "awaiting_provider_action", "requester");
+    const state: RecordState = {
+      record, submittedBy: ctx.userId, inputHash: requestHash, contentHash: "",
+      status: "awaiting_provider_action",
+      event: { actor: ctx.userId, action: "manual_meta_handoff_created", at },
+      statusTransitions: [{ from: null, to: "awaiting_provider_action", actor: ctx.userId, at }],
+      metaHandoff: {
+        protocol: "MANUAL_META_HANDOFF", attribution: "user_supplied_unverified",
+        targetProvider: safeInput.targetProvider, reviewStatus: "awaiting_explicit_provider_action",
+        connectorStatus: "disabled",
+      },
+    };
+    state.contentHash = deskRecordHash(state);
+    const row = await saveMemoryInTransaction(tx, {
+      ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: DESK_AGENT,
+      topic: safeInput.requestId, stateData: state, sourceOrigin: "manual_meta_handoff",
       agentIdentity: ctx.userId, verificationStatus: "raw_import",
     });
     return memoryItem(row, state);

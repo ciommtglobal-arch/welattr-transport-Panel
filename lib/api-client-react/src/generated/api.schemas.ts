@@ -64,6 +64,7 @@ export interface DeskProviderRetry {
      * @maximum 2000
      */
   delayMs: number;
+  /** ISO-8601 UTC timestamp ending in Z */
   at: string;
 }
 
@@ -72,8 +73,53 @@ export interface DeskStatusTransition {
   from: string | null;
   to: string;
   actor: string;
+  /** ISO-8601 UTC timestamp ending in Z */
   at: string;
   reason?: string;
+}
+
+export type MetaHandoffStateProtocol = typeof MetaHandoffStateProtocol[keyof typeof MetaHandoffStateProtocol];
+
+
+export const MetaHandoffStateProtocol = {
+  MANUAL_META_HANDOFF: 'MANUAL_META_HANDOFF',
+} as const;
+
+export type MetaHandoffStateAttribution = typeof MetaHandoffStateAttribution[keyof typeof MetaHandoffStateAttribution];
+
+
+export const MetaHandoffStateAttribution = {
+  user_supplied_unverified: 'user_supplied_unverified',
+} as const;
+
+export type MetaHandoffStateTargetProvider = typeof MetaHandoffStateTargetProvider[keyof typeof MetaHandoffStateTargetProvider];
+
+
+export const MetaHandoffStateTargetProvider = {
+  openai: 'openai',
+  gemini: 'gemini',
+} as const;
+
+export type MetaHandoffStateReviewStatus = typeof MetaHandoffStateReviewStatus[keyof typeof MetaHandoffStateReviewStatus];
+
+
+export const MetaHandoffStateReviewStatus = {
+  awaiting_explicit_provider_action: 'awaiting_explicit_provider_action',
+} as const;
+
+export type MetaHandoffStateConnectorStatus = typeof MetaHandoffStateConnectorStatus[keyof typeof MetaHandoffStateConnectorStatus];
+
+
+export const MetaHandoffStateConnectorStatus = {
+  disabled: 'disabled',
+} as const;
+
+export interface MetaHandoffState {
+  protocol: MetaHandoffStateProtocol;
+  attribution: MetaHandoffStateAttribution;
+  targetProvider: MetaHandoffStateTargetProvider;
+  reviewStatus: MetaHandoffStateReviewStatus;
+  connectorStatus: MetaHandoffStateConnectorStatus;
 }
 
 export interface DeskItem {
@@ -125,7 +171,34 @@ export interface DeskItem {
   retryCount?: number;
   retryHistory?: DeskProviderRetry[];
   statusTransitions?: DeskStatusTransition[];
+  metaHandoff?: MetaHandoffState;
   replyTo?: DeskItemReplyTo;
+}
+
+export type MetaHandoffInputTargetProvider = typeof MetaHandoffInputTargetProvider[keyof typeof MetaHandoffInputTargetProvider];
+
+
+export const MetaHandoffInputTargetProvider = {
+  openai: 'openai',
+  gemini: 'gemini',
+} as const;
+
+export interface MetaHandoffInput {
+  requestId: string;
+  conversationId: string;
+  targetProvider: MetaHandoffInputTargetProvider;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 8000
+     */
+  text: string;
+  /** @minimum 1 */
+  taskId?: number;
 }
 
 export type DeskSectionKey = typeof DeskSectionKey[keyof typeof DeskSectionKey];

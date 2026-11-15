@@ -175,6 +175,7 @@ import type {
   MediaPublicationRecord,
   MediaUploadUrlRequest,
   MediaUploadUrlResponse,
+  MetaHandoffInput,
   MmtTestApprovalInput,
   MmtTestEventInput,
   MockPaymentResultInput,
@@ -1110,6 +1111,83 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getCreateDeskRecordMutationOptions(options));
+    }
+
+export const getCreateMetaHandoffUrl = () => {
+
+
+
+
+  return `/api/communication-desk/meta-handoff`
+}
+
+/**
+ * Records user-pasted, unverified Meta AI text as a pending review task; does not call a provider.
+ */
+export const createMetaHandoff = async (metaHandoffInput: MetaHandoffInput, options?: Parameters<typeof customFetch>[1]): Promise<DeskItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<DeskItem>(getCreateMetaHandoffUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(metaHandoffInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMetaHandoffMutationKey = () => ['createMetaHandoff'] as const;
+
+export const getCreateMetaHandoffMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMetaHandoff>>, TError,CreateMetaHandoffMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMetaHandoff>>, TError,CreateMetaHandoffMutationVariables, TContext> => {
+
+const mutationKey = getCreateMetaHandoffMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMetaHandoff>>, CreateMetaHandoffMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMetaHandoff(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMetaHandoffMutationResult = NonNullable<Awaited<ReturnType<typeof createMetaHandoff>>>
+    export type CreateMetaHandoffMutationBody = BodyType<MetaHandoffInput>
+    export type CreateMetaHandoffMutationError = ErrorType<void>
+    export type CreateMetaHandoffMutationVariables = {data: BodyType<MetaHandoffInput>}
+
+    export const useCreateMetaHandoff = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMetaHandoff>>, TError,CreateMetaHandoffMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createMetaHandoff>>,
+        TError,
+        CreateMetaHandoffMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMetaHandoffMutationOptions(options));
     }
 
 export const getDecideDeskRecordUrl = (id: string,) => {

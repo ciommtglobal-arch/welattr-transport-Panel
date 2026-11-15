@@ -11,6 +11,7 @@ import type { DeskItemReplyTo } from './deskItemReplyTo';
 import type { DeskItemSender } from './deskItemSender';
 import type { DeskProviderRetry } from './deskProviderRetry';
 import type { DeskStatusTransition } from './deskStatusTransition';
+import type { MetaHandoffState } from './metaHandoffState';
 
 export interface DeskItem {
   id: string;
@@ -61,5 +62,6 @@ export interface DeskItem {
   retryCount?: number;
   retryHistory?: DeskProviderRetry[];
   statusTransitions?: DeskStatusTransition[];
+  metaHandoff?: MetaHandoffState;
   replyTo?: DeskItemReplyTo;
 }

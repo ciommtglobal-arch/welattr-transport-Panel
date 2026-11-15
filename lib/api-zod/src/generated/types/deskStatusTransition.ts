@@ -11,6 +11,7 @@ export interface DeskStatusTransition {
   from: string | null;
   to: string;
   actor: string;
-  at: Date;
+  /** ISO-8601 UTC timestamp ending in Z */
+  at: string;
   reason?: string;
 }

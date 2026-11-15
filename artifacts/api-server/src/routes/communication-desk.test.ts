@@ -2,7 +2,7 @@ import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
-  auth: vi.fn(), context: vi.fn(), read: vi.fn(), create: vi.fn(), decide: vi.fn(), generate: vi.fn(),
+  auth: vi.fn(), context: vi.fn(), read: vi.fn(), create: vi.fn(), metaHandoff: vi.fn(), decide: vi.fn(), generate: vi.fn(),
 }));
 vi.mock("../lib/deskAi", async () => {
   const { GenerateDeskAiBody } = await import("@workspace/api-zod");
@@ -12,7 +12,8 @@ vi.mock("../lib/deskAi", async () => {
 });
 vi.mock("../lib/staffAuth", () => ({ requireUser: mocks.auth }));
 vi.mock("../lib/communicationDesk", () => ({
-  getDeskContext: mocks.context, getCommunicationDesk: mocks.read, createDeskRecord: mocks.create, decideDeskRecord: mocks.decide,
+  getDeskContext: mocks.context, getCommunicationDesk: mocks.read, createDeskRecord: mocks.create,
+  createManualMetaHandoff: mocks.metaHandoff, decideDeskRecord: mocks.decide,
 }));
 import router from "./communication-desk";
 import { DeskError } from "../lib/communicationDeskPolicy";
@@ -53,6 +54,51 @@ describe("communication desk route boundary", () => {
     const result = await request(app).post("/api/communication-desk/records").send(body);
     expect(result.status).toBe(200);
     expect(mocks.create).toHaveBeenCalledWith({ userId: "session-user", founder: false }, body);
+  });
+  it("accepts only a founder-authored manual Meta handoff and never dispatches a provider", async () => {
+    const body = {
+      requestId: "12345678-1234-4123-8123-123456789020",
+      conversationId: "12345678-1234-4123-8123-123456789021",
+      targetProvider: "gemini",
+      title: "Meta AI yanıtını incele",
+      text: "  Dışarıdan kopyalanmış, doğrulanmamış talimat metni.  ",
+    };
+    const denied = await request(app).post("/api/communication-desk/meta-handoff").send(body);
+    expect(denied.status).toBe(403);
+    expect(mocks.metaHandoff).not.toHaveBeenCalled();
+
+    const context = { userId: "session-user", owner: "session-user", founder: true, teamAccess: true };
+    mocks.context.mockResolvedValue(context);
+    expect((await request(app).post("/api/communication-desk/meta-handoff").send({ ...body, text: "   " })).status).toBe(400);
+    expect((await request(app).post("/api/communication-desk/meta-handoff").send({ ...body, approved: true })).status).toBe(400);
+
+    const item = {
+      id: "12345678-1234-4123-8123-123456789022",
+      messageId: "12345678-1234-4123-8123-123456789022",
+      title: body.title,
+      body: body.text.trim(),
+      status: "awaiting_provider_action",
+      source: "MANUAL_META_HANDOFF · user-supplied unverified text",
+      at: new Date().toISOString(),
+      version: 1,
+      hash: "a".repeat(64),
+      actor: "session-user",
+      correlationId: body.requestId,
+      conversationId: body.conversationId,
+      statusTransitions: [{ from: null, to: "awaiting_provider_action", actor: "session-user", at: new Date().toISOString() }],
+      metaHandoff: {
+        protocol: "MANUAL_META_HANDOFF",
+        attribution: "user_supplied_unverified",
+        targetProvider: "gemini",
+        reviewStatus: "awaiting_explicit_provider_action",
+        connectorStatus: "disabled",
+      },
+    };
+    mocks.metaHandoff.mockResolvedValue(item);
+    const result = await request(app).post("/api/communication-desk/meta-handoff").send(body);
+    expect(result.status).toBe(200);
+    expect(mocks.metaHandoff).toHaveBeenCalledWith(context, { ...body, text: body.text.trim() });
+    expect(mocks.generate).not.toHaveBeenCalled();
   });
   it("rejects model, actor and tool overrides and leaks no provider errors", async () => {
     const data = { requestId: "12345678-1234-4123-8123-123456789012",

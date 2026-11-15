@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertDeskDecision, assertDeskTransition, deskDecision, deskEnabled, deskHash, deskInput } from "./communicationDeskPolicy";
+import { assertDeskDecision, assertDeskTransition, deskDecision, deskEnabled, deskHash, deskInput, metaHandoffInput } from "./communicationDeskPolicy";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { memoryStore, memoryCounters, nonceStore, memoryArchive, memoryImportBatches } from "@workspace/db/schema";
 
@@ -21,6 +21,20 @@ describe("preview desk boundary", () => {
     expect(deskDecision.safeParse({ version: 1, hash: "a".repeat(64) }).success).toBe(false);
     expect(deskDecision.safeParse({ version: 1, hash: "a".repeat(64), decision: "approved", note: "  " }).success).toBe(false);
   });
+  it("accepts only bounded manual handoff text and rejects empty/forged control fields", () => {
+    const handoff = {
+      requestId: "12345678-1234-4123-8123-123456789012",
+      conversationId: "12345678-1234-4123-8123-123456789013",
+      targetProvider: "gemini",
+      title: "Meta text review",
+      text: "Quoted untrusted content",
+    };
+    expect(metaHandoffInput.safeParse(handoff).success).toBe(true);
+    expect(metaHandoffInput.safeParse({ ...handoff, text: "   " }).success).toBe(false);
+    expect(metaHandoffInput.safeParse({ ...handoff, targetProvider: "meta_ai" }).success).toBe(false);
+    expect(metaHandoffInput.safeParse({ ...handoff, source: "Meta AI", approved: true }).success).toBe(false);
+    expect(metaHandoffInput.safeParse({ ...handoff, text: "x".repeat(8001) }).success).toBe(false);
+  });
   it("binds the founder decision to pending status, version and content", () => {
     const current = { version: 1, hash: deskHash("record"), status: "pending_review" };
     const decision = { ...current, decision: "approved" as const, note: "İncelendi" };
@@ -28,7 +42,7 @@ describe("preview desk boundary", () => {
     expect(() => assertDeskDecision(false, current, decision)).toThrow();
     expect(() => assertDeskDecision(true, { ...current, version: 2 }, decision)).toThrow();
     expect(() => assertDeskDecision(true, { ...current, hash: deskHash("changed") }, decision)).toThrow();
-    for (const status of ["approved", "recorded", "rejected", "revision_requested"]) {
+    for (const status of ["approved", "recorded", "rejected", "revision_requested", "awaiting_provider_action"]) {
       expect(() => assertDeskDecision(true, { ...current, status }, decision)).toThrow();
     }
   });
@@ -37,14 +51,18 @@ describe("preview desk boundary", () => {
     expect(() => assertDeskTransition("processing", "pending_review", "provider")).not.toThrow();
     expect(() => assertDeskTransition("processing", "failed", "provider")).not.toThrow();
     expect(() => assertDeskTransition("pending_review", "revision_requested", "cio")).not.toThrow();
-    for (const invalid of [
+    const invalidTransitions: Array<[string | null, string, "requester" | "provider" | "cio"]> = [
       ["pending_review", "approved", "provider"],
       ["failed", "pending_review", "provider"],
       ["approved", "pending_review", "cio"],
       [null, "approved", "requester"],
-    ] as const) {
-      expect(() => assertDeskTransition(...invalid)).toThrow("İzin verilmeyen durum geçişi");
-    }
+    ];
+    invalidTransitions.forEach(([from, to, actor]) =>
+      expect(() => assertDeskTransition(from, to, actor)).toThrow("İzin verilmeyen durum geçişi"));
+    expect(() => assertDeskTransition("awaiting_provider_action", "pending_review", "provider"))
+      .toThrow("İzin verilmeyen durum geçişi");
+    expect(() => assertDeskTransition("awaiting_provider_action", "approved", "cio"))
+      .toThrow("İzin verilmeyen durum geçişi");
   });
 });
 

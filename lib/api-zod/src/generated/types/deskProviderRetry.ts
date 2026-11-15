@@ -19,5 +19,6 @@ export interface DeskProviderRetry {
      * @maximum 2000
      */
   delayMs: number;
-  at: Date;
+  /** ISO-8601 UTC timestamp ending in Z */
+  at: string;
 }

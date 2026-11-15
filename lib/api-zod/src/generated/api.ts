@@ -242,15 +242,22 @@ export const GetCommunicationDeskResponse = zod.object({
   "attempt": zod.int().min(1).max(getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemAttemptMax),
   "statusCode": zod.literal(429),
   "delayMs": zod.int().min(getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemDelayMsMin).max(getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemDelayMsMax),
-  "at": zod.coerce.date()
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z')
 })).optional(),
   "statusTransitions": zod.array(zod.object({
   "from": zod.string().nullable(),
   "to": zod.string(),
   "actor": zod.string(),
-  "at": zod.coerce.date(),
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z'),
   "reason": zod.string().optional()
 })).optional(),
+  "metaHandoff": zod.object({
+  "protocol": zod.enum(['MANUAL_META_HANDOFF']),
+  "attribution": zod.enum(['user_supplied_unverified']),
+  "targetProvider": zod.enum(['openai', 'gemini']),
+  "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
+  "connectorStatus": zod.enum(['disabled'])
+}).optional(),
   "replyTo": zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
@@ -345,15 +352,22 @@ export const GenerateDeskAiResponse = zod.object({
   "attempt": zod.int().min(1).max(generateDeskAiResponseItemsItemRetryHistoryItemAttemptMax),
   "statusCode": zod.literal(429),
   "delayMs": zod.int().min(generateDeskAiResponseItemsItemRetryHistoryItemDelayMsMin).max(generateDeskAiResponseItemsItemRetryHistoryItemDelayMsMax),
-  "at": zod.coerce.date()
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z')
 })).optional(),
   "statusTransitions": zod.array(zod.object({
   "from": zod.string().nullable(),
   "to": zod.string(),
   "actor": zod.string(),
-  "at": zod.coerce.date(),
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z'),
   "reason": zod.string().optional()
 })).optional(),
+  "metaHandoff": zod.object({
+  "protocol": zod.enum(['MANUAL_META_HANDOFF']),
+  "attribution": zod.enum(['user_supplied_unverified']),
+  "targetProvider": zod.enum(['openai', 'gemini']),
+  "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
+  "connectorStatus": zod.enum(['disabled'])
+}).optional(),
   "replyTo": zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
@@ -441,19 +455,126 @@ export const CreateDeskRecordResponse = zod.object({
   "attempt": zod.int().min(1).max(createDeskRecordResponseRetryHistoryItemAttemptMax),
   "statusCode": zod.literal(429),
   "delayMs": zod.int().min(createDeskRecordResponseRetryHistoryItemDelayMsMin).max(createDeskRecordResponseRetryHistoryItemDelayMsMax),
-  "at": zod.coerce.date()
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z')
 })).optional(),
   "statusTransitions": zod.array(zod.object({
   "from": zod.string().nullable(),
   "to": zod.string(),
   "actor": zod.string(),
-  "at": zod.coerce.date(),
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z'),
   "reason": zod.string().optional()
 })).optional(),
+  "metaHandoff": zod.object({
+  "protocol": zod.enum(['MANUAL_META_HANDOFF']),
+  "attribution": zod.enum(['user_supplied_unverified']),
+  "targetProvider": zod.enum(['openai', 'gemini']),
+  "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
+  "connectorStatus": zod.enum(['disabled'])
+}).optional(),
   "replyTo": zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
   "hash": zod.string().regex(createDeskRecordResponseReplyToHashRegExp),
+  "provider": zod.enum(['openai', 'gemini'])
+}).optional()
+})
+
+
+/**
+ * Records user-pasted, unverified Meta AI text as a pending review task; does not call a provider.
+ */
+export const createMetaHandoffBodyTitleMin = 2;
+export const createMetaHandoffBodyTitleMax = 160;
+
+export const createMetaHandoffBodyTextMax = 8000;
+
+
+
+
+export const CreateMetaHandoffBody = zod.object({
+  "requestId": zod.uuid(),
+  "conversationId": zod.uuid(),
+  "targetProvider": zod.enum(['openai', 'gemini']),
+  "title": zod.string().min(createMetaHandoffBodyTitleMin).max(createMetaHandoffBodyTitleMax),
+  "text": zod.string().min(1).max(createMetaHandoffBodyTextMax),
+  "taskId": zod.int().min(1).optional()
+})
+
+export const createMetaHandoffResponseReviewRoundMin = 0;
+export const createMetaHandoffResponseReviewRoundMax = 3;
+
+export const createMetaHandoffResponseReviewRoundsUsedMin = 0;
+export const createMetaHandoffResponseReviewRoundsUsedMax = 3;
+
+export const createMetaHandoffResponseAttemptCountMax = 4;
+
+export const createMetaHandoffResponseRetryCountMin = 0;
+export const createMetaHandoffResponseRetryCountMax = 3;
+
+export const createMetaHandoffResponseRetryHistoryItemAttemptMax = 3;
+
+export const createMetaHandoffResponseRetryHistoryItemDelayMsMin = 0;
+export const createMetaHandoffResponseRetryHistoryItemDelayMsMax = 2000;
+
+
+export const createMetaHandoffResponseReplyToHashRegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const CreateMetaHandoffResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "status": zod.string(),
+  "source": zod.string(),
+  "at": zod.string(),
+  "messageId": zod.uuid().optional(),
+  "taskId": zod.int().optional(),
+  "mine": zod.boolean().optional(),
+  "version": zod.int().optional(),
+  "hash": zod.string().optional(),
+  "actor": zod.string().optional(),
+  "correlationId": zod.string().optional(),
+  "conversationId": zod.uuid().optional(),
+  "instruction": zod.string().optional(),
+  "provider": zod.enum(['openai', 'gemini']).optional(),
+  "model": zod.string().optional(),
+  "inputTokens": zod.int().optional(),
+  "outputTokens": zod.int().optional(),
+  "totalTokens": zod.int().optional(),
+  "providerStatus": zod.string().optional(),
+  "errorCode": zod.string().optional(),
+  "legacyGeminiTurnId": zod.uuid().optional(),
+  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "recipient": zod.enum(['cio_review']).optional(),
+  "parentResponseId": zod.uuid().optional(),
+  "reviewRound": zod.int().min(createMetaHandoffResponseReviewRoundMin).max(createMetaHandoffResponseReviewRoundMax).optional(),
+  "reviewRoundsUsed": zod.int().min(createMetaHandoffResponseReviewRoundsUsedMin).max(createMetaHandoffResponseReviewRoundsUsedMax).optional(),
+  "attemptCount": zod.int().min(1).max(createMetaHandoffResponseAttemptCountMax).optional(),
+  "retryCount": zod.int().min(createMetaHandoffResponseRetryCountMin).max(createMetaHandoffResponseRetryCountMax).optional(),
+  "retryHistory": zod.array(zod.object({
+  "attempt": zod.int().min(1).max(createMetaHandoffResponseRetryHistoryItemAttemptMax),
+  "statusCode": zod.literal(429),
+  "delayMs": zod.int().min(createMetaHandoffResponseRetryHistoryItemDelayMsMin).max(createMetaHandoffResponseRetryHistoryItemDelayMsMax),
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z')
+})).optional(),
+  "statusTransitions": zod.array(zod.object({
+  "from": zod.string().nullable(),
+  "to": zod.string(),
+  "actor": zod.string(),
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z'),
+  "reason": zod.string().optional()
+})).optional(),
+  "metaHandoff": zod.object({
+  "protocol": zod.enum(['MANUAL_META_HANDOFF']),
+  "attribution": zod.enum(['user_supplied_unverified']),
+  "targetProvider": zod.enum(['openai', 'gemini']),
+  "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
+  "connectorStatus": zod.enum(['disabled'])
+}).optional(),
+  "replyTo": zod.object({
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(createMetaHandoffResponseReplyToHashRegExp),
   "provider": zod.enum(['openai', 'gemini'])
 }).optional()
 })
@@ -532,15 +653,22 @@ export const DecideDeskRecordResponse = zod.object({
   "attempt": zod.int().min(1).max(decideDeskRecordResponseRetryHistoryItemAttemptMax),
   "statusCode": zod.literal(429),
   "delayMs": zod.int().min(decideDeskRecordResponseRetryHistoryItemDelayMsMin).max(decideDeskRecordResponseRetryHistoryItemDelayMsMax),
-  "at": zod.coerce.date()
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z')
 })).optional(),
   "statusTransitions": zod.array(zod.object({
   "from": zod.string().nullable(),
   "to": zod.string(),
   "actor": zod.string(),
-  "at": zod.coerce.date(),
+  "at": zod.string().describe('ISO-8601 UTC timestamp ending in Z'),
   "reason": zod.string().optional()
 })).optional(),
+  "metaHandoff": zod.object({
+  "protocol": zod.enum(['MANUAL_META_HANDOFF']),
+  "attribution": zod.enum(['user_supplied_unverified']),
+  "targetProvider": zod.enum(['openai', 'gemini']),
+  "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
+  "connectorStatus": zod.enum(['disabled'])
+}).optional(),
   "replyTo": zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
