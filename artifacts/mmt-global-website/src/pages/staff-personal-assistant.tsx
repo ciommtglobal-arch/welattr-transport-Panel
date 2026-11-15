@@ -6,12 +6,12 @@ import { btnGhost, btnPrimary } from "@/components/logistics-ops/shared";
 
 // Narrow local types. Generated API contract is prepared separately; codegen is not run here.
 type Capability = { name: string; status: "not_verified"; executable: false; detail: string };
-type Overview = { mode: "personal"; persisted: false; writesAvailable: false; blockReason: string; capabilities: Capability[] };
+type Overview = { mode: "personal"; assistantId?: "welattr"; persisted: false; writesAvailable: false; blockReason: string; capabilities: Capability[] };
 const DOMAINS = ["daily", "phone", "message", "email", "calendar", "bank", "legal", "finance", "mmt"] as const;
 type Domain = (typeof DOMAINS)[number];
 type PlanStep = { title: string; status: string; detail: string };
 type Plan = {
-  mode: string; domain: Domain; instruction: string; status: "draft_only"; persisted: false; executed: false;
+  mode: string; assistantId?: "welattr"; domain: Domain; instruction: string; status: "draft_only"; persisted: false; executed: false;
   steps: PlanStep[]; approval: "PENDING"; signatureRequired: boolean; notice: string; hash: string;
 };
 

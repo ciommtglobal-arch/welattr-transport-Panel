@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod/v4";
+import { getPilotAgent } from "../agentRegistry";
 import { PILOT_BLOCKER } from "./pilotRepository";
 
 export const personalPlanInput = z.object({
@@ -12,9 +13,11 @@ export const personalPlanInput = z.object({
  * No context from the company desk, no credentials, no provider calls.
  */
 export function preparePersonalPlan(actorId: string, input: z.infer<typeof personalPlanInput>) {
+  const assistant = getPilotAgent("welattr");
   const binding = ["bank", "legal", "finance", "mmt"].includes(input.domain);
   const plan = {
-    mode: "personal" as const, domain: input.domain, instruction: input.instruction,
+    mode: "personal" as const, assistantId: assistant.id, domain: input.domain, instruction: input.instruction,
+    allowedActions: ["prepare_draft"] as const, canApprove: false, canSendExternal: false,
     status: "draft_only" as const, persisted: false, executed: false,
     steps: [
       { title: "Talimat ve kapsam", status: "prepared", detail: input.instruction },
@@ -29,8 +32,9 @@ export function preparePersonalPlan(actorId: string, input: z.infer<typeof perso
   return { ...plan, hash: createHash("sha256").update(JSON.stringify({ actorId, plan })).digest("hex") };
 }
 export function personalAssistantStatus() {
+  const assistant = getPilotAgent("welattr");
   return {
-    mode: "personal", persisted: false, writesAvailable: false, blockReason: PILOT_BLOCKER,
+    mode: "personal", assistantId: assistant.id, persisted: false, writesAvailable: false, blockReason: PILOT_BLOCKER,
     capabilities: ["Telefon", "Mesaj", "E-posta", "Takvim", "Banka", "Hukuk", "Maliye", "MMT işlemleri"].map(name => ({
       name, status: "not_verified", executable: false,
       detail: "Kişisel kullanım yetkisi ve çalışan işlem bağlantısı doğrulanmadı. Şirket bağlantısı kişisel izin sayılmaz.",

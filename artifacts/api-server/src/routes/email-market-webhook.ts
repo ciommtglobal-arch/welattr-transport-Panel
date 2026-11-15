@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 import { eq } from "drizzle-orm";
 import { db, logisticsPoolSourcesTable as sources } from "@workspace/db";
 import { processMarketFeedText } from "../lib/marketFeedService";
+import { externalChannelDecision } from "../lib/closedPilotChannels";
 
 const envelope = z.object({
   type:z.literal("event"), event_type:z.literal("message.received"),
@@ -17,7 +18,31 @@ const envelope = z.object({
   }),
 });
 const router = Router();
+
+export function verifyAgentMailSignature(
+  rawBody: Buffer,
+  secret: string,
+  id: string,
+  timestamp: string,
+  signature: string,
+): boolean {
+  try {
+    new Webhook(secret).verify(rawBody.toString("utf8"), {
+      "svix-id": id,
+      "svix-timestamp": timestamp,
+      "svix-signature": signature,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 router.post("/webhook/email", async (req,res): Promise<void> => {
+  const decision = externalChannelDecision("corporate_email", "inbound_webhook");
+  if (!decision.allowed) {
+    res.status(503).json({error:decision.reason,messagesSent:false}); return;
+  }
   const secret = process.env.AGENTMAIL_WEBHOOK_SECRET;
   const inbox = process.env.MMT_EMAIL_INBOX?.trim().toLowerCase();
   const sourceId = process.env.MMT_EMAIL_SOURCE_ID;
@@ -32,11 +57,14 @@ router.post("/webhook/email", async (req,res): Promise<void> => {
   if (!Buffer.isBuffer(req.body)) { res.status(400).json({error:"Ham içerik gerekli."}); return; }
   let body: unknown;
   try {
-    new Webhook(secret).verify(req.body.toString("utf8"), {
-      "svix-id":req.get("svix-id") ?? "",
-      "svix-timestamp":req.get("svix-timestamp") ?? "",
-      "svix-signature":req.get("svix-signature") ?? "",
-    });
+    if (!verifyAgentMailSignature(
+      req.body, secret,
+      req.get("svix-id") ?? "",
+      req.get("svix-timestamp") ?? "",
+      req.get("svix-signature") ?? "",
+    )) {
+      res.status(401).json({error:"İmza doğrulanamadı."}); return;
+    }
     body = JSON.parse(req.body.toString("utf8"));
   } catch { res.status(401).json({error:"İmza doğrulanamadı."}); return; }
   if ((body as {event_type?:string})?.event_type !== "message.received") {

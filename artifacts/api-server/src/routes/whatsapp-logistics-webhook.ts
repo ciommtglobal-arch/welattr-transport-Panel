@@ -11,6 +11,7 @@ import {
 import { and, desc, eq, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { requireStaff } from "../lib/staffAuth";
+import { externalChannelDecision } from "../lib/closedPilotChannels";
 import {
   applyWhatsAppMessageToDraft,
   buildMissingInformationReply,
@@ -23,6 +24,15 @@ import {
 } from "../lib/whatsappLogisticsIntake";
 
 const router: IRouter = Router();
+
+router.use("/webhook/whatsapp", (_req, res, next) => {
+  const decision = externalChannelDecision("whatsapp_business", "inbound_webhook");
+  if (!decision.allowed) {
+    res.status(503).json({ error: decision.reason, messagesSent: false });
+    return;
+  }
+  next();
+});
 
 function referenceCode(prefix: string) {
   return `${prefix}-${new Date().getUTCFullYear()}-${randomBytes(4)
@@ -229,6 +239,11 @@ router.get("/webhook/whatsapp", (req, res): void => {
 });
 
 router.post("/webhook/whatsapp", async (req, res): Promise<void> => {
+  const outboundDecision = externalChannelDecision("whatsapp_business", "outbound_message");
+  if (!outboundDecision.allowed) {
+    res.status(503).json({ error: outboundDecision.reason, messagesSent: false });
+    return;
+  }
   const rawBody = Buffer.isBuffer(req.body) ? req.body : null;
   if (
     !rawBody ||

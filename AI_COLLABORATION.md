@@ -10,8 +10,8 @@ ve değişikliklerde uygulanacak karar sınırlarını tanımlar.
   bağımsız çalışan WelatTR yazılım modülü bulunduğunu kanıtlamaz.
 - **MMT Connect:** Kurumsal operasyon, yönetim, görev koordinasyonu ve denetim
   merkezi.
-- **Ürün/iş kolları:** MMT Lojistik, Shopify/Nexus, WelatTR Eğitim, Dorse
-  Dünyası ve MK Vitrin hedef organizasyonda ayrı iş alanlarıdır. Her birinin
+- **Ürün/iş kolları:** MMT Lojistik, Shopify/Nexus, WelatTR Eğitim, MMT Trailer
+  Solutions (MMT Treyler Çözümleri) ve MK Vitrin hedef organizasyonda ayrı iş alanlarıdır. Her birinin
   kodu/bağlantısı/canlı kullanımı `SYSTEM_REGISTRY.md` içinde ayrı statüyle
   gösterilir.
 
