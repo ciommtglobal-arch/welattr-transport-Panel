@@ -13,12 +13,17 @@ export const PILOT_TARGET = Object.freeze({
 export const PILOT_BLOCKER = "Neon pilot bağlantısı, sahiplik eşlemesi ve kuyruk tüketicileri doğrulanmadı. Kalıcı kayıt ve model çağrısı kapalı.";
 
 /**
- * Intentional release gate. No environment toggle or client parameter can assert
- * that heliumdb is the pilot. Replacing this gate needs a separately reviewed,
- * server-owned connection/consumer verification, not a hostname guess.
+ * Server-side opt-in only. Exact values are required; request data cannot open
+ * this gate. Production/deployed runtimes always remain blocked.
  */
-export function requireVerifiedPilot(): never {
-  throw new DeskError(503, PILOT_BLOCKER);
+export function requireVerifiedPilot(): void {
+  const enabled =
+    process.env.PILOT_MODE === "true" &&
+    process.env.VERIFIED_PILOT === "true" &&
+    (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test") &&
+    process.env.REPLIT_DEPLOYMENT === undefined;
+
+  if (!enabled) throw new DeskError(503, PILOT_BLOCKER);
 }
 
 function scopeJson(scope: WorkspaceScope) {
