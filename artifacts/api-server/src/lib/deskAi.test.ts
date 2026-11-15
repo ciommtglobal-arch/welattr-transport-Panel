@@ -69,6 +69,19 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     await expect(generateDeskAi(ctx, { ...input, instruction: "değişti" })).rejects.toThrow("farklı içerikle");
     expect(fake.call).toHaveBeenCalledTimes(1);
   });
+  it("sends an explicitly selected Gemini response into the same pending-review record flow", async () => {
+    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.call.mockImplementation(async provider => success(provider));
+    const result = await generateDeskAi(ctx, { ...input, selection: "gemini" });
+    expect(fake.call).toHaveBeenCalledTimes(1);
+    expect(fake.call.mock.calls[0][0]).toBe("gemini");
+    expect(result.items[0]).toMatchObject({
+      status: "pending_review",
+      provider: "gemini",
+      conversationId: input.conversationId,
+    });
+    expect(fake.saved.at(-1)?.stateData.status).toBe("pending_review");
+  });
   it("comparison reserves two; independent identical prompts; partial failure is visible", async () => {
     fake.answers.push([], [], [], [], () => [fake.saved[0]], () => [fake.saved[1]]);
     fake.call.mockImplementation(async provider => {

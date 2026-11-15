@@ -61,4 +61,35 @@ describe("communication desk route boundary", () => {
     const result = await request(app).post("/api/communication-desk/ai").send(data);
     expect(result.status).toBe(503); expect(result.text).not.toContain("private");
   });
+  it("forwards an explicit Gemini choice to the shared desk and keeps it pending CIO review", async () => {
+    const data = {
+      requestId: "12345678-1234-4123-8123-123456789014",
+      conversationId: "12345678-1234-4123-8123-123456789015",
+      selection: "gemini",
+      instruction: "Yalnızca denetim taslağı hazırla",
+    };
+    const context = { userId: "session-user", owner: "session-user", founder: true, teamAccess: true };
+    mocks.context.mockResolvedValue(context);
+    mocks.generate.mockResolvedValue({
+      reused: false,
+      items: [{
+        id: "shared-record",
+        title: "Gemini yanıtı",
+        body: "Mock yanıt",
+        status: "pending_review",
+        source: "gemini",
+        at: new Date().toISOString(),
+        conversationId: data.conversationId,
+        instruction: data.instruction,
+        provider: "gemini",
+        model: "mock-gemini",
+        providerStatus: "completed",
+      }],
+    });
+
+    const result = await request(app).post("/api/communication-desk/ai").send(data);
+    expect(result.status).toBe(200);
+    expect(mocks.generate).toHaveBeenCalledWith(context, data);
+    expect(result.body.items[0]).toMatchObject({ provider: "gemini", status: "pending_review" });
+  });
 });
