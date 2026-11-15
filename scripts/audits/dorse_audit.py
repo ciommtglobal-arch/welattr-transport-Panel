@@ -16,7 +16,7 @@ import re
 
 MODULES = [
     {
-        "name": "Dorse Dünyası / Ağır vasıta al-sat",
+        "name": "MMT Trailer Solutions (MMT Treyler Çözümleri) / Ağır vasıta al-sat",
         "integration_level": "Ortak altyapı ilişkili; özel al-sat modülü doğrulanmadı.",
         "assessment": "Özel al-sat modülü doğrulanamadı. Genel taşıyıcı kaydı, B2B ilanı ve Telegram'daki dorse tipi alanı araç satış pazaryeri değildir.",
         "tables": ["logistics_carriers", "b2b_listings", "limit_applications"],
@@ -233,7 +233,7 @@ def build_audit(root, metadata, context):
 
 def render_report(audit):
     lines = [
-        "MMT GLOBAL — DORSE DÜNYASI DOĞRULAMA RAPORU",
+        "MMT GLOBAL — MMT TRAILER SOLUTIONS / MMT TREYLER ÇÖZÜMLERİ DOĞRULAMA RAPORU",
         f"Metaveri zamanı (UTC): {audit['captured_at']}",
         "SONUÇ: TAM AKTİVASYON İÇİN HAZIR DEĞİL",
         "Denetim çalıştı; aşağıdaki eksikler test başarısı olarak sunulmaz.",

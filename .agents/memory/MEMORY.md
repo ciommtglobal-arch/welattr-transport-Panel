@@ -44,7 +44,7 @@
 - [Entegrasyon kontrolü](integration-control-boundary.md) — Kontrol kullanıcıda kalmalı; ticari sır niteliğindeki kodların kopyalanıp paylaşılması istenmemeli.
 - [İncelenen kayıtla onay bağı](approval-version-boundary.md) — Karar incelenen sürüme bağlı kalmalı; Nexus onayı tek başına yayın değildir, ayrı kurucu kararı gerekir.
 - [Preview routing health](preview-routing-health.md) — A development-domain 200 can be a “Running” placeholder, not the app; verify response content and the application router.
-- [Dorse Dünyası kapsamı](dorse-dunyasi-scope.md) — Al-sat, yük bulma, nakliye, alıcı-üretici eşleştirmesi, leasing ve ekspertiz; adlandırılmış kapsamı uygulanmış özellik sanma.
+- [MMT Trailer Solutions kapsamı](dorse-dunyasi-scope.md) — Eski marka emekli; ağır vasıta al-sat, yük, nakliye, eşleştirme, leasing ve ekspertiz kapsamı halef adla sürer.
 - [Lojistik pilot TEST sınırı](logistics-pilot-test-scope.md) — UKR-MERSİN-NARENCİYE-001 yalnız TEST; gerçek müşteri, sevkiyat, sözleşme veya ticari onay oluşturma.
 - [OpenAPI body ad çakışmaları](openapi-inline-body-collisions.md) — Yeni POST gövdelerinde named components kullan; inline modeller Zod/TypeScript dışa aktarımıyla çakışabilir.
 - [Telegram pilot sınırı](telegram-pilot-boundary.md) — TEST isteği grup yayını değildir; Telegram kimliği MMT yetkisi sayılmaz, webhook sahipliğini bot bazında doğrula.

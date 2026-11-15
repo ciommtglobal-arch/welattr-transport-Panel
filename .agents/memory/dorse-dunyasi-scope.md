@@ -1,10 +1,10 @@
 ---
-name: Dorse Dünyası kapsamı
-description: Kullanıcının Dorse Dünyası adıyla denetlenmesini istediği iş modülleri.
+name: MMT Trailer Solutions kapsamı
+description: Eski marka adından MMT Trailer Solutions'a geçen ağır vasıta iş kapsamı.
 ---
 
-Kullanıcı Dorse Dünyası kapsamını “ağır vasıta al-sat, yük bulma, nakliye, alıcı-üretici eşleştirmesi, leasing ve ekspertiz” olarak adlandırıyor.
+Onaylı güncel marka **MMT Trailer Solutions**; Türkçe tanımı **MMT Treyler Çözümleri**. Önceki “Dorse Dünyası” markası emekliye ayrılmıştır. Kullanıcının tanımladığı kapsam—“ağır vasıta al-sat, yük bulma, nakliye, alıcı-üretici eşleştirmesi, leasing ve ekspertiz”—halef marka altında aynen sürer.
 
-**Why:** Kullanıcı bu modülleri proje kapsamı olarak açıkça belirtti ve son durumlarının doğrulanmasını istedi.
+**Why:** Kullanıcı marka halefini ve aynı iş kapsamının korunmasını açıkça belirtti.
 
-**How to apply:** Bu kapsamı ürün gereksinimi olarak ele al; kullanıcının modülleri adlandırması, mevcut kodda tamamlandıkları veya gerçek sağlayıcılarla entegre oldukları anlamına gelmez. Başvuru toplama ile gerçek leasing, araç açıklaması ile ekspertiz raporu ve ilan filtreleme ile otomatik eşleştirmeyi birbirine karıştırma.
+**How to apply:** Yeni kullanıcıya dönük metinlerde MMT Trailer Solutions / MMT Treyler Çözümleri adını kullan. Eski audit kayıtlarının başlıklarını geriye dönük değiştirme; bunları tarihsel ve eski markalı olarak tanımla. Bu kapsamı ürün gereksinimi say, tamamlanmış kod veya gerçek sağlayıcı entegrasyonu varsayma. Başvuru toplama ile gerçek leasing, araç açıklaması ile ekspertiz raporu ve ilan filtrelemeyi otomatik eşleştirmeyle karıştırma.

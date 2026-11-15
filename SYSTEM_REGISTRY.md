@@ -23,7 +23,7 @@ başlatılmamıştı.
 | **WelatTR platformu** | Kod ve dokümanlarda kaynak/marka referansları var; ayrı tam platform modülü bu envanterde kanıtlanmadı | Doğrulanmadı | Doğrulanmadı | Ana dijital platform hedefi |
 | **MMT Lojistik** | `routes/logistics-pool.ts`, `logistics-operations.ts`, `logistics-automation.ts`, `logistics-listing-workspace.ts`; pool/automation worker ve Drizzle şemaları | Harici piyasa kaynaklarının uçtan uca akışı doğrulanmadı | Workflow/worker çalışması doğrulanmadı | İlk ticari öncelik |
 | **WelatTR Eğitim** | Ayrı eğitim ürün modülü doğrulanmadı | Doğrulanmadı | Doğrulanmadı | Planlanan eğitim alanı; ücretli ticari işten ayrılmalı |
-| **Dorse Dünyası** | `scripts/audits/dorse_audit.py` ve test betiği gibi audit yardımcıları | Ürün bağlantısı doğrulanmadı | Ürün olarak canlı çalışma kanıtı yok | Ayrı ürün/iş alanı hedefi; audit betiği tam ürün değildir |
+| **MMT Trailer Solutions (MMT Treyler Çözümleri)** | `scripts/audits/dorse_audit.py` ve test betiği gibi audit yardımcıları | Ürün bağlantısı doğrulanmadı | Ürün olarak canlı çalışma kanıtı yok | Ağır vasıta iş alanı hedefi; audit betiği tam ürün değildir |
 | **MK Vitrin** | Adlandırılmış bağımsız uygulama/route doğrulanmadı | Doğrulanmadı | Doğrulanmadı | Hedef; uygulama kodu varmış gibi sunulmaz |
 | **İnşaat/teklif alanı** | `construction-store.tsx`, `construction-shop.tsx`, `staff-construction-quotes.tsx`, construction quote şeması | Mağaza/ödeme bağlantısı canlı olarak doğrulanmadı | Doğrulanmadı | Repo içindeki mevcut ayrı iş alanı; MK Vitrin ile eşitlenmez |
 | **ChatGPT/OpenAI** | `artifacts/api-server/src/lib/deskAiProviders.ts` Responses API kodu; `deskAi.ts` ortak masa akışı | Provider hesabı ve bağlantı doğrulanmadı | Ortak masa `requireVerifiedPilot()` kapısında; çağrı yapılmadı | Koordinasyon ve raporlama rolü |
@@ -44,6 +44,16 @@ başlatılmamıştı.
 | **Kasa / Tami / Stripe** | `artifacts/kasa`, Kasa/Tami ödeme route’ları ve Stripe/Tami UI bileşenleri | Bağlantı veya merchant durumu bu belgede doğrulanmadı | Kasa workflow başlatılmamıştı; ödeme yapılmadı | Ayrı finansal kanallar; işlem bazlı açık CIO/müşteri onayı gerekir |
 | **Medya** | `routes/media.ts`, media delivery/publisher modülleri ve staff medya ekranı | Harici sosyal kanal bağlantısı doğrulanmadı | Yayın durumu doğrulanmadı | Onaylı yayın kanalları ayrı izin gerektirir |
 | **Cloudflare** | Bu denetimde uygulama modülü incelenmedi | Platform bildirimi connector’ın henüz mount edilmediğini/attention gerektiğini söylüyordu | Doğrulanmadı | DNS/CDN bağlantısı canlı kabul edilmez |
+
+## Marka geçişi ve tarihsel raporlar
+
+Önceki “Dorse Dünyası” markası emekliye ayrılmıştır; halefi **MMT Trailer
+Solutions** (Türkçe tanım: **MMT Treyler Çözümleri**) olarak belirlenmiştir.
+Bu bir marka/metin değişikliğidir; ilgili taşıt, lojistik, ürün, Shopify,
+mağaza, audit veya işlev modülleri kaldırılmamıştır. `generated-artifacts/
+dorse-audit/` altındaki mevcut JSON/TXT çıktıları tarihsel audit kayıtlarıdır;
+orijinal rapor başlıkları ve içerikleri değiştirilmemiştir. Yeni audit
+çalıştırmaları güncel marka adını üretir.
 
 ## Şema ve veri sınırları
 

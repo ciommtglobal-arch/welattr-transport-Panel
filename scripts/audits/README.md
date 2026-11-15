@@ -1,4 +1,9 @@
-# Dorse Dünyası read-only verification audit
+# MMT Trailer Solutions read-only verification audit
+
+The former “Dorse Dünyası” brand is retired; its successor is **MMT Trailer
+Solutions** (Turkish descriptor: **MMT Treyler Çözümleri**). Existing generated
+audit files preserve their original historical titles. The script and audit
+functionality remain unchanged.
 
 This script audits active source code and metadata snapshots of the existing
 development and production databases. It never opens a DB connection, reads

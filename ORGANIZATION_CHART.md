@@ -13,7 +13,7 @@ MMT Global — kurumsal çatı
 │   ├── MMT Connect — kurumsal operasyon, yönetim, görev ve denetim merkezi
 │   ├── MMT Lojistik — ilk öncelikli ticari iş alanı
 │   ├── WelatTR Eğitim — eğitim/öğrenme iş alanı; ticari operasyonlardan ayrı
-│   ├── Dorse Dünyası — ürün/iş alanı hedefi
+│   ├── MMT Trailer Solutions (MMT Treyler Çözümleri) — ağır vasıta iş alanı
 │   ├── MK Vitrin — ürün/iş alanı hedefi
 │   └── Shopify/Nexus — mağaza bağlantılı sipariş ve lojistik iş akışı
 └── Kanal ve saha katmanı — ayrı ürün/bağlantı kayıtları
@@ -25,6 +25,11 @@ MMT Global — kurumsal çatı
     ├── Telegram
     └── E-posta
 ```
+
+**Marka geçişi:** “Dorse Dünyası” adı emekliye ayrılmıştır; onaylı halefi
+**MMT Trailer Solutions** (Türkçe tanım: **MMT Treyler Çözümleri**) adıdır.
+İş kapsamı değişmez; bu ad değişikliği modül veya işlev silinmesi anlamına
+gelmez.
 
 ## Yönetim ve çalışma sorumlulukları
 
