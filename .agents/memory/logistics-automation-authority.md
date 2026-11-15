@@ -99,6 +99,12 @@ Kullanıcı, MMT çalışmalarında mevcut kayıtlı dosya ve proje bağlamını
 
 **How to apply:** Yeni bir MMT işi geldiğinde önce mevcut proje dosyalarını, kayıtları ve bu oturumdaki doğrulanmış bulguları kullan. Zaten bilinen bilgiyi yeniden sorma; yalnızca mevcut kayıtlarda gerçekten eksik olan, ilerlemeyi engelleyen ayrıntıyı tek ve net soruyla iste. Kayıtlı bağlamın kapsamını veya güncelliğini doğrulamadan kesin bilgi gibi sunma.
 
+Kullanıcının başlangıçta eklemek istediği ortak temel platform, iletişim kolaylığı ve ortak hafızadır; geri kalan kapsamı adım adım istişare ederek ilerletmek istiyor.
+
+**Why:** Kullanıcı kapsamı açıkça daraltıp sonraki işleri birlikte aşamalı belirlemeyi istedi.
+
+**How to apply:** Yeni kapsamı kendiliğinden genişletme veya tüm modülleri aynı anda başlatma. Platform/iletişim/ortak hafıza temelinde kal; sonraki işlerde önce somut adımı ve etkisini açıkla, sonra kullanıcıyla istişare ederek ilerle.
+
 Kullanıcı iletişim ekranındaki iyileştirmelerin ardından “entegrasyon ve çalışmalara başlayacağımız şekilde ayarla, gerilemeyelim, lojistikten başlayalım” dedi.
 
 **Why:** Genel sohbet hazırlığında kalmak yerine mevcut lojistik işleriyle bağlantılı bir başlangıç istiyor.
