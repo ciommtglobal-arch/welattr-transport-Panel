@@ -7,29 +7,49 @@ Updated: 2026-11-15
 
 ## Verified local repository state
 - Branch: `pilot/ai-collaboration`.
-- HEAD: `0569f654c491262718df688ef8b88509d4b57e54`.
-- The working tree was clean immediately before this handoff update. This update
-  modifies only this `STATE.md` file; re-check `git status` afterward.
-- HEAD `0569f654` contains `artifacts/api-server/src/lib/threeAgentCoordination.test.ts`,
-  the in-memory three-agent mock coordination scenario.
+- Base HEAD: `fb93b31146a632fbfa3898e05d535798b8e83d9d`; this task did not create
+  a commit. The working tree was clean before this task.
+- This task leaves local, uncommitted changes in the UI and this handoff only.
+- Prior commit `0569f654` contains
+  `artifacts/api-server/src/lib/threeAgentCoordination.test.ts`, the provider
+  adapter-level in-memory mock coordination test.
 
 ## AI collaboration and validation
-- The focused mock suite passed: 6 test files, 53 tests passed.
-- `pnpm run typecheck` passed.
-- Both results were produced before commit `0569f654`; they have not been rerun
-  on that commit. Re-run focused tests and typecheck before relying on the
-  results as post-commit verification.
-- The scenario uses mocked OpenAI and Meta fetch calls, a mocked Gemini
-  transport, and an in-memory repository. Meta is a mock only, not a live Meta
-  Model API integration. No real database or provider API call was made.
+- Before this UI task, 6 focused API mock test files passed (53 tests) and
+  `pnpm run typecheck` passed on base HEAD `fb93b31`.
+- After this task, the same 6 API mock test files passed (53 tests), the new
+  local simulation test passed (3 tests), and `pnpm run typecheck` passed.
+- Validation after the UI task was run against the uncommitted working tree;
+  the test runs made no external provider or database calls.
+- `artifacts/api-server/src/lib/threeAgentCoordination.test.ts` remains a
+  test-only provider adapter simulation. OpenAI/Meta fetch and Gemini transport
+  are mocked; its test-only write-gate stub does not change the real gate.
 - The direct provider-adapter gate fix was recorded on prior HEAD
-  `ce56bdc3b030e0bf92e5ff9031dcf600e1860ab3`; commit `0569f654` adds the
-  three-agent mock coordination test. Do not infer that a live integration is
-  enabled from either item.
+  `ce56bdc3b030e0bf92e5ff9031dcf600e1860ab3`. Do not infer that a live provider
+  integration is enabled from code or mock tests.
 - The last reported production write policy remained closed:
   `DESK_WRITES_ENABLED=false` and `writesAvailable=false`. This was not
   independently re-verified while writing this handoff; do not open or bypass
   the gate.
+
+## Local three-agent simulator
+- Development-only route: `/staff/iletisim-masasi/simulasyon`, registered in
+  `artifacts/mmt-global-website/src/App.tsx`; the founder workspace links to it.
+- `artifacts/mmt-global-website/src/pages/staff-communication-simulation.tsx`
+  keeps the existing Clerk session check. The simulation itself does not use
+  Communication Desk query/mutation hooks, provider adapters, `fetch`,
+  localStorage, sessionStorage, or database access.
+- `artifacts/mmt-global-website/src/lib/threeAgentLocalSimulation.ts` creates
+  deterministic ChatGPT/Gemini/Meta-mock answers, cross-reviews, score summary,
+  dissent, and pending-CIO status. Data is held only in React page memory and is
+  cleared on refresh. Meta is explicitly mock-only, not a live API.
+- `artifacts/mmt-global-website/src/components/communication-desk/local-simulation-panel.tsx`
+  shows the required `YEREL SİMÜLASYON — GERÇEK API DEĞİL` label. The existing
+  production write gate and provider/API routes were not changed.
+- `artifacts/mmt-global-website/src/lib/threeAgentLocalSimulation.test.ts`
+  validates the local fixture and static UI output, including no `fetch`.
+  Browser-level click/phone-preview verification was not performed; the existing
+  Clerk session flow remains in place.
 
 ## Integrations and credentials — status limits
 - A prior status check reported the variable names `OPENAI_API_KEY` and

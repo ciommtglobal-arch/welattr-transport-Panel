@@ -122,6 +122,9 @@ const StaffLogisticsPool = lazy(() => import('@/pages/staff-logistics-pool'));
 const StaffCommunicationDesk = import.meta.env.DEV
   ? lazy(() => import('@/pages/staff-communication-desk'))
   : null;
+const StaffCommunicationSimulation = import.meta.env.DEV
+  ? lazy(() => import('@/pages/staff-communication-simulation'))
+  : null;
 const StaffPersonalAssistant = import.meta.env.DEV
   ? lazy(() => import('@/pages/staff-personal-assistant'))
   : null;
@@ -419,6 +422,7 @@ function Router() {
         <Route path="/staff/lojistik-ilanlari" component={StaffLogisticsListings} />
         <Route path="/staff/lojistik-operasyon" component={StaffLogisticsOperations} />
         <Route path="/staff/lojistik-havuzu" component={StaffLogisticsPool} />
+        {StaffCommunicationSimulation && <Route path="/staff/iletisim-masasi/simulasyon" component={StaffCommunicationSimulation} />}
         {StaffCommunicationDesk && <Route path="/staff/iletisim-masasi" component={StaffCommunicationDesk} />}
         {StaffPersonalAssistant && <Route path="/staff/kisisel-asistan" component={StaffPersonalAssistant} />}
         {StaffFinanceAnalysis && <Route path="/staff/finance-analysis" component={StaffFinanceAnalysis} />}
