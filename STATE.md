@@ -1,3 +1,61 @@
+# MMT Connect — Current Working Handoff
+
+Updated: 2026-11-15
+
+> This is the current handoff section. The historical snapshot below is retained
+> unchanged and must not be treated as today's project state.
+
+## Verified local repository state
+- Branch: `pilot/ai-collaboration`.
+- HEAD: `0569f654c491262718df688ef8b88509d4b57e54`.
+- The working tree was clean immediately before this handoff update. This update
+  modifies only this `STATE.md` file; re-check `git status` afterward.
+- HEAD `0569f654` contains `artifacts/api-server/src/lib/threeAgentCoordination.test.ts`,
+  the in-memory three-agent mock coordination scenario.
+
+## AI collaboration and validation
+- The focused mock suite passed: 6 test files, 53 tests passed.
+- `pnpm run typecheck` passed.
+- Both results were produced before commit `0569f654`; they have not been rerun
+  on that commit. Re-run focused tests and typecheck before relying on the
+  results as post-commit verification.
+- The scenario uses mocked OpenAI and Meta fetch calls, a mocked Gemini
+  transport, and an in-memory repository. Meta is a mock only, not a live Meta
+  Model API integration. No real database or provider API call was made.
+- The direct provider-adapter gate fix was recorded on prior HEAD
+  `ce56bdc3b030e0bf92e5ff9031dcf600e1860ab3`; commit `0569f654` adds the
+  three-agent mock coordination test. Do not infer that a live integration is
+  enabled from either item.
+- The last reported production write policy remained closed:
+  `DESK_WRITES_ENABLED=false` and `writesAvailable=false`. This was not
+  independently re-verified while writing this handoff; do not open or bypass
+  the gate.
+
+## Integrations and credentials — status limits
+- A prior status check reported the variable names `OPENAI_API_KEY` and
+  `AI_INTEGRATIONS_GEMINI_API_KEY` as present. Their values were not displayed;
+  validity, provider access, quota, and billing balance were not verified.
+- A prior status check reported no Meta API secret or enable flag. This was not
+  rechecked for this handoff. Meta remains mock-only in the tested scenario.
+- WhatsApp was reported as closed/disabled; no live WhatsApp or Graph operation
+  was performed or verified here.
+- No real PostgreSQL/Neon connection or write was made for this work.
+
+## Safe next steps
+1. On the current HEAD, rerun the focused mock tests and `pnpm run typecheck`;
+   record the actual post-commit results.
+2. Have the CIO review the mock-only test and its pending-review boundary.
+3. Treat any real provider call, database connection/write, migration, or
+   external messaging as a separate decision requiring explicit CIO approval
+   and a stated cost/risk limit.
+
+## Approval and no-action boundaries
+- AI outputs stay pending CIO review; no AI may approve its own output.
+- No fees, paid calls, secret changes, real external API/database activity, gate
+  opening, external messaging, commit, push, merge, deployment, or publication
+  are authorized by this handoff. Do not perform them without a separate,
+  explicit CIO decision; this record itself authorizes none of them.
+
 # MMT GLOBAL — STATE
 
 > **TARİHSEL ANLIK GÖRÜNTÜ — güncel durum değildir.** Bu dosyanın son güncelleme
