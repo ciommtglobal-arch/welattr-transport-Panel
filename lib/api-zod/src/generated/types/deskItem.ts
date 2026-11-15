@@ -30,4 +30,10 @@ export interface DeskItem {
   providerStatus?: string;
   errorCode?: string;
   legacyGeminiTurnId?: string;
+  replyTo?: {
+    recordId: string;
+    version: number;
+    hash: string;
+    provider: DeskItemProvider;
+  };
 }

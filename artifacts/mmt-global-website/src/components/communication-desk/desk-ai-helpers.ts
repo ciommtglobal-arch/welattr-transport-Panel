@@ -63,7 +63,11 @@ export function turnsOf(conv: Conversation) {
 }
 
 export function payloadSignature(p: Omit<DeskAiInput, "requestId">) {
-  return JSON.stringify([p.conversationId, p.selection, p.instruction, p.taskId ?? null, p.legacyGeminiTurnId ?? null]);
+  return JSON.stringify([
+    p.conversationId, p.selection, p.instruction, p.taskId ?? null,
+    p.legacyGeminiTurnId ?? null,
+    p.replyTo ? [p.replyTo.recordId, p.replyTo.version, p.replyTo.hash] : null,
+  ]);
 }
 
 export function fmtTokens(item: DeskItem) {

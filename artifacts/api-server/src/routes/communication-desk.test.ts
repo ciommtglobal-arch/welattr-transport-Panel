@@ -92,4 +92,43 @@ describe("communication desk route boundary", () => {
     expect(mocks.generate).toHaveBeenCalledWith(context, data);
     expect(result.body.items[0]).toMatchObject({ provider: "gemini", status: "pending_review" });
   });
+  it("accepts a selected reply reference without trusting client-supplied provider identity", async () => {
+    const data = {
+      requestId: "12345678-1234-4123-8123-123456789016",
+      conversationId: "12345678-1234-4123-8123-123456789017",
+      selection: "openai",
+      instruction: "Bağlı yanıtı bağımsız olarak değerlendir",
+      replyTo: {
+        recordId: "12345678-1234-4123-8123-123456789018",
+        version: 2,
+        hash: "a".repeat(64),
+      },
+    };
+    const context = { userId: "session-user", owner: "session-user", founder: true, teamAccess: true };
+    mocks.context.mockResolvedValue(context);
+    mocks.generate.mockResolvedValue({
+      reused: false,
+      items: [{
+        id: "follow-up-record",
+        title: data.instruction,
+        body: "Mock inceleme",
+        status: "pending_review",
+        source: "ChatGPT",
+        at: new Date().toISOString(),
+        conversationId: data.conversationId,
+        provider: "openai",
+        model: "mock-openai",
+        replyTo: { ...data.replyTo, provider: "gemini" },
+      }],
+    });
+    const result = await request(app).post("/api/communication-desk/ai").send(data);
+    expect(result.status).toBe(200);
+    expect(mocks.generate).toHaveBeenCalledWith(context, data);
+    expect(result.body.items[0].replyTo).toMatchObject({ provider: "gemini", version: 2 });
+
+    const forged = { ...data, requestId: "12345678-1234-4123-8123-123456789019",
+      replyTo: { ...data.replyTo, provider: "gemini" } };
+    expect((await request(app).post("/api/communication-desk/ai").send(forged)).status).toBe(400);
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
 });

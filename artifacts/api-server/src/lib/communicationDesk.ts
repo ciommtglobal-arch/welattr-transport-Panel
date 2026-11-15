@@ -63,10 +63,11 @@ async function section(key: Section["key"], load: () => Promise<Item[]>, message
 }
 export type RecordState = {
   record: DeskInput; submittedBy: string; inputHash: string; contentHash: string;
-  status: string; event: { actor: string; action: string; at: string; note?: string; previousId?: string };
+  status: string; event: { actor: string; action: string; at: string; note?: string; previousId?: string; replyToId?: string };
   ai?: {
     provider: DeskProvider; model: string; status: string; instruction: string; usage: DeskUsage;
     responseId?: string; errorCode?: string; legacyGeminiTurnId?: string; contextHash: string;
+    replyTo?: { recordId: string; version: number; hash: string; provider: DeskProvider };
   };
 };
 export function recordState(row: typeof memoryStore.$inferSelect): RecordState | null {
@@ -74,6 +75,10 @@ export function recordState(row: typeof memoryStore.$inferSelect): RecordState |
   if (!s || !s.record || !s.event || typeof s.record.title !== "string" ||
       typeof s.record.body !== "string" || typeof s.contentHash !== "string" ||
       typeof s.event.actor !== "string" || typeof s.status !== "string") return null;
+  const replyTo = s.ai?.replyTo;
+  if (replyTo && (typeof replyTo.recordId !== "string" || !Number.isSafeInteger(replyTo.version) ||
+      typeof replyTo.hash !== "string" || !/^[a-f0-9]{64}$/.test(replyTo.hash) ||
+      !["openai", "gemini"].includes(replyTo.provider))) return null;
   return s as RecordState;
 }
 export function deskRecordHash(s: Pick<RecordState, "record" | "submittedBy" | "ai">) {
@@ -91,7 +96,8 @@ export function memoryItem(row: typeof memoryStore.$inferSelect, s: RecordState)
     ...(s.ai ? { provider: s.ai.provider, model: s.ai.model, instruction: s.ai.instruction,
       providerStatus: stale ? "delivery_unconfirmed" : s.ai.status, ...s.ai.usage,
       ...(s.ai.errorCode ? { errorCode: s.ai.errorCode } : {}),
-      ...(s.ai.legacyGeminiTurnId ? { legacyGeminiTurnId: s.ai.legacyGeminiTurnId } : {}) } : {}),
+      ...(s.ai.legacyGeminiTurnId ? { legacyGeminiTurnId: s.ai.legacyGeminiTurnId } : {}),
+      ...(s.ai.replyTo ? { replyTo: s.ai.replyTo } : {}) } : {}),
   };
 }
 

@@ -4762,6 +4762,14 @@ components:
         providerStatus: {type: string}
         errorCode: {type: string}
         legacyGeminiTurnId: {type: string, format: uuid}
+        replyTo:
+          type: object
+          required: [recordId, version, hash, provider]
+          properties:
+            recordId: {type: string, format: uuid}
+            version: {type: integer, minimum: 1}
+            hash: {type: string, pattern: "^[a-f0-9]{64}$"}
+            provider: {type: string, enum: [openai, gemini]}
     DeskSection:
       type: object
       required: [key, state, message, items, limited]
@@ -4835,6 +4843,13 @@ components:
         instruction: {type: string, minLength: 1, maxLength: 3000}
         taskId: {type: integer, minimum: 1}
         legacyGeminiTurnId: {type: string, format: uuid}
+        replyTo:
+          type: object
+          required: [recordId, version, hash]
+          properties:
+            recordId: {type: string, format: uuid}
+            version: {type: integer, minimum: 1}
+            hash: {type: string, pattern: "^[a-f0-9]{64}$"}
     DeskAiResult:
       type: object
       required: [items, reused]

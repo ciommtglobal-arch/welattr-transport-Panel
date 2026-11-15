@@ -36,6 +36,12 @@ export interface DeskItem {
   providerStatus?: string;
   errorCode?: string;
   legacyGeminiTurnId?: string;
+  replyTo?: {
+    recordId: string;
+    version: number;
+    hash: string;
+    provider: DeskItemProvider;
+  };
 }
 
 export type DeskSectionKey = typeof DeskSectionKey[keyof typeof DeskSectionKey];
@@ -103,6 +109,13 @@ export interface DeskAiInput {
   /** @minimum 1 */
   taskId?: number;
   legacyGeminiTurnId?: string;
+  replyTo?: {
+    recordId: string;
+    /** @minimum 1 */
+    version: number;
+    /** @pattern ^[a-f0-9]{64}$ */
+    hash: string;
+  };
 }
 
 export interface DeskAiResult {

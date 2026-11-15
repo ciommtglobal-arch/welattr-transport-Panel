@@ -19,4 +19,11 @@ export interface DeskAiInput {
   /** @minimum 1 */
   taskId?: number;
   legacyGeminiTurnId?: string;
+  replyTo?: {
+    recordId: string;
+    /** @minimum 1 */
+    version: number;
+    /** @pattern ^[a-f0-9]{64}$ */
+    hash: string;
+  };
 }

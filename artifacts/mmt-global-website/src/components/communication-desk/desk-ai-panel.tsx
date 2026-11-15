@@ -11,7 +11,7 @@ import {
   type DeskItem,
   type DeskSection,
 } from "@workspace/api-client-react";
-import { AlertTriangle, Bot, GitCompare, Lock, MessagesSquare, Plus, RefreshCw, Send, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bot, GitCompare, Lock, MessagesSquare, Plus, RefreshCw, Send, XCircle } from "lucide-react";
 import { btnGhost, btnPrimary, errorStatus, fmtDateTime, inputCls } from "@/components/logistics-ops/shared";
 import { fmtTokens, groupConversations, providerName, providerOutputUsable, payloadSignature, turnsOf, type Conversation } from "./desk-ai-helpers";
 
@@ -28,30 +28,50 @@ function aiErr(e: unknown): { text: string; ambiguous: boolean } {
   return { text: "Yanıt alınamadı. Model çağrısı sunucuda çalışmış ve ücretlenmiş olabilir. İstek donduruldu: aynı istek kimliğiyle yeniden göndermek çift çağrı yapmaz.", ambiguous: true };
 }
 
-function ProviderAnswer({ item, onOpen }: { item: DeskItem; onOpen: (id: string) => void }) {
+function ProviderAnswer({ item, onOpen, onReview, canReview }: {
+  item: DeskItem; onOpen: (id: string) => void; onReview: (item: DeskItem) => void; canReview: boolean;
+}) {
   const ok = providerOutputUsable(item);
+  const reviewable = ok && (item.status === "pending_review" || item.status === "approved") &&
+    Boolean(item.provider && item.version && item.hash && item.conversationId);
   return (
-    <button type="button" onClick={() => onOpen(item.id)} className={`block w-full min-w-0 border px-3 py-3 text-left ${ok ? "border-border bg-card hover:bg-card/60" : "border-red-400/40 bg-red-400/5"}`} data-testid={`ai-answer-${item.id}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/50">
-        <span className="text-primary">{item.provider ? providerName[item.provider] : item.source}</span>
-        <span>{item.status}{item.providerStatus ? ` · ${item.providerStatus}` : ""}</span>
-      </div>
-      <p className="mt-1 break-all font-mono text-[10px] text-foreground/45">model: {item.model ?? "bildirilmedi"} · {fmtTokens(item)}</p>
-      {ok ? <p className="mt-2 line-clamp-6 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/85">{item.body}</p>
-        : <p className="mt-2 flex items-start gap-2 text-xs text-red-200"><XCircle size={13} className="mt-0.5 shrink-0" />Bu sağlayıcı başarısız ya da işlemde{item.errorCode ? ` (${item.errorCode})` : ""}. Onaylanamaz.</p>}
-      <p className="mt-2 font-mono text-[10px] text-foreground/40">{fmtDateTime(item.at)}{item.actor ? ` · isteyen ${item.actor}` : ""}</p>
-    </button>
+    <article className={`min-w-0 border px-3 py-3 ${ok ? "border-border bg-card" : "border-red-400/40 bg-red-400/5"}`} data-testid={`ai-answer-${item.id}`}>
+      <button type="button" onClick={() => onOpen(item.id)} className="block w-full min-w-0 text-left">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/50">
+          <span className="text-primary">{item.provider ? providerName[item.provider] : item.source}</span>
+          <span>{item.status}{item.providerStatus ? ` · ${item.providerStatus}` : ""}</span>
+        </div>
+        <p className="mt-1 break-all font-mono text-[10px] text-foreground/45">model: {item.model ?? "bildirilmedi"} · {fmtTokens(item)}</p>
+        {ok ? <p className="mt-2 line-clamp-6 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/85">{item.body}</p>
+          : <p className="mt-2 flex items-start gap-2 text-xs text-red-200"><XCircle size={13} className="mt-0.5 shrink-0" />Bu sağlayıcı başarısız ya da işlemde{item.errorCode ? ` (${item.errorCode})` : ""}. İncelemeye gönderilemez.</p>}
+        <p className="mt-2 font-mono text-[10px] text-foreground/40">{fmtDateTime(item.at)}{item.actor ? ` · isteyen ${item.actor}` : ""}</p>
+        {item.replyTo ? <p className="mt-2 border-l border-border pl-2 text-[10px] text-foreground/50">
+          Yanıtı değerlendirilen: {providerName[item.replyTo.provider]} · sürüm {item.replyTo.version} · {item.replyTo.recordId}
+        </p> : null}
+      </button>
+      {reviewable ? (
+        <button type="button" onClick={() => onReview(item)} disabled={!canReview}
+          title={!canReview ? "Pilot/yazma kapısı açık değil." : undefined}
+          className={`${btnGhost} mt-3 w-full justify-center disabled:opacity-50`}
+          data-testid={`button-review-with-other-${item.id}`}>
+          <ArrowRight size={13} />{item.provider === "gemini" ? "ChatGPT'ye" : "Gemini'ye"} incelet · tek çağrı, kota/ücret kullanabilir
+          {!canReview ? " (pilot kapalı)" : ""}
+        </button>
+      ) : null}
+    </article>
   );
 }
 
-function Thread({ conv, onOpen }: { conv: Conversation; onOpen: (id: string) => void }) {
+function Thread({ conv, onOpen, onReview, canReview }: {
+  conv: Conversation; onOpen: (id: string) => void; onReview: (item: DeskItem) => void; canReview: boolean;
+}) {
   return (
     <ol className="space-y-4" data-testid="ai-thread">
       {turnsOf(conv).map((t) => (
         <li key={t.key} className="space-y-2">
           {t.instruction ? <p className="whitespace-pre-wrap break-words border-l-2 border-primary bg-primary/5 px-3 py-2 text-sm text-foreground/85"><span className="mr-2 font-mono text-[10px] uppercase tracking-[0.12em] text-primary">İstem</span>{t.instruction}</p> : null}
           <div className={`grid gap-2 ${t.items.length > 1 ? "md:grid-cols-2" : ""}`}>
-            {t.items.map((i) => i.provider ? <ProviderAnswer key={i.id} item={i} onOpen={onOpen} /> : (
+            {t.items.map((i) => i.provider ? <ProviderAnswer key={i.id} item={i} onOpen={onOpen} onReview={onReview} canReview={canReview} /> : (
               <button key={i.id} type="button" onClick={() => onOpen(i.id)} className="block w-full border border-dashed border-border bg-card px-3 py-2 text-left text-xs">
                 <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/50">Elle kayıt · etiket {i.source} · {fmtDateTime(i.at)}</span>
                 <p className="mt-1 font-semibold">{i.title}</p>
@@ -125,6 +145,26 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
     void send(p);
   }
 
+  function reviewWithOtherProvider(item: DeskItem) {
+    if (blocked || busy || ambiguous) return;
+    if (!providerOutputUsable(item) || !item.provider || !item.version || !item.hash || !item.conversationId ||
+        (item.status !== "pending_review" && item.status !== "approved")) {
+      setMsg({ kind: "error", text: "Yalnızca güncel ve tamamlanmış sağlayıcı yanıtı incelenebilir." });
+      return;
+    }
+    const payload: Omit<DeskAiInput, "requestId"> = {
+      conversationId: item.conversationId,
+      selection: item.provider === "gemini" ? "openai" : "gemini",
+      instruction: instruction.trim() || "Bağlı yanıtı bağımsız olarak incele. İddiaları, kanıt eksiklerini ve belirsizlikleri belirt; kararı CIO'ya bırak.",
+      ...(item.taskId !== undefined ? { taskId: item.taskId } : {}),
+      replyTo: { recordId: item.id, version: item.version, hash: item.hash },
+    };
+    const sig = payloadSignature(payload);
+    const pending = { requestId: crypto.randomUUID(), payload, sig };
+    setFrozen(pending);
+    void send(pending);
+  }
+
   function abandon() {
     if (!abandonAck) return;
     setFrozen(null); setAmbiguous(false); setAbandonAck(false);
@@ -168,8 +208,8 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
 
         <div className="min-w-0 space-y-4 bg-card p-4">
           <p className="break-all font-mono text-[10px] text-foreground/40">konuşma {convId}{current ? "" : " · yeni (henüz kayıt yok)"}</p>
-          {current ? <Thread conv={current} onOpen={onOpenItem} /> : null}
-          {lastResult && !current ? <div className="grid gap-2 md:grid-cols-2">{lastResult.map((i) => <ProviderAnswer key={i.id} item={i} onOpen={onOpenItem} />)}</div> : null}
+          {current ? <Thread conv={current} onOpen={onOpenItem} onReview={reviewWithOtherProvider} canReview={!blocked && !locked && !busy && !ambiguous} /> : null}
+          {lastResult && !current ? <div className="grid gap-2 md:grid-cols-2">{lastResult.map((i) => <ProviderAnswer key={i.id} item={i} onOpen={onOpenItem} onReview={reviewWithOtherProvider} canReview={!blocked && !locked && !busy && !ambiguous} />)}</div> : null}
 
           {blocked ? (
             <p className="flex items-start gap-2 border-l-2 border-red-400 bg-red-400/10 px-3 py-2 text-xs text-red-200" role="alert" data-testid="ai-blocked"><Lock size={13} className="mt-0.5 shrink-0" />

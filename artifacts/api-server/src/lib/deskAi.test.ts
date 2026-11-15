@@ -37,21 +37,32 @@ vi.mock("./deskAiProviders", () => ({
 }));
 import { generateDeskAi, assertDeskRate, deskAiInput } from "./deskAi";
 import { decideDeskRecord, deskRecordHash, memoryItem } from "./communicationDesk";
+import { requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
 const ctx = { userId: "founder", owner: "founder", founder: true, teamAccess: true };
 const input = { requestId: "11111111-1111-4111-8111-111111111111", conversationId: "22222222-2222-4222-8222-222222222222",
   selection: "openai" as const, instruction: "Ortak çalışma taslağı" };
 const success = (provider: string) => ({ provider, model: "selected-model", status: "completed", text: `${provider} taslak`, usage: { totalTokens: 8 } });
 describe("desk orchestration against isolated fake repository, no actual DB", () => {
-  beforeEach(() => { fake.answers.length = 0; fake.saved.length = 0; fake.call.mockReset(); fake.execute.mockClear(); });
+  beforeEach(() => { fake.answers.length = 0; fake.saved.length = 0; fake.call.mockReset(); fake.execute.mockClear(); fake.transaction.mockClear(); vi.mocked(requireVerifiedPilot).mockReset(); });
   it("rejects non-founder without querying or calling AI", async () => {
     await expect(generateDeskAi({ ...ctx, founder: false }, input)).rejects.toThrow("yalnız kurucunun");
     expect(fake.saved).toHaveLength(0); expect(fake.call).not.toHaveBeenCalled();
+  });
+  it("keeps the verified-pilot gate before any DB reservation or provider call", async () => {
+    vi.mocked(requireVerifiedPilot).mockImplementation(() => { throw new Error("pilot gate closed"); });
+    await expect(generateDeskAi(ctx, input)).rejects.toThrow("pilot gate closed");
+    expect(fake.transaction).not.toHaveBeenCalled();
+    expect(fake.saved).toHaveLength(0);
+    expect(fake.call).not.toHaveBeenCalled();
   });
   it("requires explicit selection and rejects forged actor/model/status fields", () => {
     expect(deskAiInput.safeParse(input).success).toBe(true);
     for (const extra of [{ actor: "CIO" }, { model: "other" }, { status: "approved" }, { selection: undefined }]) {
       expect(deskAiInput.safeParse({ ...input, ...extra }).success).toBe(false);
     }
+    const replyTo = { recordId: "33333333-3333-4333-8333-333333333333", version: 2, hash: "a".repeat(64) };
+    expect(deskAiInput.safeParse({ ...input, selection: "compare", replyTo }).success).toBe(false);
+    expect(deskAiInput.safeParse({ ...input, replyTo, legacyGeminiTurnId: replyTo.recordId }).success).toBe(false);
   });
   it("reserves before calling, saves pending review, and replays without another call", async () => {
     fake.answers.push([], [], [], [], () => [fake.saved[0]]);
@@ -81,6 +92,65 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
       conversationId: input.conversationId,
     });
     expect(fake.saved.at(-1)?.stateData.status).toBe("pending_review");
+  });
+  it.each([
+    ["openai", "gemini"],
+    ["gemini", "openai"],
+  ] as const)("lets an explicit %s answer receive one mock %s review in the same conversation", async (sourceProvider, targetProvider) => {
+    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.call.mockImplementation(async provider => success(provider));
+    const first = await generateDeskAi(ctx, { ...input, selection: sourceProvider });
+    const source = fake.saved.at(-1)!;
+    const sourceItem = first.items[0];
+    const followUp = {
+      requestId: "44444444-4444-4444-8444-444444444444",
+      conversationId: input.conversationId,
+      selection: targetProvider,
+      instruction: "Önceki sağlayıcı yanıtını bağımsız olarak değerlendir.",
+      replyTo: { recordId: source.id, version: source.version, hash: sourceItem.hash! },
+    };
+    fake.answers.push(
+      [],
+      [],
+      [],
+      () => [...fake.saved].reverse(),
+      () => [source],
+      () => [source],
+      () => [fake.saved.at(-1)],
+    );
+
+    const reviewed = await generateDeskAi(ctx, followUp);
+    const output = fake.saved.at(-1)!;
+    expect(fake.call).toHaveBeenCalledTimes(2);
+    expect(fake.call.mock.calls[1][0]).toBe(targetProvider);
+    expect(fake.call.mock.calls[1][1]).toContain(source.stateData.record.body);
+    expect(reviewed.items[0]).toMatchObject({
+      status: "pending_review",
+      provider: targetProvider,
+      conversationId: input.conversationId,
+      replyTo: { recordId: source.id, version: source.version, hash: sourceItem.hash, provider: sourceProvider },
+    });
+    expect(output.stateData.ai.replyTo.recordId).toBe(source.id);
+    expect(output.stateData.event.replyToId).toBe(source.id);
+    expect(output.stateData.status).toBe("pending_review");
+  });
+  it("rejects stale or modified source versions before a second provider call", async () => {
+    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.call.mockImplementation(async provider => success(provider));
+    const first = await generateDeskAi(ctx, input);
+    const source = fake.saved.at(-1)!;
+    const before = fake.saved.length;
+    fake.answers.push([], [], [], () => [...fake.saved].reverse(), () => [source], () => [source]);
+    await expect(generateDeskAi(ctx, {
+      requestId: "55555555-5555-4555-8555-555555555555",
+      conversationId: input.conversationId,
+      selection: "gemini",
+      instruction: "Yanıtı incele",
+      replyTo: { recordId: source.id, version: source.version, hash: "f".repeat(64) },
+    })).rejects.toThrow("içerik özeti");
+    expect(fake.saved).toHaveLength(before);
+    expect(fake.call).toHaveBeenCalledTimes(1);
+    expect(first.items[0].status).toBe("pending_review");
   });
   it("comparison reserves two; independent identical prompts; partial failure is visible", async () => {
     fake.answers.push([], [], [], [], () => [fake.saved[0]], () => [fake.saved[1]]);

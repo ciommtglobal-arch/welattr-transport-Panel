@@ -166,7 +166,13 @@ export const GetCommunicationDeskResponse = zod.object({
   "totalTokens": zod.int().optional(),
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
-  "legacyGeminiTurnId": zod.uuid().optional()
+  "legacyGeminiTurnId": zod.uuid().optional(),
+  "replyTo": zod.object({
+    "recordId": zod.uuid(),
+    "version": zod.int().min(1),
+    "hash": zod.string().regex(/^[a-f0-9]{64}$/),
+    "provider": zod.enum(['openai', 'gemini'])
+  }).optional()
 })),
   "limited": zod.boolean()
 })),
@@ -189,7 +195,12 @@ export const GenerateDeskAiBody = zod.object({
   "selection": zod.enum(['openai', 'gemini', 'compare']),
   "instruction": zod.string().min(1).max(generateDeskAiBodyInstructionMax),
   "taskId": zod.int().min(1).optional(),
-  "legacyGeminiTurnId": zod.uuid().optional()
+  "legacyGeminiTurnId": zod.uuid().optional(),
+  "replyTo": zod.object({
+    "recordId": zod.uuid(),
+    "version": zod.int().min(1),
+    "hash": zod.string().regex(/^[a-f0-9]{64}$/)
+  }).strict().optional()
 })
 
 export const GenerateDeskAiResponse = zod.object({
@@ -215,7 +226,13 @@ export const GenerateDeskAiResponse = zod.object({
   "totalTokens": zod.int().optional(),
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
-  "legacyGeminiTurnId": zod.uuid().optional()
+  "legacyGeminiTurnId": zod.uuid().optional(),
+  "replyTo": zod.object({
+    "recordId": zod.uuid(),
+    "version": zod.int().min(1),
+    "hash": zod.string().regex(/^[a-f0-9]{64}$/),
+    "provider": zod.enum(['openai', 'gemini'])
+  }).optional()
 })),
   "reused": zod.boolean()
 })
