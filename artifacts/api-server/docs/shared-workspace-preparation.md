@@ -1,5 +1,13 @@
 # Shared pilot and WelatTR personal mode — source preparation, not activation
 
+> **Güncel durum notu — 2026-11-15:** Aşağıdaki hazırlık notu tarihli anlık
+> kanıt sayılmalıdır. İçindeki “local API workflow was failed” ifadesi o
+> hazırlık sırasındaki gözlemdir; bugünkü platform paneli workflow’ları
+> başlatılmamış gösteriyordu. Bu belgede anlatılan pilot DB bağlantısı,
+> tüketiciler, actual DDL uyumu ve bağımsız Gemini incelemesi bugün
+> doğrulanmış değildir. Aşağıdaki hazırlık kodu canlı özellik veya DB bağlantı
+> kanıtı değildir; CIO kapısı kapalı kalır.
+
 ## Evidence and blockers
 The user supplied the pilot schema for morning-scene-30979390 /
 br-winter-shape-baantsdq / neondb. This application's pilot identity is not verified.

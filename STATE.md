@@ -1,5 +1,12 @@
 # MMT GLOBAL — STATE
 
+> **TARİHSEL ANLIK GÖRÜNTÜ — güncel durum değildir.** Bu dosyanın son güncelleme
+> tarihi 11.11.2026'dır. İçindeki `feature/memory-core`, eski commit ve yerel
+> değişiklik kayıtları o tarihteki durumu anlatır. Güncel yerel durum için
+> `PROJECT_STATE.md`, yönetişim ve açık işler için `TASK_BOARD.md` kullanın.
+> Bu uyarı eski içeriği silmez veya eski kayıtları bugünkü gerçek olarak
+> doğrulamaz.
+
 Son güncelleme: 11.11.2026
 
 ## 1. Proje

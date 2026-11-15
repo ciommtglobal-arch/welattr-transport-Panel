@@ -1,5 +1,34 @@
 # MMT AI Collaboration — karar günlüğü
 
+## 2026-11-15 — kurumsal dokümantasyon ve çalışma sınırları
+
+- **Karar:** Organizasyon modeli WelatTR ana dijital platformu, MMT Connect
+  kurumsal operasyon/yönetim/denetim merkezi, MMT Global kurumsal çatısı olarak
+  belgelenecek. Bu, resmi tüzel kişilik kanıtı değildir.
+- **Karar:** ChatGPT koordinatör/raporlayıcı; Gemini bağımsız teknik denetçi;
+  Meta/Meta AI saha rehberliği ve gözlük pilotu için hedef rol olarak
+  belgelenecek. Gemini’nin bağımsız incelemesi henüz kanıtlanmadı.
+- **Karar:** WhatsApp Business, Meta Business, Facebook, Instagram, Telegram
+  ve e-posta ayrı kanallardır; birinin kodu diğerlerinin bağlantı kanıtı
+  değildir.
+- **Karar:** Replit ana geliştirme ortamı; GitHub kod/sürüm merkezi hedefidir.
+  Kanonik GitHub deposu/upstream, Render canlı bağlantısı ve Neon pilot/
+  production bağlantısı doğrulanana kadar bilinmiyor olarak kalır.
+- **Karar:** Eğitim/öğrenme ile ücretli ticari iş ayrılır; minimum yetki,
+  secret redaksiyonu, bağımsız kontrol, kanıt ve CIO onayı korunur.
+- **Kapsam:** Yalnız Markdown belgeleri güncellendi/oluşturuldu. Uygulama,
+  workflow, DB, migration, secret, GitHub, Render, test ve yayın işlemi
+  yapılmadı.
+- **Kanıt durumu:** Organizasyon kararları kullanıcı talimatına dayanır.
+  Bağlantı ve canlı çalışma statüleri kod dosyası varlığından çıkarılmaz.
+
+## Önceki dokümantasyon kaydı için düzeltme
+
+Önceki kayıt “dört belge hazırlandı” derken aynı aşamada güncellenen
+`.agents/memory/shared-ai-desk-authority.md` dosyasını değişiklik listesine
+almamıştı. Bu satır tarihsel kaydı silmez; değişiklik dökümündeki eksikliği
+belirtir.
+
 ## Çalışma yetkisi ve onay
 
 - CIO nihai karar merciidir; ChatGPT veya Gemini kendi adına ya da diğer AI

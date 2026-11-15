@@ -1,5 +1,13 @@
 # Communication Desk provider integration
 
+> **Tarihsel tasarım kaydı — 2026-11-15 durum notu:** Bu belgenin
+> `memory_store`/`memory_counters` tabanlı provider akışı etkinleşme yolu
+> değildir. Mevcut `requireVerifiedPilot()` release gate'i ortak masa
+> sağlayıcı çağrısı, manuel kayıt ve CIO karar yazmasını 503 ile durdurur.
+> Gate'in bu oturumda değiştirilmesi, API çağrısı veya DB doğrulaması
+> yapılmamıştır. `shared-workspace-preparation.md` yeni `ai_*` pilot hedefini
+> anlatır; o hedefin uygulama DB'sine bağlı olduğu kanıtlanmamıştır.
+>
 > Historical implementation note. The newer shared pilot preparation has closed
 > legacy desk writes/model dispatch until target identity and consumers are verified.
 > See shared-workspace-preparation.md. The earlier memory migration is not the
