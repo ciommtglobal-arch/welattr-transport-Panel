@@ -6,7 +6,9 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("../lib/deskAi", async () => {
   const { GenerateDeskAiBody } = await import("@workspace/api-zod");
-  return { deskAiInput: GenerateDeskAiBody.strict(), generateDeskAi: mocks.generate };
+  return { deskAiInput: GenerateDeskAiBody.strict().extend({
+    replyTo: GenerateDeskAiBody.shape.replyTo.unwrap().strict().optional(),
+  }), generateDeskAi: mocks.generate };
 });
 vi.mock("../lib/staffAuth", () => ({ requireUser: mocks.auth }));
 vi.mock("../lib/communicationDesk", () => ({

@@ -2,14 +2,18 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import { db, memoryStore, memoryCounters, geminiWorkspaceTurnsTable as turns, b2bCompanyTasksTable as tasks } from "@workspace/db";
 import { GenerateDeskAiBody } from "@workspace/api-zod";
-import { DESK_SESSION, DeskError, deskHash } from "./communicationDeskPolicy";
+import { DESK_SESSION, DeskError, assertDeskTransition, deskHash } from "./communicationDeskPolicy";
 import { type DeskContext, type RecordState, recordState, memoryItem, validateTask, deskRecordHash } from "./communicationDesk";
 import { saveMemoryInTransaction } from "./memoryService";
 import { DESK_AI_AGENT, callDeskProvider, deskAiModels, ensureDeskCredentials, type DeskProvider } from "./deskAiProviders";
 import { requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
 
+export const MAX_EXPLICIT_REVIEW_ROUNDS = 3;
 export const deskAiInput = GenerateDeskAiBody.strict()
-  .extend({ instruction: z.string().trim().min(1).max(3000) })
+  .extend({
+    instruction: z.string().trim().min(1).max(3000),
+    replyTo: GenerateDeskAiBody.shape.replyTo.unwrap().strict().optional(),
+  })
   .superRefine((input, ctx) => {
     if (input.replyTo && input.selection === "compare") {
       ctx.addIssue({ code: "custom", path: ["selection"], message: "Bir yanıt incelemesi tek sağlayıcıya gönderilir." });
@@ -27,6 +31,11 @@ export function assertDeskRate(timestamps: Date[], additional: number, now: numb
   if (timestamps.filter(t => t.getTime() > now - 60_000).length + additional > 3 || timestamps.length + additional > 20) {
     throw new DeskError(429, "Kullanıcı başına dakikada 3, saatte 20 sağlayıcı çağrısı sınırı. Karşılaştırma iki çağrı sayılır.");
   }
+}
+export function nextExplicitReviewRound(used: number): number {
+  if (!Number.isSafeInteger(used) || used < 0) throw new DeskError(503, "İnceleme turu kaydı doğrulanamadı.");
+  if (used >= MAX_EXPLICIT_REVIEW_ROUNDS) throw new DeskError(409, "Bu konuşmadaki üç açık inceleme turu tamamlandı.");
+  return used + 1;
 }
 
 /** First reserve every selected provider durably, then perform each request once.
@@ -134,6 +143,21 @@ export async function generateDeskAi(ctx: DeskContext, input: Input) {
         model: selectedState.ai.model, response: selectedState.record.body,
       }).slice(0, 6000);
     }
+    const [roundStats] = await tx.select({
+      used: sql<number>`COUNT(DISTINCT ${memoryStore.topic}) FILTER (WHERE
+        COALESCE(NULLIF(${memoryStore.stateData}->'ai'->>'reviewRound', ''), '0')::int > 0
+        OR ${memoryStore.stateData}->'ai'->'replyTo' IS NOT NULL)::int`,
+    }).from(memoryStore).where(and(own, eq(memoryStore.agentName, DESK_AI_AGENT),
+      sql`${memoryStore.stateData}->'record'->>'conversationId' = ${input.conversationId}`));
+    const usedReviewRounds = Number(roundStats?.used ?? 0);
+    if (!Number.isSafeInteger(usedReviewRounds) || usedReviewRounds < 0) {
+      throw new DeskError(503, "İnceleme turu kaydı doğrulanamadı.");
+    }
+    const reviewRound = input.replyTo ? nextExplicitReviewRound(usedReviewRounds) : 0;
+    const reviewRoundsUsed = input.replyTo ? reviewRound : Math.min(usedReviewRounds, MAX_EXPLICIT_REVIEW_ROUNDS);
+    if (input.replyTo && reviewRoundsUsed > MAX_EXPLICIT_REVIEW_ROUNDS) {
+      throw new DeskError(409, "Bu konuşmadaki üç açık inceleme turu tamamlandı.");
+    }
     const context = [...latest.values()].filter(s => !["processing", "failed", "rejected", "revision_requested"].includes(s.status))
       .slice(0, 6).reverse().map(s => ({
         source: s.ai?.provider ?? `elle etiket: ${s.record.source}`, status: s.status,
@@ -143,14 +167,19 @@ export async function generateDeskAi(ctx: DeskContext, input: Input) {
     const models = deskAiModels();
     const rows: Array<typeof memoryStore.$inferSelect> = [];
     for (const provider of providers) {
+      const requestedAt = new Date().toISOString();
+      assertDeskTransition(null, "processing", "requester");
       const state: RecordState = {
         record: { requestId: input.requestId, conversationId: input.conversationId, taskId: input.taskId,
           source: provider === "openai" ? "ChatGPT" : "Gemini", kind: "ai_output",
           title: input.instruction.slice(0, 160), body: "Yanıt bekleniyor; henüz bir AI çıktısı alınmadı." },
         submittedBy: ctx.userId, inputHash: requestHash, contentHash: "", status: "processing",
-        event: { actor: ctx.userId, action: "generation_requested", at: new Date().toISOString(), ...(replyTo ? { replyToId: replyTo.recordId } : {}) },
+        event: { actor: ctx.userId, action: "generation_requested", at: requestedAt, ...(replyTo ? { replyToId: replyTo.recordId } : {}) },
+        statusTransitions: [{ from: null, to: "processing", actor: ctx.userId, at: requestedAt }],
         ai: { provider, model: models[provider], status: "processing", instruction: input.instruction,
           usage: {}, contextHash: deskHash(prompt), ...(input.legacyGeminiTurnId ? { legacyGeminiTurnId: input.legacyGeminiTurnId } : {}),
+          sender: provider, recipient: "cio_review", reviewRound, reviewRoundsUsed,
+          ...(replyTo ? { parentResponseId: replyTo.recordId } : {}),
           ...(replyTo ? { replyTo } : {}) },
       };
       state.contentHash = deskRecordHash(state);
@@ -174,15 +203,24 @@ export async function generateDeskAi(ctx: DeskContext, input: Input) {
         eq(memoryStore.sessionKey, DESK_SESSION), eq(memoryStore.agentName, DESK_AI_AGENT), eq(memoryStore.topic, claim.topic)))
         .orderBy(desc(memoryStore.version)).limit(1);
       if (!current || current.id !== claim.id) throw new DeskError(409, "Sağlayıcı kaydının sürümü değişti; yeniden çağrı yapılmadı.");
+      const completedAt = new Date().toISOString();
+      const nextStatus = response.status === "completed" ? "pending_review" : "failed";
+      assertDeskTransition("processing", nextStatus, "provider");
       const next: RecordState = {
         ...state, record: { ...state.record, body: response.status === "completed" ? response.text : "Sağlayıcı yanıtı tamamlanamadı. Otomatik tekrar yapılmaz; ücret oluşmuş olabilir." },
-        status: response.status === "completed" ? "pending_review" : "failed",
+        status: nextStatus,
+        statusTransitions: [
+          ...(state.statusTransitions ?? []),
+          { from: "processing", to: nextStatus, actor: response.provider, at: completedAt,
+            ...(!response.status || response.status !== "completed" ? { reason: response.errorCode ?? "provider_failed" } : {}) },
+        ],
         ai: { ...state.ai!, status: response.status, usage: response.usage,
+          attemptCount: response.attemptCount, retryCount: response.retryCount, retryHistory: response.retryHistory,
           ...(response.responseId ? { responseId: response.responseId } : {}),
           ...(response.errorCode ? { errorCode: response.errorCode } : {}) },
         event: {
           actor: response.provider, action: response.status === "completed" ? "response_received" : "provider_failed",
-          at: new Date().toISOString(), previousId: claim.id,
+          at: completedAt, previousId: claim.id,
           ...(state.ai!.replyTo ? { replyToId: state.ai!.replyTo.recordId } : {}),
         },
       };

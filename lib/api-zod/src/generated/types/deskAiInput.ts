@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeskAiInputReplyTo } from './deskAiInputReplyTo';
 import type { DeskAiInputSelection } from './deskAiInputSelection';
 
 export interface DeskAiInput {
@@ -19,11 +20,5 @@ export interface DeskAiInput {
   /** @minimum 1 */
   taskId?: number;
   legacyGeminiTurnId?: string;
-  replyTo?: {
-    recordId: string;
-    /** @minimum 1 */
-    version: number;
-    /** @pattern ^[a-f0-9]{64}$ */
-    hash: string;
-  };
+  replyTo?: DeskAiInputReplyTo;
 }

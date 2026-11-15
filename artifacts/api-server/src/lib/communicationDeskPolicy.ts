@@ -31,3 +31,11 @@ export function assertDeskDecision(
     throw new DeskError(409, "İncelenen kayıt değişti veya karara bağlandı. Güncel kaydı yeniden açın.");
   }
 }
+export type DeskTransitionActor = "requester" | "provider" | "cio";
+export function assertDeskTransition(from: string | null, to: string, actor: DeskTransitionActor) {
+  const allowed =
+    (from === null && actor === "requester" && ["recorded", "pending_review", "processing"].includes(to)) ||
+    (from === "processing" && actor === "provider" && ["pending_review", "failed"].includes(to)) ||
+    (from === "pending_review" && actor === "cio" && ["approved", "rejected", "revision_requested"].includes(to));
+  if (!allowed) throw new DeskError(409, `İzin verilmeyen durum geçişi: ${from ?? "başlangıç"} → ${to}.`);
+}

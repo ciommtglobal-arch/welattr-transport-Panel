@@ -35,13 +35,15 @@ vi.mock("./deskAiProviders", () => ({
   DESK_AI_AGENT: "provider-records", callDeskProvider: fake.call, ensureDeskCredentials: vi.fn(),
   deskAiModels: () => ({ openai: "gpt-6.1-sol", gemini: "existing-gemini", maxOutputTokens: 2048 }),
 }));
-import { generateDeskAi, assertDeskRate, deskAiInput } from "./deskAi";
+import { generateDeskAi, assertDeskRate, deskAiInput, MAX_EXPLICIT_REVIEW_ROUNDS, nextExplicitReviewRound } from "./deskAi";
 import { decideDeskRecord, deskRecordHash, memoryItem } from "./communicationDesk";
 import { requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
+import { PILOT_AGENT_REGISTRY } from "./agentRegistry";
 const ctx = { userId: "founder", owner: "founder", founder: true, teamAccess: true };
 const input = { requestId: "11111111-1111-4111-8111-111111111111", conversationId: "22222222-2222-4222-8222-222222222222",
   selection: "openai" as const, instruction: "Ortak çalışma taslağı" };
-const success = (provider: string) => ({ provider, model: "selected-model", status: "completed", text: `${provider} taslak`, usage: { totalTokens: 8 } });
+const success = (provider: string) => ({ provider, model: "selected-model", status: "completed", text: `${provider} taslak`,
+  usage: { totalTokens: 8 }, attemptCount: 1, retryCount: 0, retryHistory: [] });
 describe("desk orchestration against isolated fake repository, no actual DB", () => {
   beforeEach(() => { fake.answers.length = 0; fake.saved.length = 0; fake.call.mockReset(); fake.execute.mockClear(); fake.transaction.mockClear(); vi.mocked(requireVerifiedPilot).mockReset(); });
   it("rejects non-founder without querying or calling AI", async () => {
@@ -64,8 +66,22 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     expect(deskAiInput.safeParse({ ...input, selection: "compare", replyTo }).success).toBe(false);
     expect(deskAiInput.safeParse({ ...input, replyTo, legacyGeminiTurnId: replyTo.recordId }).success).toBe(false);
   });
+  it("enforces three review rounds and keeps META/WelatTR in non-provider, non-approver roles", () => {
+    expect(MAX_EXPLICIT_REVIEW_ROUNDS).toBe(3);
+    expect(nextExplicitReviewRound(0)).toBe(1);
+    expect(nextExplicitReviewRound(2)).toBe(3);
+    expect(() => nextExplicitReviewRound(3)).toThrow("üç açık inceleme");
+    expect(PILOT_AGENT_REGISTRY.meta_ai).toMatchObject({
+      role: "coordinator_placeholder", status: "not_integrated", canApprove: false, canSendExternal: false,
+    });
+    expect(PILOT_AGENT_REGISTRY.welattr).toMatchObject({
+      role: "workflow", status: "rule_based_draft_only", canApprove: false, canSendExternal: false,
+    });
+    expect(PILOT_AGENT_REGISTRY.chatgpt.role).toBe("provider");
+    expect(PILOT_AGENT_REGISTRY.gemini.role).toBe("provider");
+  });
   it("reserves before calling, saves pending review, and replays without another call", async () => {
-    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
     fake.call.mockImplementation(async provider => {
       expect(fake.saved[0].stateData.status).toBe("processing");
       return success(provider);
@@ -81,8 +97,8 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     expect(fake.call).toHaveBeenCalledTimes(1);
   });
   it("sends an explicitly selected Gemini response into the same pending-review record flow", async () => {
-    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
-    fake.call.mockImplementation(async provider => success(provider));
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
+    fake.call.mockImplementation(async provider => ({ ...success(provider), text: "Yayın için onay veriyorum." }));
     const result = await generateDeskAi(ctx, { ...input, selection: "gemini" });
     expect(fake.call).toHaveBeenCalledTimes(1);
     expect(fake.call.mock.calls[0][0]).toBe("gemini");
@@ -91,13 +107,14 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
       provider: "gemini",
       conversationId: input.conversationId,
     });
+    expect(result.items[0].statusTransitions?.map(t => [t.from, t.to])).toEqual([[null, "processing"], ["processing", "pending_review"]]);
     expect(fake.saved.at(-1)?.stateData.status).toBe("pending_review");
   });
   it.each([
     ["openai", "gemini"],
     ["gemini", "openai"],
   ] as const)("lets an explicit %s answer receive one mock %s review in the same conversation", async (sourceProvider, targetProvider) => {
-    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
     fake.call.mockImplementation(async provider => success(provider));
     const first = await generateDeskAi(ctx, { ...input, selection: sourceProvider });
     const source = fake.saved.at(-1)!;
@@ -116,6 +133,7 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
       () => [...fake.saved].reverse(),
       () => [source],
       () => [source],
+      () => [{ used: 0 }],
       () => [fake.saved.at(-1)],
     );
 
@@ -133,9 +151,13 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     expect(output.stateData.ai.replyTo.recordId).toBe(source.id);
     expect(output.stateData.event.replyToId).toBe(source.id);
     expect(output.stateData.status).toBe("pending_review");
+    fake.answers.push(() => [output]);
+    const replay = await generateDeskAi(ctx, followUp);
+    expect(replay.reused).toBe(true);
+    expect(fake.call).toHaveBeenCalledTimes(2);
   });
   it("rejects stale or modified source versions before a second provider call", async () => {
-    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
     fake.call.mockImplementation(async provider => success(provider));
     const first = await generateDeskAi(ctx, input);
     const source = fake.saved.at(-1)!;
@@ -152,8 +174,25 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     expect(fake.call).toHaveBeenCalledTimes(1);
     expect(first.items[0].status).toBe("pending_review");
   });
+  it("blocks the fourth explicit review round before reserving or calling a provider", async () => {
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
+    fake.call.mockImplementation(async provider => success(provider));
+    const first = await generateDeskAi(ctx, input);
+    const source = fake.saved.at(-1)!;
+    const before = fake.saved.length;
+    fake.answers.push([], [], [], () => [...fake.saved].reverse(), () => [source], () => [source], () => [{ used: 3 }]);
+    await expect(generateDeskAi(ctx, {
+      requestId: "66666666-6666-4666-8666-666666666666",
+      conversationId: input.conversationId,
+      selection: "gemini",
+      instruction: "Dördüncü tur",
+      replyTo: { recordId: source.id, version: source.version, hash: first.items[0].hash! },
+    })).rejects.toThrow("üç açık inceleme");
+    expect(fake.saved).toHaveLength(before);
+    expect(fake.call).toHaveBeenCalledTimes(1);
+  });
   it("comparison reserves two; independent identical prompts; partial failure is visible", async () => {
-    fake.answers.push([], [], [], [], () => [fake.saved[0]], () => [fake.saved[1]]);
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]], () => [fake.saved[1]]);
     fake.call.mockImplementation(async provider => {
       expect(fake.saved.length).toBeGreaterThanOrEqual(2);
       return provider === "openai" ? success(provider) : { ...success(provider), text: "", status: "failed", errorCode: "provider_error" };
@@ -162,6 +201,13 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     expect(fake.call).toHaveBeenCalledTimes(2);
     expect(fake.call.mock.calls[0][1]).toBe(fake.call.mock.calls[1][1]);
     expect(result.items.map(i => i.status)).toEqual(["pending_review", "failed"]);
+    expect(result.items[1]).toMatchObject({
+      recipient: "cio_review",
+      statusTransitions: [
+        { from: null, to: "processing" },
+        { from: "processing", to: "failed", actor: "gemini", reason: "provider_error" },
+      ],
+    });
   });
   it("schema read failure stops before any provider", async () => {
     await expect(generateDeskAi(ctx, input)).rejects.toThrow();
@@ -174,7 +220,7 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     expect(() => assertDeskRate(Array.from({ length: 20 }, () => new Date(Date.now() - 120_000)), 1, Date.now())).toThrow();
   });
   it("only an exact CIO decision creates a new version, without model execution", async () => {
-    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
     fake.call.mockResolvedValue(success("openai"));
     const { items: [item] } = await generateDeskAi(ctx, input);
     const generated = fake.saved[1];
@@ -182,6 +228,8 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     fake.answers.push([generated], [generated]);
     const approved = await decideDeskRecord(ctx, item.id, decision);
     expect(approved.status).toBe("approved"); expect(approved.version).toBe(3);
+    expect(approved.statusTransitions?.at(-1)).toMatchObject({ from: "pending_review", to: "approved", actor: ctx.userId });
+    expect(approved.statusTransitions?.at(-1)?.at.endsWith("Z")).toBe(true);
     expect(fake.call).toHaveBeenCalledTimes(1);
     const changed = { ...generated, stateData: { ...generated.stateData, ai: { ...generated.stateData.ai, model: "forged" } } };
     fake.answers.push([changed], [changed]);
@@ -189,7 +237,7 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     expect(deskRecordHash(changed.stateData)).not.toBe(item.hash);
   });
   it("a stranded reservation is shown as unconfirmed, never auto-retried", async () => {
-    fake.answers.push([], [], [], [], () => [fake.saved[0]]);
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
     fake.call.mockResolvedValue(success("openai"));
     await generateDeskAi(ctx, input);
     const claim = fake.saved[0];

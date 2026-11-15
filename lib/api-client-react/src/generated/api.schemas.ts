@@ -13,6 +13,69 @@ export const DeskItemProvider = {
   gemini: 'gemini',
 } as const;
 
+export type DeskItemSender = typeof DeskItemSender[keyof typeof DeskItemSender];
+
+
+export const DeskItemSender = {
+  openai: 'openai',
+  gemini: 'gemini',
+} as const;
+
+export type DeskItemRecipient = typeof DeskItemRecipient[keyof typeof DeskItemRecipient];
+
+
+export const DeskItemRecipient = {
+  cio_review: 'cio_review',
+} as const;
+
+export type DeskItemReplyToProvider = typeof DeskItemReplyToProvider[keyof typeof DeskItemReplyToProvider];
+
+
+export const DeskItemReplyToProvider = {
+  openai: 'openai',
+  gemini: 'gemini',
+} as const;
+
+export type DeskItemReplyTo = {
+  recordId: string;
+  /** @minimum 1 */
+  version: number;
+  /** @pattern ^[a-f0-9]{64}$ */
+  hash: string;
+  provider: DeskItemReplyToProvider;
+};
+
+export type DeskProviderRetryStatusCode = typeof DeskProviderRetryStatusCode[keyof typeof DeskProviderRetryStatusCode];
+
+
+export const DeskProviderRetryStatusCode = {
+  NUMBER_429: 429,
+} as const;
+
+export interface DeskProviderRetry {
+  /**
+     * @minimum 1
+     * @maximum 3
+     */
+  attempt: number;
+  statusCode: DeskProviderRetryStatusCode;
+  /**
+     * @minimum 0
+     * @maximum 2000
+     */
+  delayMs: number;
+  at: string;
+}
+
+export interface DeskStatusTransition {
+  /** @nullable */
+  from: string | null;
+  to: string;
+  actor: string;
+  at: string;
+  reason?: string;
+}
+
 export interface DeskItem {
   id: string;
   title: string;
@@ -20,6 +83,7 @@ export interface DeskItem {
   status: string;
   source: string;
   at: string;
+  messageId?: string;
   taskId?: number;
   mine?: boolean;
   version?: number;
@@ -36,12 +100,32 @@ export interface DeskItem {
   providerStatus?: string;
   errorCode?: string;
   legacyGeminiTurnId?: string;
-  replyTo?: {
-    recordId: string;
-    version: number;
-    hash: string;
-    provider: DeskItemProvider;
-  };
+  sender?: DeskItemSender;
+  recipient?: DeskItemRecipient;
+  parentResponseId?: string;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  reviewRound?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  reviewRoundsUsed?: number;
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  attemptCount?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  retryCount?: number;
+  retryHistory?: DeskProviderRetry[];
+  statusTransitions?: DeskStatusTransition[];
+  replyTo?: DeskItemReplyTo;
 }
 
 export type DeskSectionKey = typeof DeskSectionKey[keyof typeof DeskSectionKey];
@@ -88,6 +172,71 @@ export interface CommunicationDesk {
   aiModels?: CommunicationDeskAiModels;
 }
 
+export type PersonalAssistantPlanInputDomain = typeof PersonalAssistantPlanInputDomain[keyof typeof PersonalAssistantPlanInputDomain];
+
+
+export const PersonalAssistantPlanInputDomain = {
+  daily: 'daily',
+  phone: 'phone',
+  message: 'message',
+  email: 'email',
+  calendar: 'calendar',
+  bank: 'bank',
+  legal: 'legal',
+  finance: 'finance',
+  mmt: 'mmt',
+} as const;
+
+export interface PersonalAssistantPlanInput {
+  /**
+     * @minLength 3
+     * @maxLength 3000
+     */
+  instruction: string;
+  domain: PersonalAssistantPlanInputDomain;
+}
+
+export type PersonalAssistantPlanMode = typeof PersonalAssistantPlanMode[keyof typeof PersonalAssistantPlanMode];
+
+
+export const PersonalAssistantPlanMode = {
+  personal: 'personal',
+} as const;
+
+export type PersonalAssistantPlanStatus = typeof PersonalAssistantPlanStatus[keyof typeof PersonalAssistantPlanStatus];
+
+
+export const PersonalAssistantPlanStatus = {
+  draft_only: 'draft_only',
+} as const;
+
+export type PersonalAssistantPlanApproval = typeof PersonalAssistantPlanApproval[keyof typeof PersonalAssistantPlanApproval];
+
+
+export const PersonalAssistantPlanApproval = {
+  PENDING: 'PENDING',
+} as const;
+
+export type PersonalAssistantPlanStepsItem = {
+  title: string;
+  status: string;
+  detail: string;
+};
+
+export interface PersonalAssistantPlan {
+  mode: PersonalAssistantPlanMode;
+  domain: string;
+  instruction: string;
+  status: PersonalAssistantPlanStatus;
+  persisted: boolean;
+  executed: boolean;
+  approval: PersonalAssistantPlanApproval;
+  signatureRequired: boolean;
+  notice: string;
+  hash: string;
+  steps: PersonalAssistantPlanStepsItem[];
+}
+
 export type DeskAiInputSelection = typeof DeskAiInputSelection[keyof typeof DeskAiInputSelection];
 
 
@@ -96,6 +245,14 @@ export const DeskAiInputSelection = {
   gemini: 'gemini',
   compare: 'compare',
 } as const;
+
+export type DeskAiInputReplyTo = {
+  recordId: string;
+  /** @minimum 1 */
+  version: number;
+  /** @pattern ^[a-f0-9]{64}$ */
+  hash: string;
+};
 
 export interface DeskAiInput {
   requestId: string;
@@ -109,13 +266,7 @@ export interface DeskAiInput {
   /** @minimum 1 */
   taskId?: number;
   legacyGeminiTurnId?: string;
-  replyTo?: {
-    recordId: string;
-    /** @minimum 1 */
-    version: number;
-    /** @pattern ^[a-f0-9]{64}$ */
-    hash: string;
-  };
+  replyTo?: DeskAiInputReplyTo;
 }
 
 export interface DeskAiResult {
@@ -4188,6 +4339,28 @@ export interface WorkflowNotificationPage {
 export type TrialPageParameter = number;
 
 export type TrialPageSizeParameter = number;
+
+export type GetPersonalAssistant200Mode = typeof GetPersonalAssistant200Mode[keyof typeof GetPersonalAssistant200Mode];
+
+
+export const GetPersonalAssistant200Mode = {
+  personal: 'personal',
+} as const;
+
+export type GetPersonalAssistant200CapabilitiesItem = {
+  name: string;
+  status: string;
+  executable: boolean;
+  detail: string;
+};
+
+export type GetPersonalAssistant200 = {
+  mode: GetPersonalAssistant200Mode;
+  persisted: boolean;
+  writesAvailable: boolean;
+  blockReason: string;
+  capabilities: GetPersonalAssistant200CapabilitiesItem[];
+};
 
 export type ReceiveMmtTestEvent200 = {
   ok: boolean;

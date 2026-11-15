@@ -9,7 +9,7 @@ import type { z } from "zod/v4";
 import { GetCommunicationDeskResponse } from "@workspace/api-zod";
 import { isLogisticsFounder } from "./logisticsListingAuth";
 import { saveMemoryInTransaction } from "./memoryService";
-import { DESK_AGENT, DESK_SESSION, DeskError, assertDeskDecision, deskHash, type DeskInput, type DeskDecision } from "./communicationDeskPolicy";
+import { DESK_AGENT, DESK_SESSION, DeskError, assertDeskDecision, assertDeskTransition, deskHash, type DeskInput, type DeskDecision } from "./communicationDeskPolicy";
 import { DESK_AI_AGENT, deskAiModels, type DeskProvider, type DeskUsage } from "./deskAiProviders";
 import { PILOT_BLOCKER, requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
 
@@ -64,9 +64,13 @@ async function section(key: Section["key"], load: () => Promise<Item[]>, message
 export type RecordState = {
   record: DeskInput; submittedBy: string; inputHash: string; contentHash: string;
   status: string; event: { actor: string; action: string; at: string; note?: string; previousId?: string; replyToId?: string };
+  statusTransitions?: Array<{ from: string | null; to: string; actor: string; at: string; reason?: string }>;
   ai?: {
     provider: DeskProvider; model: string; status: string; instruction: string; usage: DeskUsage;
     responseId?: string; errorCode?: string; legacyGeminiTurnId?: string; contextHash: string;
+    sender?: DeskProvider; recipient?: "cio_review"; reviewRound?: number; reviewRoundsUsed?: number;
+    attemptCount?: number; retryCount?: number;
+    retryHistory?: Array<{ attempt: number; statusCode: 429; delayMs: number; at: string }>;
     replyTo?: { recordId: string; version: number; hash: string; provider: DeskProvider };
   };
 };
@@ -79,6 +83,27 @@ export function recordState(row: typeof memoryStore.$inferSelect): RecordState |
   if (replyTo && (typeof replyTo.recordId !== "string" || !Number.isSafeInteger(replyTo.version) ||
       typeof replyTo.hash !== "string" || !/^[a-f0-9]{64}$/.test(replyTo.hash) ||
       !["openai", "gemini"].includes(replyTo.provider))) return null;
+  if (s.ai && (
+    (s.ai.sender !== undefined && s.ai.sender !== s.ai.provider) ||
+    (s.ai.recipient !== undefined && s.ai.recipient !== "cio_review") ||
+    (s.ai.reviewRound !== undefined && (!Number.isSafeInteger(s.ai.reviewRound) || s.ai.reviewRound < 0 || s.ai.reviewRound > 3)) ||
+    (s.ai.reviewRoundsUsed !== undefined && (!Number.isSafeInteger(s.ai.reviewRoundsUsed) || s.ai.reviewRoundsUsed < 0 || s.ai.reviewRoundsUsed > 3)) ||
+    (s.ai.attemptCount !== undefined && (!Number.isSafeInteger(s.ai.attemptCount) || s.ai.attemptCount < 1 || s.ai.attemptCount > 4)) ||
+    (s.ai.retryCount !== undefined && (!Number.isSafeInteger(s.ai.retryCount) || s.ai.retryCount < 0 || s.ai.retryCount > 3))
+  )) return null;
+  if (s.statusTransitions !== undefined && (!Array.isArray(s.statusTransitions) ||
+      s.statusTransitions.some(t => !t || typeof t.to !== "string" || !t.to || typeof t.actor !== "string" ||
+        !t.actor || typeof t.at !== "string" || !t.at.endsWith("Z") || !Number.isFinite(Date.parse(t.at)) ||
+        (t.from !== null && typeof t.from !== "string")))) return null;
+  if (s.ai?.retryHistory !== undefined && (!Array.isArray(s.ai.retryHistory) || s.ai.retryHistory.length > 3 ||
+      s.ai.retryHistory.some(r => !r || !Number.isSafeInteger(r.attempt) || r.attempt < 1 ||
+        r.statusCode !== 429 || !Number.isSafeInteger(r.delayMs) || r.delayMs < 0 ||
+        r.delayMs > 2000 || typeof r.at !== "string" || !r.at.endsWith("Z") || !Number.isFinite(Date.parse(r.at))))) return null;
+  if (s.ai?.retryCount !== undefined && s.ai.retryHistory !== undefined && s.ai.retryCount !== s.ai.retryHistory.length) return null;
+  if (s.ai?.retryCount !== undefined &&
+      (s.ai.retryCount > (s.ai.attemptCount ?? 1) - 1 || !s.ai.retryHistory || s.ai.retryCount !== s.ai.retryHistory.length)) return null;
+  if (s.ai?.parentResponseId !== undefined &&
+      (!s.ai.replyTo || s.ai.parentResponseId !== s.ai.replyTo.recordId)) return null;
   return s as RecordState;
 }
 export function deskRecordHash(s: Pick<RecordState, "record" | "submittedBy" | "ai">) {
@@ -90,11 +115,20 @@ export function memoryItem(row: typeof memoryStore.$inferSelect, s: RecordState)
     id: row.id, title: s.record.title, body: stale ? "Yanıt teslimi doğrulanamadı; otomatik tekrar yapılmaz." : s.record.body,
     status: stale ? "delivery_unconfirmed" : s.status,
     source: s.ai ? `${s.record.source} · sunucu sağlayıcı kaydı` : `${s.record.source} · elle eklenen kaynak etiketi`, at: iso(row.createdAt),
-    version: row.version, hash: s.contentHash, actor: s.event.actor,
+    messageId: row.id, version: row.version, hash: s.contentHash, actor: s.event.actor,
     correlationId: row.topic, ...(s.record.taskId ? { taskId: s.record.taskId } : {}),
     ...(s.record.conversationId ? { conversationId: s.record.conversationId } : {}),
+    ...(s.statusTransitions ? { statusTransitions: s.statusTransitions } : {}),
     ...(s.ai ? { provider: s.ai.provider, model: s.ai.model, instruction: s.ai.instruction,
       providerStatus: stale ? "delivery_unconfirmed" : s.ai.status, ...s.ai.usage,
+      ...(s.ai.sender ? { sender: s.ai.sender } : {}),
+      ...(s.ai.recipient ? { recipient: s.ai.recipient } : {}),
+      ...(s.ai.replyTo ? { parentResponseId: s.ai.replyTo.recordId } : {}),
+      ...(s.ai.reviewRound !== undefined ? { reviewRound: s.ai.reviewRound } : {}),
+      ...(s.ai.reviewRoundsUsed !== undefined ? { reviewRoundsUsed: s.ai.reviewRoundsUsed } : {}),
+      ...(s.ai.attemptCount !== undefined ? { attemptCount: s.ai.attemptCount } : {}),
+      ...(s.ai.retryCount !== undefined ? { retryCount: s.ai.retryCount } : {}),
+      ...(s.ai.retryHistory ? { retryHistory: s.ai.retryHistory } : {}),
       ...(s.ai.errorCode ? { errorCode: s.ai.errorCode } : {}),
       ...(s.ai.legacyGeminiTurnId ? { legacyGeminiTurnId: s.ai.legacyGeminiTurnId } : {}),
       ...(s.ai.replyTo ? { replyTo: s.ai.replyTo } : {}) } : {}),
@@ -196,11 +230,15 @@ export async function createDeskRecord(ctx: DeskContext, input: DeskInput): Prom
       if (!state || state.inputHash !== inputHash) throw new DeskError(409, "Aynı istek kimliği farklı içerikle kullanılamaz.");
       return memoryItem(previous, state);
     }
+    const at = new Date().toISOString();
+    const status = input.kind === "message" ? "recorded" : "pending_review";
+    assertDeskTransition(null, status, "requester");
     const state: RecordState = {
       record: input, submittedBy: ctx.userId, inputHash,
       contentHash: deskHash({ record: input, submittedBy: ctx.userId }),
-      status: input.kind === "message" ? "recorded" : "pending_review",
-      event: { actor: ctx.userId, action: "record_created", at: new Date().toISOString() },
+      status,
+      event: { actor: ctx.userId, action: "record_created", at },
+      statusTransitions: [{ from: null, to: status, actor: ctx.userId, at }],
     };
     const row = await saveMemoryInTransaction(tx, {
       ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: DESK_AGENT,
@@ -227,9 +265,15 @@ export async function decideDeskRecord(ctx: DeskContext, id: string, input: Desk
     const recomputed = deskRecordHash(old);
     if (recomputed !== old.contentHash) throw new DeskError(409, "İçerik bütünlüğü doğrulanamadı.");
     assertDeskDecision(ctx.founder, { version: latest.version, hash: recomputed, status: old.status }, input);
+    assertDeskTransition(old.status, input.decision, "cio");
+    const at = new Date().toISOString();
     const next: RecordState = {
       ...old, status: input.decision,
-      event: { actor: ctx.userId, action: input.decision, at: new Date().toISOString(), note: input.note, previousId: latest.id },
+      event: { actor: ctx.userId, action: input.decision, at, note: input.note, previousId: latest.id },
+      statusTransitions: [
+        ...(old.statusTransitions ?? []),
+        { from: old.status, to: input.decision, actor: ctx.userId, at, ...(input.note ? { reason: input.note } : {}) },
+      ],
     };
     const saved = await saveMemoryInTransaction(tx, {
       ownerClerkUserId: ctx.owner, sessionKey: DESK_SESSION, agentName: latest.agentName, topic: target.topic,

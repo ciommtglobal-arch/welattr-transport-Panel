@@ -28,8 +28,9 @@ function aiErr(e: unknown): { text: string; ambiguous: boolean } {
   return { text: "Yanıt alınamadı. Model çağrısı sunucuda çalışmış ve ücretlenmiş olabilir. İstek donduruldu: aynı istek kimliğiyle yeniden göndermek çift çağrı yapmaz.", ambiguous: true };
 }
 
-function ProviderAnswer({ item, onOpen, onReview, canReview }: {
-  item: DeskItem; onOpen: (id: string) => void; onReview: (item: DeskItem) => void; canReview: boolean;
+function ProviderAnswer({ item, onOpen, onReview, canReview, reviewRoundsUsed }: {
+  item: DeskItem; onOpen: (id: string) => void; onReview: (item: DeskItem) => void;
+  canReview: boolean; reviewRoundsUsed: number;
 }) {
   const ok = providerOutputUsable(item);
   const reviewable = ok && (item.status === "pending_review" || item.status === "approved") &&
@@ -41,21 +42,41 @@ function ProviderAnswer({ item, onOpen, onReview, canReview }: {
           <span className="text-primary">{item.provider ? providerName[item.provider] : item.source}</span>
           <span>{item.status}{item.providerStatus ? ` · ${item.providerStatus}` : ""}</span>
         </div>
+        {item.sender || item.recipient ? <p className="mt-1 font-mono text-[10px] text-foreground/45">
+          {item.sender ?? item.provider ?? "?"} → {item.recipient ?? "alıcı kaydı yok"}
+          {item.reviewRound !== undefined ? ` · inceleme turu ${item.reviewRound}/3` : ""}
+          {item.reviewRoundsUsed !== undefined ? ` · konuşmada ${item.reviewRoundsUsed}/3 tur kullanıldı` : ""}
+          {item.attemptCount !== undefined ? ` · ${item.attemptCount} deneme / ${item.retryCount ?? 0} güvenli tekrar` : ""}
+        </p> : null}
         <p className="mt-1 break-all font-mono text-[10px] text-foreground/45">model: {item.model ?? "bildirilmedi"} · {fmtTokens(item)}</p>
         {ok ? <p className="mt-2 line-clamp-6 whitespace-pre-wrap break-words text-sm leading-6 text-foreground/85">{item.body}</p>
           : <p className="mt-2 flex items-start gap-2 text-xs text-red-200"><XCircle size={13} className="mt-0.5 shrink-0" />Bu sağlayıcı başarısız ya da işlemde{item.errorCode ? ` (${item.errorCode})` : ""}. İncelemeye gönderilemez.</p>}
         <p className="mt-2 font-mono text-[10px] text-foreground/40">{fmtDateTime(item.at)}{item.actor ? ` · isteyen ${item.actor}` : ""}</p>
-        {item.replyTo ? <p className="mt-2 border-l border-border pl-2 text-[10px] text-foreground/50">
-          Yanıtı değerlendirilen: {providerName[item.replyTo.provider]} · sürüm {item.replyTo.version} · {item.replyTo.recordId}
+        {item.parentResponseId || item.replyTo ? <p className="mt-2 border-l border-border pl-2 text-[10px] text-foreground/50">
+          Üst yanıt: {item.replyTo ? `${providerName[item.replyTo.provider]} · sürüm ${item.replyTo.version}` : "önceki yanıt"} · {item.parentResponseId ?? item.replyTo?.recordId}
         </p> : null}
       </button>
+      {item.retryHistory?.length ? <ul className="mt-2 space-y-1 text-[10px] text-foreground/45" aria-label="Güvenli yeniden deneme geçmişi">
+        {item.retryHistory.map(retry => <li key={`${retry.attempt}:${retry.at}`}>
+          HTTP {retry.statusCode} · deneme {retry.attempt} · {retry.delayMs} ms bekleme · {fmtDateTime(retry.at)}
+        </li>)}
+      </ul> : null}
+      {item.statusTransitions?.length ? <details className="mt-2 text-[10px] text-foreground/50">
+        <summary className="cursor-pointer">Durum geçmişi ({item.statusTransitions.length})</summary>
+        <ol className="mt-1 space-y-1 pl-4">
+          {item.statusTransitions.map((transition, index) => <li key={`${transition.at}:${index}`}>
+            {transition.from ?? "başlangıç"} → {transition.to} · {transition.actor} · {fmtDateTime(transition.at)}
+            {transition.reason ? ` · ${transition.reason}` : ""}
+          </li>)}
+        </ol>
+      </details> : null}
       {reviewable ? (
         <button type="button" onClick={() => onReview(item)} disabled={!canReview}
-          title={!canReview ? "Pilot/yazma kapısı açık değil." : undefined}
+          title={!canReview ? reviewRoundsUsed >= 3 ? "Üç inceleme turu tamamlandı." : "Pilot/yazma kapısı açık değil." : undefined}
           className={`${btnGhost} mt-3 w-full justify-center disabled:opacity-50`}
           data-testid={`button-review-with-other-${item.id}`}>
           <ArrowRight size={13} />{item.provider === "gemini" ? "ChatGPT'ye" : "Gemini'ye"} incelet · tek çağrı, kota/ücret kullanabilir
-          {!canReview ? " (pilot kapalı)" : ""}
+          {!canReview ? reviewRoundsUsed >= 3 ? " (3 tur tamamlandı)" : " (pilot kapalı)" : ""}
         </button>
       ) : null}
     </article>
@@ -65,13 +86,18 @@ function ProviderAnswer({ item, onOpen, onReview, canReview }: {
 function Thread({ conv, onOpen, onReview, canReview }: {
   conv: Conversation; onOpen: (id: string) => void; onReview: (item: DeskItem) => void; canReview: boolean;
 }) {
+  const reviewRoundsUsed = Math.max(
+    conv.items.filter(item => Boolean(item.parentResponseId || item.replyTo)).length,
+    ...conv.items.map(item => item.reviewRoundsUsed ?? 0),
+  );
+  const canStartReview = canReview && reviewRoundsUsed < 3;
   return (
     <ol className="space-y-4" data-testid="ai-thread">
       {turnsOf(conv).map((t) => (
         <li key={t.key} className="space-y-2">
           {t.instruction ? <p className="whitespace-pre-wrap break-words border-l-2 border-primary bg-primary/5 px-3 py-2 text-sm text-foreground/85"><span className="mr-2 font-mono text-[10px] uppercase tracking-[0.12em] text-primary">İstem</span>{t.instruction}</p> : null}
           <div className={`grid gap-2 ${t.items.length > 1 ? "md:grid-cols-2" : ""}`}>
-            {t.items.map((i) => i.provider ? <ProviderAnswer key={i.id} item={i} onOpen={onOpen} onReview={onReview} canReview={canReview} /> : (
+            {t.items.map((i) => i.provider ? <ProviderAnswer key={i.id} item={i} onOpen={onOpen} onReview={onReview} canReview={canStartReview} reviewRoundsUsed={reviewRoundsUsed} /> : (
               <button key={i.id} type="button" onClick={() => onOpen(i.id)} className="block w-full border border-dashed border-border bg-card px-3 py-2 text-left text-xs">
                 <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/50">Elle kayıt · etiket {i.source} · {fmtDateTime(i.at)}</span>
                 <p className="mt-1 font-semibold">{i.title}</p>
@@ -209,7 +235,11 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
         <div className="min-w-0 space-y-4 bg-card p-4">
           <p className="break-all font-mono text-[10px] text-foreground/40">konuşma {convId}{current ? "" : " · yeni (henüz kayıt yok)"}</p>
           {current ? <Thread conv={current} onOpen={onOpenItem} onReview={reviewWithOtherProvider} canReview={!blocked && !locked && !busy && !ambiguous} /> : null}
-          {lastResult && !current ? <div className="grid gap-2 md:grid-cols-2">{lastResult.map((i) => <ProviderAnswer key={i.id} item={i} onOpen={onOpenItem} onReview={reviewWithOtherProvider} canReview={!blocked && !locked && !busy && !ambiguous} />)}</div> : null}
+          {lastResult && !current ? <div className="grid gap-2 md:grid-cols-2">{lastResult.map((i) => {
+            const used = Math.max(i.reviewRoundsUsed ?? 0, i.parentResponseId ? 1 : 0);
+            return <ProviderAnswer key={i.id} item={i} onOpen={onOpenItem} onReview={reviewWithOtherProvider}
+              canReview={!blocked && !locked && !busy && !ambiguous && used < 3} reviewRoundsUsed={used} />;
+          })}</div> : null}
 
           {blocked ? (
             <p className="flex items-start gap-2 border-l-2 border-red-400 bg-red-400/10 px-3 py-2 text-xs text-red-200" role="alert" data-testid="ai-blocked"><Lock size={13} className="mt-0.5 shrink-0" />

@@ -136,6 +136,69 @@ export const ReceiveTelegramMarketUpdateBody = zod.record(zod.string(), zod.unkn
 export const ReceiveTelegramMarketUpdateResponse = zod.unknown()
 
 
+export const GetPersonalAssistantResponse = zod.object({
+  "mode": zod.enum(['personal']),
+  "persisted": zod.boolean(),
+  "writesAvailable": zod.boolean(),
+  "blockReason": zod.string(),
+  "capabilities": zod.array(zod.object({
+  "name": zod.string(),
+  "status": zod.string(),
+  "executable": zod.boolean(),
+  "detail": zod.string()
+}))
+})
+
+
+export const preparePersonalAssistantPlanBodyInstructionMin = 3;
+export const preparePersonalAssistantPlanBodyInstructionMax = 3000;
+
+
+
+export const PreparePersonalAssistantPlanBody = zod.object({
+  "instruction": zod.string().min(preparePersonalAssistantPlanBodyInstructionMin).max(preparePersonalAssistantPlanBodyInstructionMax),
+  "domain": zod.enum(['daily', 'phone', 'message', 'email', 'calendar', 'bank', 'legal', 'finance', 'mmt'])
+})
+
+export const PreparePersonalAssistantPlanResponse = zod.object({
+  "mode": zod.enum(['personal']),
+  "domain": zod.string(),
+  "instruction": zod.string(),
+  "status": zod.enum(['draft_only']),
+  "persisted": zod.boolean(),
+  "executed": zod.boolean(),
+  "approval": zod.enum(['PENDING']),
+  "signatureRequired": zod.boolean(),
+  "notice": zod.string(),
+  "hash": zod.string(),
+  "steps": zod.array(zod.object({
+  "title": zod.string(),
+  "status": zod.string(),
+  "detail": zod.string()
+}))
+})
+
+
+export const getCommunicationDeskResponseSectionsItemItemsItemReviewRoundMin = 0;
+export const getCommunicationDeskResponseSectionsItemItemsItemReviewRoundMax = 3;
+
+export const getCommunicationDeskResponseSectionsItemItemsItemReviewRoundsUsedMin = 0;
+export const getCommunicationDeskResponseSectionsItemItemsItemReviewRoundsUsedMax = 3;
+
+export const getCommunicationDeskResponseSectionsItemItemsItemAttemptCountMax = 4;
+
+export const getCommunicationDeskResponseSectionsItemItemsItemRetryCountMin = 0;
+export const getCommunicationDeskResponseSectionsItemItemsItemRetryCountMax = 3;
+
+export const getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemAttemptMax = 3;
+
+export const getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemDelayMsMin = 0;
+export const getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemDelayMsMax = 2000;
+
+
+export const getCommunicationDeskResponseSectionsItemItemsItemReplyToHashRegExp = new RegExp('^[a-f0-9]{64}$');
+
+
 export const GetCommunicationDeskResponse = zod.object({
   "isFounder": zod.boolean(),
   "writesAvailable": zod.boolean(),
@@ -151,6 +214,7 @@ export const GetCommunicationDeskResponse = zod.object({
   "status": zod.string(),
   "source": zod.string(),
   "at": zod.string(),
+  "messageId": zod.uuid().optional(),
   "taskId": zod.int().optional(),
   "mine": zod.boolean().optional(),
   "version": zod.int().optional(),
@@ -167,12 +231,32 @@ export const GetCommunicationDeskResponse = zod.object({
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
+  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "recipient": zod.enum(['cio_review']).optional(),
+  "parentResponseId": zod.uuid().optional(),
+  "reviewRound": zod.int().min(getCommunicationDeskResponseSectionsItemItemsItemReviewRoundMin).max(getCommunicationDeskResponseSectionsItemItemsItemReviewRoundMax).optional(),
+  "reviewRoundsUsed": zod.int().min(getCommunicationDeskResponseSectionsItemItemsItemReviewRoundsUsedMin).max(getCommunicationDeskResponseSectionsItemItemsItemReviewRoundsUsedMax).optional(),
+  "attemptCount": zod.int().min(1).max(getCommunicationDeskResponseSectionsItemItemsItemAttemptCountMax).optional(),
+  "retryCount": zod.int().min(getCommunicationDeskResponseSectionsItemItemsItemRetryCountMin).max(getCommunicationDeskResponseSectionsItemItemsItemRetryCountMax).optional(),
+  "retryHistory": zod.array(zod.object({
+  "attempt": zod.int().min(1).max(getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemAttemptMax),
+  "statusCode": zod.literal(429),
+  "delayMs": zod.int().min(getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemDelayMsMin).max(getCommunicationDeskResponseSectionsItemItemsItemRetryHistoryItemDelayMsMax),
+  "at": zod.coerce.date()
+})).optional(),
+  "statusTransitions": zod.array(zod.object({
+  "from": zod.string().nullable(),
+  "to": zod.string(),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "reason": zod.string().optional()
+})).optional(),
   "replyTo": zod.object({
-    "recordId": zod.uuid(),
-    "version": zod.int().min(1),
-    "hash": zod.string().regex(/^[a-f0-9]{64}$/),
-    "provider": zod.enum(['openai', 'gemini'])
-  }).optional()
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(getCommunicationDeskResponseSectionsItemItemsItemReplyToHashRegExp),
+  "provider": zod.enum(['openai', 'gemini'])
+}).optional()
 })),
   "limited": zod.boolean()
 })),
@@ -188,6 +272,8 @@ export const generateDeskAiBodyInstructionMax = 3000;
 
 
 
+export const generateDeskAiBodyReplyToHashRegExp = new RegExp('^[a-f0-9]{64}$');
+
 
 export const GenerateDeskAiBody = zod.object({
   "requestId": zod.uuid(),
@@ -197,11 +283,31 @@ export const GenerateDeskAiBody = zod.object({
   "taskId": zod.int().min(1).optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
   "replyTo": zod.object({
-    "recordId": zod.uuid(),
-    "version": zod.int().min(1),
-    "hash": zod.string().regex(/^[a-f0-9]{64}$/)
-  }).strict().optional()
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(generateDeskAiBodyReplyToHashRegExp)
+}).optional()
 })
+
+export const generateDeskAiResponseItemsItemReviewRoundMin = 0;
+export const generateDeskAiResponseItemsItemReviewRoundMax = 3;
+
+export const generateDeskAiResponseItemsItemReviewRoundsUsedMin = 0;
+export const generateDeskAiResponseItemsItemReviewRoundsUsedMax = 3;
+
+export const generateDeskAiResponseItemsItemAttemptCountMax = 4;
+
+export const generateDeskAiResponseItemsItemRetryCountMin = 0;
+export const generateDeskAiResponseItemsItemRetryCountMax = 3;
+
+export const generateDeskAiResponseItemsItemRetryHistoryItemAttemptMax = 3;
+
+export const generateDeskAiResponseItemsItemRetryHistoryItemDelayMsMin = 0;
+export const generateDeskAiResponseItemsItemRetryHistoryItemDelayMsMax = 2000;
+
+
+export const generateDeskAiResponseItemsItemReplyToHashRegExp = new RegExp('^[a-f0-9]{64}$');
+
 
 export const GenerateDeskAiResponse = zod.object({
   "items": zod.array(zod.object({
@@ -211,6 +317,7 @@ export const GenerateDeskAiResponse = zod.object({
   "status": zod.string(),
   "source": zod.string(),
   "at": zod.string(),
+  "messageId": zod.uuid().optional(),
   "taskId": zod.int().optional(),
   "mine": zod.boolean().optional(),
   "version": zod.int().optional(),
@@ -227,12 +334,32 @@ export const GenerateDeskAiResponse = zod.object({
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
+  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "recipient": zod.enum(['cio_review']).optional(),
+  "parentResponseId": zod.uuid().optional(),
+  "reviewRound": zod.int().min(generateDeskAiResponseItemsItemReviewRoundMin).max(generateDeskAiResponseItemsItemReviewRoundMax).optional(),
+  "reviewRoundsUsed": zod.int().min(generateDeskAiResponseItemsItemReviewRoundsUsedMin).max(generateDeskAiResponseItemsItemReviewRoundsUsedMax).optional(),
+  "attemptCount": zod.int().min(1).max(generateDeskAiResponseItemsItemAttemptCountMax).optional(),
+  "retryCount": zod.int().min(generateDeskAiResponseItemsItemRetryCountMin).max(generateDeskAiResponseItemsItemRetryCountMax).optional(),
+  "retryHistory": zod.array(zod.object({
+  "attempt": zod.int().min(1).max(generateDeskAiResponseItemsItemRetryHistoryItemAttemptMax),
+  "statusCode": zod.literal(429),
+  "delayMs": zod.int().min(generateDeskAiResponseItemsItemRetryHistoryItemDelayMsMin).max(generateDeskAiResponseItemsItemRetryHistoryItemDelayMsMax),
+  "at": zod.coerce.date()
+})).optional(),
+  "statusTransitions": zod.array(zod.object({
+  "from": zod.string().nullable(),
+  "to": zod.string(),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "reason": zod.string().optional()
+})).optional(),
   "replyTo": zod.object({
-    "recordId": zod.uuid(),
-    "version": zod.int().min(1),
-    "hash": zod.string().regex(/^[a-f0-9]{64}$/),
-    "provider": zod.enum(['openai', 'gemini'])
-  }).optional()
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(generateDeskAiResponseItemsItemReplyToHashRegExp),
+  "provider": zod.enum(['openai', 'gemini'])
+}).optional()
 })),
   "reused": zod.boolean()
 })
@@ -259,6 +386,26 @@ export const CreateDeskRecordBody = zod.object({
   "conversationId": zod.uuid().optional()
 })
 
+export const createDeskRecordResponseReviewRoundMin = 0;
+export const createDeskRecordResponseReviewRoundMax = 3;
+
+export const createDeskRecordResponseReviewRoundsUsedMin = 0;
+export const createDeskRecordResponseReviewRoundsUsedMax = 3;
+
+export const createDeskRecordResponseAttemptCountMax = 4;
+
+export const createDeskRecordResponseRetryCountMin = 0;
+export const createDeskRecordResponseRetryCountMax = 3;
+
+export const createDeskRecordResponseRetryHistoryItemAttemptMax = 3;
+
+export const createDeskRecordResponseRetryHistoryItemDelayMsMin = 0;
+export const createDeskRecordResponseRetryHistoryItemDelayMsMax = 2000;
+
+
+export const createDeskRecordResponseReplyToHashRegExp = new RegExp('^[a-f0-9]{64}$');
+
+
 export const CreateDeskRecordResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
@@ -266,6 +413,7 @@ export const CreateDeskRecordResponse = zod.object({
   "status": zod.string(),
   "source": zod.string(),
   "at": zod.string(),
+  "messageId": zod.uuid().optional(),
   "taskId": zod.int().optional(),
   "mine": zod.boolean().optional(),
   "version": zod.int().optional(),
@@ -281,7 +429,33 @@ export const CreateDeskRecordResponse = zod.object({
   "totalTokens": zod.int().optional(),
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
-  "legacyGeminiTurnId": zod.uuid().optional()
+  "legacyGeminiTurnId": zod.uuid().optional(),
+  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "recipient": zod.enum(['cio_review']).optional(),
+  "parentResponseId": zod.uuid().optional(),
+  "reviewRound": zod.int().min(createDeskRecordResponseReviewRoundMin).max(createDeskRecordResponseReviewRoundMax).optional(),
+  "reviewRoundsUsed": zod.int().min(createDeskRecordResponseReviewRoundsUsedMin).max(createDeskRecordResponseReviewRoundsUsedMax).optional(),
+  "attemptCount": zod.int().min(1).max(createDeskRecordResponseAttemptCountMax).optional(),
+  "retryCount": zod.int().min(createDeskRecordResponseRetryCountMin).max(createDeskRecordResponseRetryCountMax).optional(),
+  "retryHistory": zod.array(zod.object({
+  "attempt": zod.int().min(1).max(createDeskRecordResponseRetryHistoryItemAttemptMax),
+  "statusCode": zod.literal(429),
+  "delayMs": zod.int().min(createDeskRecordResponseRetryHistoryItemDelayMsMin).max(createDeskRecordResponseRetryHistoryItemDelayMsMax),
+  "at": zod.coerce.date()
+})).optional(),
+  "statusTransitions": zod.array(zod.object({
+  "from": zod.string().nullable(),
+  "to": zod.string(),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "reason": zod.string().optional()
+})).optional(),
+  "replyTo": zod.object({
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(createDeskRecordResponseReplyToHashRegExp),
+  "provider": zod.enum(['openai', 'gemini'])
+}).optional()
 })
 
 
@@ -303,6 +477,26 @@ export const DecideDeskRecordBody = zod.object({
   "note": zod.string().min(decideDeskRecordBodyNoteMin).max(decideDeskRecordBodyNoteMax)
 })
 
+export const decideDeskRecordResponseReviewRoundMin = 0;
+export const decideDeskRecordResponseReviewRoundMax = 3;
+
+export const decideDeskRecordResponseReviewRoundsUsedMin = 0;
+export const decideDeskRecordResponseReviewRoundsUsedMax = 3;
+
+export const decideDeskRecordResponseAttemptCountMax = 4;
+
+export const decideDeskRecordResponseRetryCountMin = 0;
+export const decideDeskRecordResponseRetryCountMax = 3;
+
+export const decideDeskRecordResponseRetryHistoryItemAttemptMax = 3;
+
+export const decideDeskRecordResponseRetryHistoryItemDelayMsMin = 0;
+export const decideDeskRecordResponseRetryHistoryItemDelayMsMax = 2000;
+
+
+export const decideDeskRecordResponseReplyToHashRegExp = new RegExp('^[a-f0-9]{64}$');
+
+
 export const DecideDeskRecordResponse = zod.object({
   "id": zod.string(),
   "title": zod.string(),
@@ -310,6 +504,7 @@ export const DecideDeskRecordResponse = zod.object({
   "status": zod.string(),
   "source": zod.string(),
   "at": zod.string(),
+  "messageId": zod.uuid().optional(),
   "taskId": zod.int().optional(),
   "mine": zod.boolean().optional(),
   "version": zod.int().optional(),
@@ -325,7 +520,33 @@ export const DecideDeskRecordResponse = zod.object({
   "totalTokens": zod.int().optional(),
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
-  "legacyGeminiTurnId": zod.uuid().optional()
+  "legacyGeminiTurnId": zod.uuid().optional(),
+  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "recipient": zod.enum(['cio_review']).optional(),
+  "parentResponseId": zod.uuid().optional(),
+  "reviewRound": zod.int().min(decideDeskRecordResponseReviewRoundMin).max(decideDeskRecordResponseReviewRoundMax).optional(),
+  "reviewRoundsUsed": zod.int().min(decideDeskRecordResponseReviewRoundsUsedMin).max(decideDeskRecordResponseReviewRoundsUsedMax).optional(),
+  "attemptCount": zod.int().min(1).max(decideDeskRecordResponseAttemptCountMax).optional(),
+  "retryCount": zod.int().min(decideDeskRecordResponseRetryCountMin).max(decideDeskRecordResponseRetryCountMax).optional(),
+  "retryHistory": zod.array(zod.object({
+  "attempt": zod.int().min(1).max(decideDeskRecordResponseRetryHistoryItemAttemptMax),
+  "statusCode": zod.literal(429),
+  "delayMs": zod.int().min(decideDeskRecordResponseRetryHistoryItemDelayMsMin).max(decideDeskRecordResponseRetryHistoryItemDelayMsMax),
+  "at": zod.coerce.date()
+})).optional(),
+  "statusTransitions": zod.array(zod.object({
+  "from": zod.string().nullable(),
+  "to": zod.string(),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "reason": zod.string().optional()
+})).optional(),
+  "replyTo": zod.object({
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(decideDeskRecordResponseReplyToHashRegExp),
+  "provider": zod.enum(['openai', 'gemini'])
+}).optional()
 })
 
 

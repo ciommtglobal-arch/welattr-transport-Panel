@@ -4746,6 +4746,7 @@ components:
         status: {type: string}
         source: {type: string}
         at: {type: string}
+        messageId: {type: string, format: uuid}
         taskId: {type: integer}
         mine: {type: boolean}
         version: {type: integer}
@@ -4762,6 +4763,19 @@ components:
         providerStatus: {type: string}
         errorCode: {type: string}
         legacyGeminiTurnId: {type: string, format: uuid}
+        sender: {type: string, enum: [openai, gemini]}
+        recipient: {type: string, enum: [cio_review]}
+        parentResponseId: {type: string, format: uuid}
+        reviewRound: {type: integer, minimum: 0, maximum: 3}
+        reviewRoundsUsed: {type: integer, minimum: 0, maximum: 3}
+        attemptCount: {type: integer, minimum: 1, maximum: 4}
+        retryCount: {type: integer, minimum: 0, maximum: 3}
+        retryHistory:
+          type: array
+          items: {$ref: "#/components/schemas/DeskProviderRetry"}
+        statusTransitions:
+          type: array
+          items: {$ref: "#/components/schemas/DeskStatusTransition"}
         replyTo:
           type: object
           required: [recordId, version, hash, provider]
@@ -4770,6 +4784,23 @@ components:
             version: {type: integer, minimum: 1}
             hash: {type: string, pattern: "^[a-f0-9]{64}$"}
             provider: {type: string, enum: [openai, gemini]}
+    DeskProviderRetry:
+      type: object
+      required: [attempt, statusCode, delayMs, at]
+      properties:
+        attempt: {type: integer, minimum: 1, maximum: 3}
+        statusCode: {type: integer, enum: [429]}
+        delayMs: {type: integer, minimum: 0, maximum: 2000}
+        at: {type: string, format: date-time}
+    DeskStatusTransition:
+      type: object
+      required: [from, to, actor, at]
+      properties:
+        from: {type: ["string", "null"]}
+        to: {type: string}
+        actor: {type: string}
+        at: {type: string, format: date-time}
+        reason: {type: string}
     DeskSection:
       type: object
       required: [key, state, message, items, limited]
@@ -4845,6 +4876,7 @@ components:
         legacyGeminiTurnId: {type: string, format: uuid}
         replyTo:
           type: object
+          additionalProperties: false
           required: [recordId, version, hash]
           properties:
             recordId: {type: string, format: uuid}

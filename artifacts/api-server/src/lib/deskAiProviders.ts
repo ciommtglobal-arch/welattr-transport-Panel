@@ -6,8 +6,13 @@ export type DeskUsage = { inputTokens?: number; outputTokens?: number; totalToke
 export type DeskProviderResult = {
   text: string; model: string; provider: DeskProvider; status: "completed" | "failed";
   usage: DeskUsage; responseId?: string; errorCode?: string;
+  attemptCount: number; retryCount: number;
+  retryHistory: Array<{ attempt: number; statusCode: 429; delayMs: number; at: string }>;
 };
 export const DESK_OUTPUT_TOKENS = 2048;
+export const DESK_PROVIDER_TIMEOUT_MS = 45_000;
+export const MAX_SAFE_PROVIDER_RETRIES = 3;
+const MAX_RETRY_DELAY_MS = 2_000;
 export const DESK_AI_AGENT = "provider-records";
 export function deskAiModels() {
   return {
@@ -37,18 +42,60 @@ function safeId(id: unknown): string | undefined {
   return typeof id === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(id) ? id : undefined;
 }
 function failed(provider: DeskProvider, model: string, errorCode: string, usage: DeskUsage = {}): DeskProviderResult {
-  return { provider, model, status: "failed", text: "", usage, errorCode };
+  return { provider, model, status: "failed", text: "", usage, errorCode, attemptCount: 1, retryCount: 0, retryHistory: [] };
 }
 
-/** One request only. Never change model, retry, follow redirects, or execute tools. */
-export async function callDeskProvider(provider: DeskProvider, prompt: string, model: string): Promise<DeskProviderResult> {
+function statusCode(error: unknown): number | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const e = error as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } };
+  const value = e.status ?? e.statusCode ?? e.response?.status;
+  return typeof value === "number" && Number.isInteger(value) ? value : undefined;
+}
+function retryAfterMs(value: unknown): number | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(MAX_RETRY_DELAY_MS, Math.ceil(seconds * 1000));
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.min(MAX_RETRY_DELAY_MS, Math.max(0, date - Date.now())) : undefined;
+}
+function errorRetryAfter(error: unknown): number | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const e = error as { headers?: Headers | Record<string, unknown>; response?: { headers?: Headers | Record<string, unknown> } };
+  for (const headers of [e.response?.headers, e.headers]) {
+    if (!headers) continue;
+    const value = typeof (headers as Headers).get === "function"
+      ? (headers as Headers).get("retry-after")
+      : (headers as Record<string, unknown>)["retry-after"];
+    const parsed = retryAfterMs(value);
+    if (parsed !== undefined) return parsed;
+  }
+  return undefined;
+}
+function boundedBackoff(retryIndex: number, retryAfter?: number): number {
+  const exponential = Math.min(MAX_RETRY_DELAY_MS, 250 * 2 ** retryIndex);
+  return Math.min(MAX_RETRY_DELAY_MS, Math.max(exponential, retryAfter ?? 0));
+}
+type AttemptResult = { result: DeskProviderResult; safeToRetry429?: true; retryAfterMs?: number };
+type Sleep = (ms: number) => Promise<void>;
+const defaultSleep: Sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** A single transport attempt. Only an explicit provider 429 is classified as safe to retry. */
+async function callDeskProviderOnce(provider: DeskProvider, prompt: string, model: string): Promise<AttemptResult> {
   try {
     ensureDeskCredentials([provider]);
     if (provider === "gemini") {
-      const response = await generateGeminiWorkspaceText({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        systemInstruction: INSTRUCTIONS, maxOutputTokens: DESK_OUTPUT_TOKENS, model,
-      });
+      let response;
+      try {
+        response = await generateGeminiWorkspaceText({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          systemInstruction: INSTRUCTIONS, maxOutputTokens: DESK_OUTPUT_TOKENS, model,
+        });
+      } catch (error) {
+        if (statusCode(error) === 429) {
+          return { result: failed(provider, model, "provider_rate_limit"), safeToRetry429: true, retryAfterMs: errorRetryAfter(error) };
+        }
+        throw error;
+      }
       const usage = {
         inputTokens: token(response.usageMetadata?.promptTokenCount),
         outputTokens: token(response.usageMetadata?.candidatesTokenCount),
@@ -56,18 +103,22 @@ export async function callDeskProvider(provider: DeskProvider, prompt: string, m
       };
       const text = response.text?.trim() ?? "";
       const reason = response.candidates?.[0]?.finishReason;
-      if (!text || text.length > 16000 || reason !== "STOP") return failed(provider, model, "incomplete_or_blocked_output", usage);
-      return { provider, model, text, usage, status: "completed", responseId: safeId(response.responseId) };
+      if (!text || text.length > 16000 || reason !== "STOP") return { result: failed(provider, model, "incomplete_or_blocked_output", usage) };
+      return { result: { provider, model, text, usage, status: "completed", responseId: safeId(response.responseId),
+        attemptCount: 1, retryCount: 0, retryHistory: [] } };
     }
     const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(45_000),
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(DESK_PROVIDER_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model, input: prompt, instructions: INSTRUCTIONS,
         max_output_tokens: DESK_OUTPUT_TOKENS, store: false, tools: [] }),
     });
     if (!response.ok) {
-      return failed(provider, model, response.status === 401 || response.status === 403 ? "provider_auth"
+      const result = failed(provider, model, response.status === 401 || response.status === 403 ? "provider_auth"
         : response.status === 404 ? "model_or_endpoint_unavailable" : response.status === 429 ? "provider_rate_limit" : "provider_error");
+      return response.status === 429
+        ? { result, safeToRetry429: true, retryAfterMs: retryAfterMs(response.headers?.get("retry-after")) }
+        : { result };
     }
     const result = await response.json() as {
       id?: unknown; status?: unknown; output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
@@ -77,10 +128,29 @@ export async function callDeskProvider(provider: DeskProvider, prompt: string, m
     const text = (Array.isArray(result.output) ? result.output : []).filter(o => o.type === "message")
       .flatMap(o => Array.isArray(o.content) ? o.content : [])
       .filter(c => c.type === "output_text" && typeof c.text === "string").map(c => c.text).join("\n").trim();
-    if (result.status !== "completed" || !text || text.length > 16000) return failed(provider, model, "incomplete_or_invalid_output", usage);
-    return { provider, model, text, usage, status: "completed", responseId: safeId(result.id) };
+    if (result.status !== "completed" || !text || text.length > 16000) return { result: failed(provider, model, "incomplete_or_invalid_output", usage) };
+    return { result: { provider, model, text, usage, status: "completed", responseId: safeId(result.id),
+      attemptCount: 1, retryCount: 0, retryHistory: [] } };
   } catch {
     // The provider may have charged even if delivery failed. Do not automatically retry.
-    return failed(provider, model, "delivery_unconfirmed");
+    return { result: failed(provider, model, "delivery_unconfirmed") };
   }
+}
+
+/** Retries only explicit provider rate-limit rejections; network/timeouts and other failures are ambiguous or permanent. */
+export async function callDeskProvider(provider: DeskProvider, prompt: string, model: string, sleep: Sleep = defaultSleep): Promise<DeskProviderResult> {
+  const retryHistory: DeskProviderResult["retryHistory"] = [];
+  for (let attempt = 1; attempt <= MAX_SAFE_PROVIDER_RETRIES + 1; attempt += 1) {
+    const { result, safeToRetry429, retryAfterMs: serverRetryAfterMs } = await callDeskProviderOnce(provider, prompt, model);
+    const canRetry = safeToRetry429 === true && attempt <= MAX_SAFE_PROVIDER_RETRIES;
+    if (!canRetry) {
+      return { ...result, attemptCount: attempt, retryCount: retryHistory.length, retryHistory };
+    }
+    const delayMs = boundedBackoff(attempt - 1, serverRetryAfterMs);
+    retryHistory.push({ attempt, statusCode: 429, delayMs, at: new Date().toISOString() });
+    await sleep(delayMs);
+  }
+  // The loop returns on every path; this guard keeps the function total if its bounds change.
+  return { ...failed(provider, model, "provider_rate_limit"), attemptCount: MAX_SAFE_PROVIDER_RETRIES + 1,
+    retryCount: retryHistory.length, retryHistory };
 }

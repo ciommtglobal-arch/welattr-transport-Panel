@@ -104,6 +104,7 @@ import type {
   GetLogisticsListingDraftsParams,
   GetLogisticsOperationsParams,
   GetMediaItemsParams,
+  GetPersonalAssistant200,
   GetStaffAccess200,
   GetStaffB2BCompanyTaskReportsParams,
   GetStaffTrialCandidateReportsParams,
@@ -193,6 +194,8 @@ import type {
   PaymentReadiness,
   PaymentRefund,
   PaymentRefundInput,
+  PersonalAssistantPlan,
+  PersonalAssistantPlanInput,
   PublicLogisticsMedia,
   PublicNexusPublication,
   ReceiveMmtTestEvent200,
@@ -743,6 +746,151 @@ export const useReceiveTelegramMarketUpdate = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getReceiveTelegramMarketUpdateMutationOptions(options));
+    }
+
+export const getGetPersonalAssistantUrl = () => {
+
+
+
+
+  return `/api/personal-assistant`
+}
+
+export const getPersonalAssistant = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetPersonalAssistant200> => {
+
+  return customFetch<GetPersonalAssistant200>(getGetPersonalAssistantUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPersonalAssistantQueryKey = () => {
+    return [
+    `/api/personal-assistant`
+    ] as const;
+    }
+
+
+export const getGetPersonalAssistantQueryOptions = <TData = Awaited<ReturnType<typeof getPersonalAssistant>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPersonalAssistant>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPersonalAssistantQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPersonalAssistant>>> = ({ signal }) => getPersonalAssistant({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPersonalAssistant>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPersonalAssistantQueryResult = NonNullable<Awaited<ReturnType<typeof getPersonalAssistant>>>
+export type GetPersonalAssistantQueryError = ErrorType<unknown>
+
+
+
+export function useGetPersonalAssistant<TData = Awaited<ReturnType<typeof getPersonalAssistant>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPersonalAssistant>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPersonalAssistantQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreparePersonalAssistantPlanUrl = () => {
+
+
+
+
+  return `/api/personal-assistant/plan`
+}
+
+export const preparePersonalAssistantPlan = async (personalAssistantPlanInput: PersonalAssistantPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<PersonalAssistantPlan> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<PersonalAssistantPlan>(getPreparePersonalAssistantPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(personalAssistantPlanInput)
+  }
+);}
+
+
+
+
+
+export const getPreparePersonalAssistantPlanMutationKey = () => ['preparePersonalAssistantPlan'] as const;
+
+export const getPreparePersonalAssistantPlanMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePersonalAssistantPlan>>, TError,PreparePersonalAssistantPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof preparePersonalAssistantPlan>>, TError,PreparePersonalAssistantPlanMutationVariables, TContext> => {
+
+const mutationKey = getPreparePersonalAssistantPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof preparePersonalAssistantPlan>>, PreparePersonalAssistantPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  preparePersonalAssistantPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreparePersonalAssistantPlanMutationResult = NonNullable<Awaited<ReturnType<typeof preparePersonalAssistantPlan>>>
+    export type PreparePersonalAssistantPlanMutationBody = BodyType<PersonalAssistantPlanInput>
+    export type PreparePersonalAssistantPlanMutationError = ErrorType<void>
+    export type PreparePersonalAssistantPlanMutationVariables = {data: BodyType<PersonalAssistantPlanInput>}
+
+    export const usePreparePersonalAssistantPlan = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof preparePersonalAssistantPlan>>, TError,PreparePersonalAssistantPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof preparePersonalAssistantPlan>>,
+        TError,
+        PreparePersonalAssistantPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreparePersonalAssistantPlanMutationOptions(options));
     }
 
 export const getGetCommunicationDeskUrl = () => {

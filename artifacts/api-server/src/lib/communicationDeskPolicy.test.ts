@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertDeskDecision, deskDecision, deskEnabled, deskHash, deskInput } from "./communicationDeskPolicy";
+import { assertDeskDecision, assertDeskTransition, deskDecision, deskEnabled, deskHash, deskInput } from "./communicationDeskPolicy";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { memoryStore, memoryCounters, nonceStore, memoryArchive, memoryImportBatches } from "@workspace/db/schema";
 
@@ -30,6 +30,20 @@ describe("preview desk boundary", () => {
     expect(() => assertDeskDecision(true, { ...current, hash: deskHash("changed") }, decision)).toThrow();
     for (const status of ["approved", "recorded", "rejected", "revision_requested"]) {
       expect(() => assertDeskDecision(true, { ...current, status }, decision)).toThrow();
+    }
+  });
+  it("allows only requester, provider, and CIO state-machine transitions", () => {
+    expect(() => assertDeskTransition(null, "processing", "requester")).not.toThrow();
+    expect(() => assertDeskTransition("processing", "pending_review", "provider")).not.toThrow();
+    expect(() => assertDeskTransition("processing", "failed", "provider")).not.toThrow();
+    expect(() => assertDeskTransition("pending_review", "revision_requested", "cio")).not.toThrow();
+    for (const invalid of [
+      ["pending_review", "approved", "provider"],
+      ["failed", "pending_review", "provider"],
+      ["approved", "pending_review", "cio"],
+      [null, "approved", "requester"],
+    ] as const) {
+      expect(() => assertDeskTransition(...invalid)).toThrow("İzin verilmeyen durum geçişi");
     }
   });
 });

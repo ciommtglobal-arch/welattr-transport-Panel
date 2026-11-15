@@ -6,6 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DeskItemProvider } from './deskItemProvider';
+import type { DeskItemRecipient } from './deskItemRecipient';
+import type { DeskItemReplyTo } from './deskItemReplyTo';
+import type { DeskItemSender } from './deskItemSender';
+import type { DeskProviderRetry } from './deskProviderRetry';
+import type { DeskStatusTransition } from './deskStatusTransition';
 
 export interface DeskItem {
   id: string;
@@ -14,6 +19,7 @@ export interface DeskItem {
   status: string;
   source: string;
   at: string;
+  messageId?: string;
   taskId?: number;
   mine?: boolean;
   version?: number;
@@ -30,10 +36,30 @@ export interface DeskItem {
   providerStatus?: string;
   errorCode?: string;
   legacyGeminiTurnId?: string;
-  replyTo?: {
-    recordId: string;
-    version: number;
-    hash: string;
-    provider: DeskItemProvider;
-  };
+  sender?: DeskItemSender;
+  recipient?: DeskItemRecipient;
+  parentResponseId?: string;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  reviewRound?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  reviewRoundsUsed?: number;
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  attemptCount?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  retryCount?: number;
+  retryHistory?: DeskProviderRetry[];
+  statusTransitions?: DeskStatusTransition[];
+  replyTo?: DeskItemReplyTo;
 }
