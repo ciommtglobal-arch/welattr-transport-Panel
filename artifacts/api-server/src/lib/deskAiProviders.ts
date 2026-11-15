@@ -1,5 +1,6 @@
 import { GEMINI_WORKSPACE_MODEL, generateGeminiWorkspaceText } from "./geminiWorkspace";
 import { DeskError } from "./communicationDeskPolicy";
+import { assertDeskWriteGate } from "./communicationDeskWriteGate";
 
 export type DeskProvider = "openai" | "gemini" | "meta";
 export type DeskUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
@@ -197,6 +198,7 @@ async function callDeskProviderOnce(provider: DeskProvider, prompt: string, mode
 
 /** Retries only explicit provider rate-limit rejections; network/timeouts and other failures are ambiguous or permanent. */
 export async function callDeskProvider(provider: DeskProvider, prompt: string, model: string, sleep: Sleep = defaultSleep): Promise<DeskProviderResult> {
+  assertDeskWriteGate();
   const retryHistory: DeskProviderResult["retryHistory"] = [];
   for (let attempt = 1; attempt <= MAX_SAFE_PROVIDER_RETRIES + 1; attempt += 1) {
     const { result, safeToRetry429, retryAfterMs: serverRetryAfterMs } = await callDeskProviderOnce(provider, prompt, model);

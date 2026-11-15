@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const gemini = vi.hoisted(() => vi.fn());
+const assertDeskWriteGate = vi.hoisted(() => vi.fn());
 vi.mock("./geminiWorkspace", () => ({ GEMINI_WORKSPACE_MODEL: "existing-gemini", generateGeminiWorkspaceText: gemini }));
+vi.mock("./communicationDeskWriteGate", () => ({ assertDeskWriteGate }));
 import { callDeskProvider, deskAiModels, ensureDeskCredentials, DESK_PROVIDER_TIMEOUT_MS, MAX_SAFE_PROVIDER_RETRIES, META_API_BASE_URL, META_DEFAULT_MODEL } from "./deskAiProviders";
 const fetchMock = vi.fn();
 describe("one-shot desk provider transports (no real HTTP)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    assertDeskWriteGate.mockReset().mockReturnValue(undefined);
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("OPENAI_API_KEY", "unit-test-credential");
     vi.stubEnv("AI_INTEGRATIONS_GEMINI_API_KEY", "unit-test-gemini");
@@ -16,6 +19,13 @@ describe("one-shot desk provider transports (no real HTTP)", () => {
     vi.stubEnv("MODEL_API_KEY", "");
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+  it.each(["openai", "gemini", "meta"] as const)("requires the shared gate before any %s provider side effect", async provider => {
+    assertDeskWriteGate.mockImplementationOnce(() => { throw new Error("desk writes closed"); });
+    await expect(callDeskProvider(provider, "prompt", "model")).rejects.toThrow("desk writes closed");
+    expect(assertDeskWriteGate).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(gemini).not.toHaveBeenCalled();
+  });
   it("uses the requested default and does not upgrade/fallback", () => {
     expect(deskAiModels().openai).toBe("gpt-6.1-sol");
     vi.stubEnv("MMT_DESK_OPENAI_MODEL", "explicit-admin-model");
