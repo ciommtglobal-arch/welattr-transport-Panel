@@ -12,7 +12,7 @@ import { saveMemoryInTransaction } from "./memoryService";
 import { DESK_AGENT, DESK_SESSION, DeskError, assertDeskDecision, assertDeskRate, assertDeskTransition, deskHash,
   metaHandoffInput, type DeskInput, type DeskDecision, type MetaHandoffInput } from "./communicationDeskPolicy";
 import { DESK_AI_AGENT, deskAiModels, type DeskProvider, type DeskUsage } from "./deskAiProviders";
-import { PILOT_BLOCKER, requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
+import { assertDeskWriteGate, getDeskWriteGate } from "./communicationDeskWriteGate";
 
 type Workspace = z.infer<typeof GetCommunicationDeskResponse>;
 type Section = Workspace["sections"][number];
@@ -215,9 +215,9 @@ export async function getCommunicationDesk(ctx: DeskContext): Promise<Workspace>
     }
   }
   // Legacy history remains read-only. Do not resume the superseded memory writer.
-  const writesAvailable = false;
+  const writeGate = getDeskWriteGate();
   return { isFounder: ctx.founder, writesAvailable, aiModels: deskAiModels(),
-    writeBlockReason: PILOT_BLOCKER,
+    writeBlockReason: writeGate.reason,
     sections: [taskSection, reportSection, notificationSection, approvalSection, aiSection, memorySection, history, messages] };
 }
 
