@@ -11,6 +11,7 @@ export type DeskItemProvider = typeof DeskItemProvider[keyof typeof DeskItemProv
 export const DeskItemProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
 } as const;
 
 export type DeskItemSender = typeof DeskItemSender[keyof typeof DeskItemSender];
@@ -19,6 +20,7 @@ export type DeskItemSender = typeof DeskItemSender[keyof typeof DeskItemSender];
 export const DeskItemSender = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
 } as const;
 
 export type DeskItemRecipient = typeof DeskItemRecipient[keyof typeof DeskItemRecipient];
@@ -34,6 +36,7 @@ export type DeskItemReplyToProvider = typeof DeskItemReplyToProvider[keyof typeo
 export const DeskItemReplyToProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
 } as const;
 
 export type DeskItemReplyTo = {
@@ -98,6 +101,7 @@ export type MetaHandoffStateTargetProvider = typeof MetaHandoffStateTargetProvid
 export const MetaHandoffStateTargetProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
 } as const;
 
 export type MetaHandoffStateReviewStatus = typeof MetaHandoffStateReviewStatus[keyof typeof MetaHandoffStateReviewStatus];
@@ -181,6 +185,7 @@ export type MetaHandoffInputTargetProvider = typeof MetaHandoffInputTargetProvid
 export const MetaHandoffInputTargetProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
 } as const;
 
 export interface MetaHandoffInput {
@@ -234,6 +239,8 @@ export interface DeskSection {
 export type CommunicationDeskAiModels = {
   openai: string;
   gemini: string;
+  meta: string;
+  metaAvailable: boolean;
   maxOutputTokens: number;
 };
 
@@ -316,6 +323,7 @@ export type DeskAiInputSelection = typeof DeskAiInputSelection[keyof typeof Desk
 export const DeskAiInputSelection = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
   compare: 'compare',
 } as const;
 
@@ -364,6 +372,7 @@ export const DeskRecordInputSource = {
   WelatTR: 'WelatTR',
   ChatGPT: 'ChatGPT',
   Gemini: 'Gemini',
+  Meta_Model_API: 'Meta Model API',
   Ekip: 'Ekip',
 } as const;
 

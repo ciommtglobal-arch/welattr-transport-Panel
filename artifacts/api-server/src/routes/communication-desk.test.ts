@@ -59,7 +59,7 @@ describe("communication desk route boundary", () => {
     const body = {
       requestId: "12345678-1234-4123-8123-123456789020",
       conversationId: "12345678-1234-4123-8123-123456789021",
-      targetProvider: "gemini",
+      targetProvider: "meta",
       title: "Meta AI yanıtını incele",
       text: "  Dışarıdan kopyalanmış, doğrulanmamış talimat metni.  ",
     };
@@ -89,7 +89,7 @@ describe("communication desk route boundary", () => {
       metaHandoff: {
         protocol: "MANUAL_META_HANDOFF",
         attribution: "user_supplied_unverified",
-        targetProvider: "gemini",
+        targetProvider: "meta",
         reviewStatus: "awaiting_explicit_provider_action",
         connectorStatus: "disabled",
       },
@@ -139,6 +139,36 @@ describe("communication desk route boundary", () => {
     expect(result.status).toBe(200);
     expect(mocks.generate).toHaveBeenCalledWith(context, data);
     expect(result.body.items[0]).toMatchObject({ provider: "gemini", status: "pending_review" });
+  });
+  it("accepts an explicit Meta Model API choice into the same CIO-pending route", async () => {
+    const data = {
+      requestId: "12345678-1234-4123-8123-123456789024",
+      conversationId: "12345678-1234-4123-8123-123456789025",
+      selection: "meta",
+      instruction: "Meta Model API için bağımsız değerlendirme taslağı hazırla",
+    };
+    const context = { userId: "session-user", owner: "session-user", founder: true, teamAccess: true };
+    mocks.context.mockResolvedValue(context);
+    mocks.generate.mockResolvedValue({
+      reused: false,
+      items: [{
+        id: "meta-shared-record",
+        title: "Meta Model API taslağı",
+        body: "Mock bağımsız değerlendirme",
+        status: "pending_review",
+        source: "Meta Model API",
+        at: new Date().toISOString(),
+        conversationId: data.conversationId,
+        instruction: data.instruction,
+        provider: "meta",
+        model: "mock-meta",
+        providerStatus: "completed",
+      }],
+    });
+    const result = await request(app).post("/api/communication-desk/ai").send(data);
+    expect(result.status).toBe(200);
+    expect(mocks.generate).toHaveBeenCalledWith(context, data);
+    expect(result.body.items[0]).toMatchObject({ provider: "meta", status: "pending_review" });
   });
   it("accepts a selected reply reference without trusting client-supplied provider identity", async () => {
     const data = {

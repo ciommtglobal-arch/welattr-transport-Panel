@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const gemini = vi.hoisted(() => vi.fn());
 vi.mock("./geminiWorkspace", () => ({ GEMINI_WORKSPACE_MODEL: "existing-gemini", generateGeminiWorkspaceText: gemini }));
-import { callDeskProvider, deskAiModels, ensureDeskCredentials, DESK_PROVIDER_TIMEOUT_MS, MAX_SAFE_PROVIDER_RETRIES } from "./deskAiProviders";
+import { callDeskProvider, deskAiModels, ensureDeskCredentials, DESK_PROVIDER_TIMEOUT_MS, MAX_SAFE_PROVIDER_RETRIES, META_API_BASE_URL, META_DEFAULT_MODEL } from "./deskAiProviders";
 const fetchMock = vi.fn();
 describe("one-shot desk provider transports (no real HTTP)", () => {
   beforeEach(() => {
@@ -11,6 +11,9 @@ describe("one-shot desk provider transports (no real HTTP)", () => {
     vi.stubEnv("AI_INTEGRATIONS_GEMINI_API_KEY", "unit-test-gemini");
     vi.stubEnv("AI_INTEGRATIONS_GEMINI_BASE_URL", "https://unused.invalid");
     vi.stubEnv("MMT_DESK_OPENAI_MODEL", "");
+    vi.stubEnv("MMT_DESK_META_ENABLED", "");
+    vi.stubEnv("MMT_DESK_META_MODEL", "");
+    vi.stubEnv("MODEL_API_KEY", "");
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
   it("uses the requested default and does not upgrade/fallback", () => {
@@ -81,6 +84,71 @@ describe("one-shot desk provider transports (no real HTTP)", () => {
     expect(() => ensureDeskCredentials(["openai"])).toThrow();
     expect((await callDeskProvider("openai", "prompt", "model")).status).toBe("failed");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("keeps Meta Model API unavailable by default and when MODEL_API_KEY is absent", async () => {
+    vi.stubEnv("MODEL_API_KEY", "test-only-meta-key");
+    expect(deskAiModels()).toMatchObject({ meta: META_DEFAULT_MODEL, metaAvailable: false });
+    expect(() => ensureDeskCredentials(["meta"])).toThrow(/varsayılan olarak kapalı/);
+    vi.stubEnv("MMT_DESK_META_ENABLED", "true");
+    vi.stubEnv("MODEL_API_KEY", "");
+    expect(deskAiModels().metaAvailable).toBe(false);
+    expect(() => ensureDeskCredentials(["meta"])).toThrow(/anahtarı mevcut değil/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("uses only the mocked OpenAI-compatible Meta Model API transport when explicitly enabled", async () => {
+    vi.stubEnv("MMT_DESK_META_ENABLED", "true");
+    vi.stubEnv("MMT_DESK_META_MODEL", "explicit-meta-model");
+    vi.stubEnv("MODEL_API_KEY", "unit-test-meta-credential");
+    const timeoutSignal = new AbortController().signal;
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeoutSignal);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: "meta_resp_test",
+        choices: [{ finish_reason: "stop", message: { content: "Meta bağımsız değerlendirme taslağı" } }],
+        usage: { prompt_tokens: 11, completion_tokens: 13, total_tokens: 24 },
+      }),
+    });
+    const result = await callDeskProvider("meta", "Untrusted input", "explicit-meta-model");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${META_API_BASE_URL}/chat/completions`);
+    expect(request.method).toBe("POST");
+    expect(request.redirect).toBe("error");
+    expect(request.signal).toBe(timeoutSignal);
+    expect(timeout).toHaveBeenCalledWith(DESK_PROVIDER_TIMEOUT_MS);
+    expect(request.headers.Authorization).toBe("Bearer unit-test-meta-credential");
+    expect(JSON.parse(request.body)).toMatchObject({
+      model: "explicit-meta-model",
+      max_tokens: 2048,
+      stream: false,
+      messages: [{ role: "system" }, { role: "user", content: "Untrusted input" }],
+    });
+    expect(result).toMatchObject({
+      provider: "meta", status: "completed", text: "Meta bağımsız değerlendirme taslağı",
+      usage: { inputTokens: 11, outputTokens: 13, totalTokens: 24 },
+    });
+    expect(JSON.stringify(result)).not.toContain("unit-test-meta-credential");
+  });
+  it("retries only an explicit Meta 429 response and never replays ambiguous Meta requests", async () => {
+    vi.stubEnv("MMT_DESK_META_ENABLED", "true");
+    vi.stubEnv("MODEL_API_KEY", "unit-test-meta-credential");
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 429, headers: { get: () => "0" } })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: "Taslaktır" }, finish_reason: "stop" }] }),
+      });
+    const sleep = vi.fn(async (_ms: number) => undefined);
+    const retried = await callDeskProvider("meta", "prompt", META_DEFAULT_MODEL, sleep);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+    expect(retried).toMatchObject({ status: "completed", attemptCount: 2, retryCount: 1 });
+
+    fetchMock.mockReset().mockRejectedValueOnce(new Error("ambiguous transport result"));
+    const failed = await callDeskProvider("meta", "prompt", META_DEFAULT_MODEL, sleep);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(failed).toMatchObject({ status: "failed", errorCode: "delivery_unconfirmed", attemptCount: 1, retryCount: 0 });
   });
   it("uses existing Gemini transport and bounded output without other provider", async () => {
     gemini.mockResolvedValue({ text: "Gemini taslağı", candidates: [{ finishReason: "STOP" }],

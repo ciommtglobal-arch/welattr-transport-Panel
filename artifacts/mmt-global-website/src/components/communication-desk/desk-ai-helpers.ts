@@ -2,11 +2,25 @@ import type { DeskAiInput, DeskItem, DeskSection } from "@workspace/api-client-r
 
 export const MANUAL_SOURCE_NOTE = "elle girilen etiket; yazarlık doğrulanmadı";
 
-export const providerName: Record<"openai" | "gemini", string> = { openai: "ChatGPT (OpenAI)", gemini: "Gemini (Google)" };
+type DeskProvider = NonNullable<DeskItem["provider"]>;
+export const providerName: Record<DeskProvider, string> = {
+  openai: "ChatGPT (OpenAI)",
+  gemini: "Gemini (Google)",
+  meta: "Meta Model API",
+};
+export const providerShortName: Record<DeskProvider, string> = {
+  openai: "ChatGPT",
+  gemini: "Gemini",
+  meta: "Meta Model API",
+};
+
+export function reviewProviderFor(provider: DeskProvider): Exclude<DeskAiInput["selection"], "compare"> {
+  return provider === "gemini" ? "openai" : provider === "meta" ? "openai" : "gemini";
+}
 
 /** True when the server itself recorded this item as a real model call. */
 export function isServerGenerated(item: DeskItem) {
-  return item.provider === "openai" || item.provider === "gemini";
+  return item.provider === "openai" || item.provider === "gemini" || item.provider === "meta";
 }
 
 /** Failed/processing provider output can never be approved. */

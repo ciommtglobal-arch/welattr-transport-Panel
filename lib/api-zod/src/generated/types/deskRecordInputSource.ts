@@ -14,5 +14,6 @@ export const DeskRecordInputSource = {
   WelatTR: 'WelatTR',
   ChatGPT: 'ChatGPT',
   Gemini: 'Gemini',
+  Meta_Model_API: 'Meta Model API',
   Ekip: 'Ekip',
 } as const;

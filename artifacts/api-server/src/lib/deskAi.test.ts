@@ -2,11 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const fake = vi.hoisted(() => ({
   answers: [] as Array<unknown[] | (() => unknown[])>,
   saved: [] as any[], call: vi.fn(), execute: vi.fn(), transaction: vi.fn(),
+  requirePilot: vi.fn(),
 }));
 // Legacy orchestration unit fixtures bypass the new closed pilot release gate.
 // The gate itself is separately tested; this is not evidence of pilot readiness.
 vi.mock("./sharedWorkspace/pilotRepository", () => ({
-  requireVerifiedPilot: vi.fn(), PILOT_BLOCKER: "Pilot not verified",
+  requireVerifiedPilot: fake.requirePilot, PILOT_BLOCKER: "Pilot not verified",
+}));
+vi.mock("./communicationDeskWriteGate", () => ({
+  assertDeskWriteGate: () => fake.requirePilot(),
+  getDeskWriteGate: () => ({ available: false, reason: "Pilot not verified" }),
 }));
 vi.mock("@workspace/db", async () => {
   const schema = await import("@workspace/db/schema");
@@ -33,7 +38,8 @@ vi.mock("./memoryService", () => ({
 }));
 vi.mock("./deskAiProviders", () => ({
   DESK_AI_AGENT: "provider-records", callDeskProvider: fake.call, ensureDeskCredentials: vi.fn(),
-  deskAiModels: () => ({ openai: "gpt-6.1-sol", gemini: "existing-gemini", maxOutputTokens: 2048 }),
+  deskAiModels: () => ({ openai: "gpt-6.1-sol", gemini: "existing-gemini", meta: "meta-llama/Muse-Spark",
+    metaAvailable: false, maxOutputTokens: 2048 }),
 }));
 import { generateDeskAi, assertDeskRate, deskAiInput, MAX_EXPLICIT_REVIEW_ROUNDS, nextExplicitReviewRound } from "./deskAi";
 import { decideDeskRecord, deskRecordHash, memoryItem } from "./communicationDesk";
@@ -79,6 +85,9 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
     });
     expect(PILOT_AGENT_REGISTRY.chatgpt.role).toBe("provider");
     expect(PILOT_AGENT_REGISTRY.gemini.role).toBe("provider");
+    expect(PILOT_AGENT_REGISTRY.meta_model_api).toMatchObject({
+      role: "provider", status: "disabled_by_default", canApprove: false, canSendExternal: false,
+    });
   });
   it("reserves before calling, saves pending review, and replays without another call", async () => {
     fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
@@ -108,6 +117,20 @@ describe("desk orchestration against isolated fake repository, no actual DB", ()
       conversationId: input.conversationId,
     });
     expect(result.items[0].statusTransitions?.map(t => [t.from, t.to])).toEqual([[null, "processing"], ["processing", "pending_review"]]);
+    expect(fake.saved.at(-1)?.stateData.status).toBe("pending_review");
+  });
+  it("sends an explicitly selected Meta Model API response into the same pending-review record flow", async () => {
+    fake.answers.push([], [], [], [], [], () => [fake.saved[0]]);
+    fake.call.mockImplementation(async provider => success(provider));
+    const result = await generateDeskAi(ctx, { ...input, selection: "meta" });
+    expect(fake.call).toHaveBeenCalledTimes(1);
+    expect(fake.call.mock.calls[0][0]).toBe("meta");
+    expect(result.items[0]).toMatchObject({
+      status: "pending_review",
+      provider: "meta",
+      source: "Meta Model API · sunucu sağlayıcı kaydı",
+      conversationId: input.conversationId,
+    });
     expect(fake.saved.at(-1)?.stateData.status).toBe("pending_review");
   });
   it("labels pasted Meta handoff content as untrusted data when an explicitly selected review is later requested", async () => {

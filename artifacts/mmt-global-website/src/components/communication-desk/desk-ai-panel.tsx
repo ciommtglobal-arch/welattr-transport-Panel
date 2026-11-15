@@ -15,7 +15,7 @@ import {
 } from "@workspace/api-client-react";
 import { AlertTriangle, ArrowRight, Bot, GitCompare, Lock, MessagesSquare, Plus, RefreshCw, Send, XCircle } from "lucide-react";
 import { btnGhost, btnPrimary, errorStatus, fmtDateTime, inputCls } from "@/components/logistics-ops/shared";
-import { fmtTokens, groupConversations, providerName, providerOutputUsable, payloadSignature, turnsOf, type Conversation } from "./desk-ai-helpers";
+import { fmtTokens, groupConversations, providerName, providerOutputUsable, payloadSignature, providerShortName, reviewProviderFor, turnsOf, type Conversation } from "./desk-ai-helpers";
 
 type Frozen = { requestId: string; payload: Omit<DeskAiInput, "requestId">; sig: string };
 type FrozenHandoff = { requestId: string; payload: Omit<MetaHandoffInput, "requestId">; sig: string };
@@ -78,7 +78,7 @@ function ProviderAnswer({ item, onOpen, onReview, canReview, reviewRoundsUsed }:
           title={!canReview ? reviewRoundsUsed >= 3 ? "Üç inceleme turu tamamlandı." : "Pilot/yazma kapısı açık değil." : undefined}
           className={`${btnGhost} mt-3 w-full justify-center disabled:opacity-50`}
           data-testid={`button-review-with-other-${item.id}`}>
-          <ArrowRight size={13} />{item.provider === "gemini" ? "ChatGPT'ye" : "Gemini'ye"} incelet · tek çağrı, kota/ücret kullanabilir
+          <ArrowRight size={13} />{providerShortName[reviewProviderFor(item.provider!)]}'ye incelet · tek çağrı, kota/ücret kullanabilir
           {!canReview ? reviewRoundsUsed >= 3 ? " (3 tur tamamlandı)" : " (pilot kapalı)" : ""}
         </button>
       ) : null}
@@ -201,7 +201,7 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
     }
     const payload: Omit<DeskAiInput, "requestId"> = {
       conversationId: item.conversationId,
-      selection: item.provider === "gemini" ? "openai" : "gemini",
+      selection: reviewProviderFor(item.provider),
       instruction: instruction.trim() || "Bağlı yanıtı bağımsız olarak incele. İddiaları, kanıt eksiklerini ve belirsizlikleri belirt; kararı CIO'ya bırak.",
       ...(item.taskId !== undefined ? { taskId: item.taskId } : {}),
       replyTo: { recordId: item.id, version: item.version, hash: item.hash },
@@ -264,7 +264,7 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
           <p className="mt-1 max-w-3xl text-xs leading-5 text-foreground/60">Model yalnız aşağıdaki düğmelerden birine basıldığında çağrılır; sayfa açılışında, yenilemede veya arka planda çağrı yapılmaz. Her çağrı ücretli olabilir. Karşılaştırma aynı istemi iki modele paralel gönderir; üçüncü bir hakem çağrısı yoktur. Tüm yanıtlar CIO kararını bekler.</p>
         </div>
         <div className="font-mono text-[10px] leading-5 text-foreground/55">
-          {models ? <>ChatGPT: <span className="text-foreground">{models.openai}</span><br />Gemini: <span className="text-foreground">{models.gemini}</span><br />azami çıkış: {models.maxOutputTokens} token</> : <span className="text-red-300">Sunucu model bilgisi döndürmedi; çağrı kapalı.</span>}
+          {models ? <>ChatGPT: <span className="text-foreground">{models.openai}</span><br />Gemini: <span className="text-foreground">{models.gemini}</span><br />Meta Model API: <span className="text-foreground">{models.meta}</span> · {models.metaAvailable ? "açık" : "varsayılan olarak kapalı"}<br />azami çıkış: {models.maxOutputTokens} token</> : <span className="text-red-300">Sunucu model bilgisi döndürmedi; çağrı kapalı.</span>}
         </div>
       </header>
 
@@ -338,6 +338,8 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
                   disabled={blocked || locked || busy || metaHandoff.isPending} className={`${inputCls} mt-1`} data-testid="select-meta-handoff-provider">
                   <option value="gemini">Gemini (bekleyen görev)</option>
                   <option value="openai">ChatGPT (bekleyen görev)</option>
+                  <option value="meta">Meta Model API (bekleyen görev)</option>
+                  <option value="meta">Meta Model API (bekleyen görev)</option>
                 </select>
               </label>
               <label className="text-xs text-foreground/70">Kayıt başlığı
@@ -376,6 +378,7 @@ export function AiConversationPanel({ sections, isFounder, writesAvailable, writ
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => start("openai")} disabled={blocked || !valid || locked} className={btnPrimary} data-testid="button-ai-openai"><Send size={13} />ChatGPT'ye sor</button>
             <button type="button" onClick={() => start("gemini")} disabled={blocked || !valid || locked} className={btnPrimary} data-testid="button-ai-gemini"><Bot size={13} />Gemini'ye sor</button>
+            <button type="button" onClick={() => start("meta")} disabled={blocked || !valid || locked || !models?.metaAvailable} className={btnPrimary} data-testid="button-ai-meta"><Bot size={13} />Meta Model API'ye sor</button>
             <button type="button" onClick={() => start("compare")} disabled={blocked || !valid || locked} className={btnGhost} data-testid="button-ai-compare"><GitCompare size={13} />İkisini karşılaştır (2 çağrı)</button>
             {busy ? <span className="flex items-center gap-1 text-xs text-foreground/55"><RefreshCw size={12} className="animate-spin" />Model yanıtı bekleniyor</span> : null}
           </div>

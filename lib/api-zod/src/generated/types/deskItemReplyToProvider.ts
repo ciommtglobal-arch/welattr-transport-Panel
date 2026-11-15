@@ -12,4 +12,5 @@ export type DeskItemReplyToProvider = typeof DeskItemReplyToProvider[keyof typeo
 export const DeskItemReplyToProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
 } as const;

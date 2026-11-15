@@ -4782,7 +4782,7 @@ components:
         correlationId: {type: string}
         conversationId: {type: string, format: uuid}
         instruction: {type: string}
-        provider: {type: string, enum: [openai, gemini]}
+        provider: {type: string, enum: [openai, gemini, meta]}
         model: {type: string}
         inputTokens: {type: integer}
         outputTokens: {type: integer}
@@ -4790,7 +4790,7 @@ components:
         providerStatus: {type: string}
         errorCode: {type: string}
         legacyGeminiTurnId: {type: string, format: uuid}
-        sender: {type: string, enum: [openai, gemini]}
+        sender: {type: string, enum: [openai, gemini, meta]}
         recipient: {type: string, enum: [cio_review]}
         parentResponseId: {type: string, format: uuid}
         reviewRound: {type: integer, minimum: 0, maximum: 3}
@@ -4812,7 +4812,7 @@ components:
             recordId: {type: string, format: uuid}
             version: {type: integer, minimum: 1}
             hash: {type: string, pattern: "^[a-f0-9]{64}$"}
-            provider: {type: string, enum: [openai, gemini]}
+            provider: {type: string, enum: [openai, gemini, meta]}
     DeskProviderRetry:
       type: object
       required: [attempt, statusCode, delayMs, at]
@@ -4837,7 +4837,7 @@ components:
       properties:
         requestId: {type: string, format: uuid}
         conversationId: {type: string, format: uuid}
-        targetProvider: {type: string, enum: [openai, gemini]}
+        targetProvider: {type: string, enum: [openai, gemini, meta]}
         title: {type: string, minLength: 2, maxLength: 160}
         text: {type: string, minLength: 1, maxLength: 8000}
         taskId: {type: integer, minimum: 1}
@@ -4847,7 +4847,7 @@ components:
       properties:
         protocol: {type: string, enum: [MANUAL_META_HANDOFF]}
         attribution: {type: string, enum: [user_supplied_unverified]}
-        targetProvider: {type: string, enum: [openai, gemini]}
+        targetProvider: {type: string, enum: [openai, gemini, meta]}
         reviewStatus: {type: string, enum: [awaiting_explicit_provider_action]}
         connectorStatus: {type: string, enum: [disabled]}
     DeskSection:
@@ -4879,10 +4879,12 @@ components:
             $ref: "#/components/schemas/DeskSection"
         aiModels:
           type: object
-          required: [openai, gemini, maxOutputTokens]
+          required: [openai, gemini, meta, metaAvailable, maxOutputTokens]
           properties:
             openai: {type: string}
             gemini: {type: string}
+            meta: {type: string}
+            metaAvailable: {type: boolean}
             maxOutputTokens: {type: integer}
     PersonalAssistantPlanInput:
       type: object
@@ -4919,7 +4921,7 @@ components:
       properties:
         requestId: {type: string, format: uuid}
         conversationId: {type: string, format: uuid}
-        selection: {type: string, enum: [openai, gemini, compare]}
+        selection: {type: string, enum: [openai, gemini, meta, compare]}
         instruction: {type: string, minLength: 1, maxLength: 3000}
         taskId: {type: integer, minimum: 1}
         legacyGeminiTurnId: {type: string, format: uuid}
@@ -4949,7 +4951,7 @@ components:
           enum: [message, report, ai_output]
         source:
           type: string
-          enum: [CIO, WelatTR, ChatGPT, Gemini, Ekip]
+          enum: [CIO, WelatTR, ChatGPT, Gemini, Meta Model API, Ekip]
         title: {type: string, minLength: 2, maxLength: 160}
         body: {type: string, minLength: 1, maxLength: 8000}
         taskId: {type: integer, minimum: 1}

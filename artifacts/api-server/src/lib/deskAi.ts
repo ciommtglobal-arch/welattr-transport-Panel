@@ -6,7 +6,7 @@ import { DESK_SESSION, DeskError, assertDeskRate, assertDeskTransition, deskHash
 import { type DeskContext, type RecordState, recordState, memoryItem, validateTask, deskRecordHash } from "./communicationDesk";
 import { saveMemoryInTransaction } from "./memoryService";
 import { DESK_AI_AGENT, callDeskProvider, deskAiModels, ensureDeskCredentials, type DeskProvider } from "./deskAiProviders";
-import { requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
+import { assertDeskWriteGate } from "./communicationDeskWriteGate";
 
 export const MAX_EXPLICIT_REVIEW_ROUNDS = 3;
 export { assertDeskRate };
@@ -39,7 +39,7 @@ export function nextExplicitReviewRound(used: number): number {
  */
 export async function generateDeskAi(ctx: DeskContext, input: Input) {
   if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "Model çağrısı yalnız kurucunun kendi çalışma alanında başlatılabilir.");
-  requireVerifiedPilot();
+  assertDeskWriteGate();
   if (input.replyTo && (input.selection === "compare" || input.legacyGeminiTurnId)) {
     throw new DeskError(400, "Yanıt incelemesi tek sağlayıcıya, ortak kayıt üzerinden yapılmalıdır.");
   }
@@ -169,7 +169,8 @@ export async function generateDeskAi(ctx: DeskContext, input: Input) {
       assertDeskTransition(null, "processing", "requester");
       const state: RecordState = {
         record: { requestId: input.requestId, conversationId: input.conversationId, taskId: input.taskId,
-          source: provider === "openai" ? "ChatGPT" : "Gemini", kind: "ai_output",
+          source: provider === "openai" ? "ChatGPT" : provider === "gemini" ? "Gemini" : "Meta Model API",
+          kind: "ai_output",
           title: input.instruction.slice(0, 160), body: "Yanıt bekleniyor; henüz bir AI çıktısı alınmadı." },
         submittedBy: ctx.userId, inputHash: requestHash, contentHash: "", status: "processing",
         event: { actor: ctx.userId, action: "generation_requested", at: requestedAt, ...(replyTo ? { replyToId: replyTo.recordId } : {}) },

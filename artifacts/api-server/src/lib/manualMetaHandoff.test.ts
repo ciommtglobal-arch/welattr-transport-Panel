@@ -57,13 +57,18 @@ vi.mock("./sharedWorkspace/pilotRepository", () => ({
   PILOT_BLOCKER: "pilot kapalı",
   requireVerifiedPilot: fakes.requirePilot,
 }));
+vi.mock("./communicationDeskWriteGate", () => ({
+  assertDeskWriteGate: fakes.requirePilot,
+  getDeskWriteGate: () => ({ available: false, reason: "pilot kapalı" }),
+}));
 vi.mock("./deskAiProviders", () => ({
   DESK_AI_AGENT: "provider-records",
   DESK_OUTPUT_TOKENS: 2048,
-  deskAiModels: () => ({ openai: "mock-openai", gemini: "mock-gemini", maxOutputTokens: 2048 }),
+  deskAiModels: () => ({ openai: "mock-openai", gemini: "mock-gemini", meta: "mock-meta",
+    metaAvailable: false, maxOutputTokens: 2048 }),
 }));
 
-import { createManualMetaHandoff, type DeskContext } from "./communicationDesk";
+import { createDeskRecord, createManualMetaHandoff, decideDeskRecord, type DeskContext } from "./communicationDesk";
 import { DeskError } from "./communicationDeskPolicy";
 
 const context: DeskContext = {
@@ -106,6 +111,25 @@ describe("manual Meta handoff stays a user-attributed, non-dispatch task", () =>
     fakes.requirePilot.mockImplementation(() => { throw new DeskError(503, "pilot kapalı"); });
     await expect(createManualMetaHandoff(context, input)).rejects.toMatchObject({ status: 503 });
     expect(fakes.transaction).not.toHaveBeenCalled();
+  });
+
+  it("blocks manual record creation, Meta handoff, and CIO decisions before DB work when the shared gate is closed", async () => {
+    fakes.requirePilot.mockImplementation(() => { throw new DeskError(503, "pilot kapalı"); });
+    const manualRecord = {
+      requestId: "11111111-1111-4111-8111-111111111112",
+      kind: "message" as const,
+      source: "Ekip" as const,
+      title: "İç not",
+      body: "Yalnız yerel test kaydı",
+    };
+    const decision = { decision: "approved" as const, version: 1, hash: "a".repeat(64), note: "Test onayı değil" };
+
+    await expect(createDeskRecord(context, manualRecord)).rejects.toMatchObject({ status: 503 });
+    await expect(createManualMetaHandoff(context, input)).rejects.toMatchObject({ status: 503 });
+    await expect(decideDeskRecord(context, "33333333-3333-4333-8333-333333333333", decision))
+      .rejects.toMatchObject({ status: 503 });
+    expect(fakes.transaction).not.toHaveBeenCalled();
+    expect(fakes.save).not.toHaveBeenCalled();
   });
 
   it("stores only an untrusted manual handoff task and does not dispatch an AI provider", async () => {

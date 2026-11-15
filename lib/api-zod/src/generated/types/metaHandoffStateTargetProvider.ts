@@ -12,4 +12,5 @@ export type MetaHandoffStateTargetProvider = typeof MetaHandoffStateTargetProvid
 export const MetaHandoffStateTargetProvider = {
   openai: 'openai',
   gemini: 'gemini',
+  meta: 'meta',
 } as const;

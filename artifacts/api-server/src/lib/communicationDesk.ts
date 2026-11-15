@@ -90,7 +90,7 @@ export function recordState(row: typeof memoryStore.$inferSelect): RecordState |
   const replyTo = s.ai?.replyTo;
   if (replyTo && (typeof replyTo.recordId !== "string" || !Number.isSafeInteger(replyTo.version) ||
       typeof replyTo.hash !== "string" || !/^[a-f0-9]{64}$/.test(replyTo.hash) ||
-      !["openai", "gemini"].includes(replyTo.provider))) return null;
+      !["openai", "gemini", "meta"].includes(replyTo.provider))) return null;
   if (s.ai && (
     (s.ai.sender !== undefined && s.ai.sender !== s.ai.provider) ||
     (s.ai.recipient !== undefined && s.ai.recipient !== "cio_review") ||
@@ -114,7 +114,7 @@ export function recordState(row: typeof memoryStore.$inferSelect): RecordState |
       (!s.ai.replyTo || s.ai.parentResponseId !== s.ai.replyTo.recordId)) return null;
   if (s.metaHandoff && (s.metaHandoff.protocol !== "MANUAL_META_HANDOFF" ||
       s.metaHandoff.attribution !== "user_supplied_unverified" ||
-      !["openai", "gemini"].includes(s.metaHandoff.targetProvider) ||
+      !["openai", "gemini", "meta"].includes(s.metaHandoff.targetProvider) ||
       s.metaHandoff.reviewStatus !== "awaiting_explicit_provider_action" ||
       s.metaHandoff.connectorStatus !== "disabled" || s.record.source !== "MANUAL_META_HANDOFF" ||
       s.record.kind !== "message" || s.status !== "awaiting_provider_action" || s.ai)) return null;
@@ -216,14 +216,14 @@ export async function getCommunicationDesk(ctx: DeskContext): Promise<Workspace>
   }
   // Legacy history remains read-only. Do not resume the superseded memory writer.
   const writeGate = getDeskWriteGate();
-  return { isFounder: ctx.founder, writesAvailable, aiModels: deskAiModels(),
+  return { isFounder: ctx.founder, writesAvailable: writeGate.available, aiModels: deskAiModels(),
     writeBlockReason: writeGate.reason,
     sections: [taskSection, reportSection, notificationSection, approvalSection, aiSection, memorySection, history, messages] };
 }
 
 export async function createDeskRecord(ctx: DeskContext, input: DeskInput): Promise<Item> {
   if (!ctx.founder && ["CIO", "WelatTR"].includes(input.source)) throw new DeskError(403, "Kurucu kaynak etiketi yalnız kurucu tarafından kullanılabilir.");
-  requireVerifiedPilot();
+  assertDeskWriteGate();
   await validateTask(ctx, input.taskId);
   return db.transaction(async tx => {
     if (input.conversationId) {
@@ -270,7 +270,7 @@ export async function createDeskRecord(ctx: DeskContext, input: DeskInput): Prom
 /** Records pasted Meta AI text as untrusted data; it never dispatches the selected provider. */
 export async function createManualMetaHandoff(ctx: DeskContext, input: MetaHandoffInput): Promise<Item> {
   if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "Meta metin aktarımını yalnız kurucu kendi çalışma alanında başlatabilir.");
-  requireVerifiedPilot();
+  assertDeskWriteGate();
   const safeInput = metaHandoffInput.parse(input);
   await validateTask(ctx, safeInput.taskId);
   const record: MetaHandoffRecord = {
@@ -334,7 +334,7 @@ export async function createManualMetaHandoff(ctx: DeskContext, input: MetaHando
 
 export async function decideDeskRecord(ctx: DeskContext, id: string, input: DeskDecision): Promise<Item> {
   if (!ctx.founder || ctx.owner !== ctx.userId) throw new DeskError(403, "CIO kararı yalnız kurucunun kendi çalışma alanında verilebilir.");
-  requireVerifiedPilot();
+  assertDeskWriteGate();
   return db.transaction(async tx => {
     const scope = and(eq(memoryStore.ownerClerkUserId, ctx.owner),
       eq(memoryStore.sessionKey, DESK_SESSION), inArray(memoryStore.agentName, [DESK_AGENT, DESK_AI_AGENT]));

@@ -223,7 +223,7 @@ export const GetCommunicationDeskResponse = zod.object({
   "correlationId": zod.string().optional(),
   "conversationId": zod.uuid().optional(),
   "instruction": zod.string().optional(),
-  "provider": zod.enum(['openai', 'gemini']).optional(),
+  "provider": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "model": zod.string().optional(),
   "inputTokens": zod.int().optional(),
   "outputTokens": zod.int().optional(),
@@ -231,7 +231,7 @@ export const GetCommunicationDeskResponse = zod.object({
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
-  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "sender": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "recipient": zod.enum(['cio_review']).optional(),
   "parentResponseId": zod.uuid().optional(),
   "reviewRound": zod.int().min(getCommunicationDeskResponseSectionsItemItemsItemReviewRoundMin).max(getCommunicationDeskResponseSectionsItemItemsItemReviewRoundMax).optional(),
@@ -254,7 +254,7 @@ export const GetCommunicationDeskResponse = zod.object({
   "metaHandoff": zod.object({
   "protocol": zod.enum(['MANUAL_META_HANDOFF']),
   "attribution": zod.enum(['user_supplied_unverified']),
-  "targetProvider": zod.enum(['openai', 'gemini']),
+  "targetProvider": zod.enum(['openai', 'gemini', 'meta']),
   "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
   "connectorStatus": zod.enum(['disabled'])
 }).optional(),
@@ -262,7 +262,7 @@ export const GetCommunicationDeskResponse = zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
   "hash": zod.string().regex(getCommunicationDeskResponseSectionsItemItemsItemReplyToHashRegExp),
-  "provider": zod.enum(['openai', 'gemini'])
+  "provider": zod.enum(['openai', 'gemini', 'meta'])
 }).optional()
 })),
   "limited": zod.boolean()
@@ -270,6 +270,8 @@ export const GetCommunicationDeskResponse = zod.object({
   "aiModels": zod.object({
   "openai": zod.string(),
   "gemini": zod.string(),
+  "meta": zod.string(),
+  "metaAvailable": zod.boolean(),
   "maxOutputTokens": zod.int()
 }).optional()
 })
@@ -285,7 +287,7 @@ export const generateDeskAiBodyReplyToHashRegExp = new RegExp('^[a-f0-9]{64}$');
 export const GenerateDeskAiBody = zod.object({
   "requestId": zod.uuid(),
   "conversationId": zod.uuid(),
-  "selection": zod.enum(['openai', 'gemini', 'compare']),
+  "selection": zod.enum(['openai', 'gemini', 'meta', 'compare']),
   "instruction": zod.string().min(1).max(generateDeskAiBodyInstructionMax),
   "taskId": zod.int().min(1).optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
@@ -333,7 +335,7 @@ export const GenerateDeskAiResponse = zod.object({
   "correlationId": zod.string().optional(),
   "conversationId": zod.uuid().optional(),
   "instruction": zod.string().optional(),
-  "provider": zod.enum(['openai', 'gemini']).optional(),
+  "provider": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "model": zod.string().optional(),
   "inputTokens": zod.int().optional(),
   "outputTokens": zod.int().optional(),
@@ -341,7 +343,7 @@ export const GenerateDeskAiResponse = zod.object({
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
-  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "sender": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "recipient": zod.enum(['cio_review']).optional(),
   "parentResponseId": zod.uuid().optional(),
   "reviewRound": zod.int().min(generateDeskAiResponseItemsItemReviewRoundMin).max(generateDeskAiResponseItemsItemReviewRoundMax).optional(),
@@ -364,7 +366,7 @@ export const GenerateDeskAiResponse = zod.object({
   "metaHandoff": zod.object({
   "protocol": zod.enum(['MANUAL_META_HANDOFF']),
   "attribution": zod.enum(['user_supplied_unverified']),
-  "targetProvider": zod.enum(['openai', 'gemini']),
+  "targetProvider": zod.enum(['openai', 'gemini', 'meta']),
   "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
   "connectorStatus": zod.enum(['disabled'])
 }).optional(),
@@ -372,7 +374,7 @@ export const GenerateDeskAiResponse = zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
   "hash": zod.string().regex(generateDeskAiResponseItemsItemReplyToHashRegExp),
-  "provider": zod.enum(['openai', 'gemini'])
+  "provider": zod.enum(['openai', 'gemini', 'meta'])
 }).optional()
 })),
   "reused": zod.boolean()
@@ -392,7 +394,7 @@ export const createDeskRecordBodyEvidenceMax = 300;
 export const CreateDeskRecordBody = zod.object({
   "requestId": zod.uuid(),
   "kind": zod.enum(['message', 'report', 'ai_output']),
-  "source": zod.enum(['CIO', 'WelatTR', 'ChatGPT', 'Gemini', 'Ekip']),
+  "source": zod.enum(['CIO', 'WelatTR', 'ChatGPT', 'Gemini', 'Meta Model API', 'Ekip']),
   "title": zod.string().min(createDeskRecordBodyTitleMin).max(createDeskRecordBodyTitleMax),
   "body": zod.string().min(1).max(createDeskRecordBodyBodyMax),
   "taskId": zod.int().min(1).optional(),
@@ -436,7 +438,7 @@ export const CreateDeskRecordResponse = zod.object({
   "correlationId": zod.string().optional(),
   "conversationId": zod.uuid().optional(),
   "instruction": zod.string().optional(),
-  "provider": zod.enum(['openai', 'gemini']).optional(),
+  "provider": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "model": zod.string().optional(),
   "inputTokens": zod.int().optional(),
   "outputTokens": zod.int().optional(),
@@ -444,7 +446,7 @@ export const CreateDeskRecordResponse = zod.object({
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
-  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "sender": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "recipient": zod.enum(['cio_review']).optional(),
   "parentResponseId": zod.uuid().optional(),
   "reviewRound": zod.int().min(createDeskRecordResponseReviewRoundMin).max(createDeskRecordResponseReviewRoundMax).optional(),
@@ -467,7 +469,7 @@ export const CreateDeskRecordResponse = zod.object({
   "metaHandoff": zod.object({
   "protocol": zod.enum(['MANUAL_META_HANDOFF']),
   "attribution": zod.enum(['user_supplied_unverified']),
-  "targetProvider": zod.enum(['openai', 'gemini']),
+  "targetProvider": zod.enum(['openai', 'gemini', 'meta']),
   "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
   "connectorStatus": zod.enum(['disabled'])
 }).optional(),
@@ -475,7 +477,7 @@ export const CreateDeskRecordResponse = zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
   "hash": zod.string().regex(createDeskRecordResponseReplyToHashRegExp),
-  "provider": zod.enum(['openai', 'gemini'])
+  "provider": zod.enum(['openai', 'gemini', 'meta'])
 }).optional()
 })
 
@@ -494,7 +496,7 @@ export const createMetaHandoffBodyTextMax = 8000;
 export const CreateMetaHandoffBody = zod.object({
   "requestId": zod.uuid(),
   "conversationId": zod.uuid(),
-  "targetProvider": zod.enum(['openai', 'gemini']),
+  "targetProvider": zod.enum(['openai', 'gemini', 'meta']),
   "title": zod.string().min(createMetaHandoffBodyTitleMin).max(createMetaHandoffBodyTitleMax),
   "text": zod.string().min(1).max(createMetaHandoffBodyTextMax),
   "taskId": zod.int().min(1).optional()
@@ -536,7 +538,7 @@ export const CreateMetaHandoffResponse = zod.object({
   "correlationId": zod.string().optional(),
   "conversationId": zod.uuid().optional(),
   "instruction": zod.string().optional(),
-  "provider": zod.enum(['openai', 'gemini']).optional(),
+  "provider": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "model": zod.string().optional(),
   "inputTokens": zod.int().optional(),
   "outputTokens": zod.int().optional(),
@@ -544,7 +546,7 @@ export const CreateMetaHandoffResponse = zod.object({
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
-  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "sender": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "recipient": zod.enum(['cio_review']).optional(),
   "parentResponseId": zod.uuid().optional(),
   "reviewRound": zod.int().min(createMetaHandoffResponseReviewRoundMin).max(createMetaHandoffResponseReviewRoundMax).optional(),
@@ -567,7 +569,7 @@ export const CreateMetaHandoffResponse = zod.object({
   "metaHandoff": zod.object({
   "protocol": zod.enum(['MANUAL_META_HANDOFF']),
   "attribution": zod.enum(['user_supplied_unverified']),
-  "targetProvider": zod.enum(['openai', 'gemini']),
+  "targetProvider": zod.enum(['openai', 'gemini', 'meta']),
   "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
   "connectorStatus": zod.enum(['disabled'])
 }).optional(),
@@ -575,7 +577,7 @@ export const CreateMetaHandoffResponse = zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
   "hash": zod.string().regex(createMetaHandoffResponseReplyToHashRegExp),
-  "provider": zod.enum(['openai', 'gemini'])
+  "provider": zod.enum(['openai', 'gemini', 'meta'])
 }).optional()
 })
 
@@ -634,7 +636,7 @@ export const DecideDeskRecordResponse = zod.object({
   "correlationId": zod.string().optional(),
   "conversationId": zod.uuid().optional(),
   "instruction": zod.string().optional(),
-  "provider": zod.enum(['openai', 'gemini']).optional(),
+  "provider": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "model": zod.string().optional(),
   "inputTokens": zod.int().optional(),
   "outputTokens": zod.int().optional(),
@@ -642,7 +644,7 @@ export const DecideDeskRecordResponse = zod.object({
   "providerStatus": zod.string().optional(),
   "errorCode": zod.string().optional(),
   "legacyGeminiTurnId": zod.uuid().optional(),
-  "sender": zod.enum(['openai', 'gemini']).optional(),
+  "sender": zod.enum(['openai', 'gemini', 'meta']).optional(),
   "recipient": zod.enum(['cio_review']).optional(),
   "parentResponseId": zod.uuid().optional(),
   "reviewRound": zod.int().min(decideDeskRecordResponseReviewRoundMin).max(decideDeskRecordResponseReviewRoundMax).optional(),
@@ -665,7 +667,7 @@ export const DecideDeskRecordResponse = zod.object({
   "metaHandoff": zod.object({
   "protocol": zod.enum(['MANUAL_META_HANDOFF']),
   "attribution": zod.enum(['user_supplied_unverified']),
-  "targetProvider": zod.enum(['openai', 'gemini']),
+  "targetProvider": zod.enum(['openai', 'gemini', 'meta']),
   "reviewStatus": zod.enum(['awaiting_explicit_provider_action']),
   "connectorStatus": zod.enum(['disabled'])
 }).optional(),
@@ -673,7 +675,7 @@ export const DecideDeskRecordResponse = zod.object({
   "recordId": zod.uuid(),
   "version": zod.int().min(1),
   "hash": zod.string().regex(decideDeskRecordResponseReplyToHashRegExp),
-  "provider": zod.enum(['openai', 'gemini'])
+  "provider": zod.enum(['openai', 'gemini', 'meta'])
 }).optional()
 })
 
