@@ -5,10 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { GmailIntakePreview } from './gmailIntakePreview';
 
 export interface GmailIntakeResult {
   ok: boolean;
   consentUrl?: string;
   added?: number;
   more?: boolean;
+  preview?: GmailIntakePreview;
 }

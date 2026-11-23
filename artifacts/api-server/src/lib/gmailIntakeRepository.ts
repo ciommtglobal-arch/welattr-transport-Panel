@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { DeskError } from "./communicationDeskPolicy";
 import type { IntakeMessage, IntakeRule } from "./gmailIntake";
 
-type Audit = { actor: string; at: string; event: "received" | "case_linked"; previousCase?: string | null; caseId?: string | null; rule?: IntakeRule };
+type Audit = { actor: string; at: string; event: "received" | "case_linked" | "previewed"; previousCase?: string | null; caseId?: string | null; rule?: IntakeRule };
 type Entry = { message_id: string; sender: string; subject: string; received_at: Date | string; case_id: string | null;
   status: "pending_manual"; audit: Audit[] };
 
@@ -29,6 +29,16 @@ export const gmailIntakeRepository = {
       (owner_id, mailbox_key, message_id, sender, subject, received_at, audit)
       values ${sql.join(values, sql`, `)} on conflict (owner_id, mailbox_key, message_id) do nothing returning message_id`);
     return result.rows.length;
+  },
+  async queuedAfter(owner: string, mailbox: string, messageId: string, since: number) {
+    const result = await db.execute(sql`select 1 from public.founder_gmail_intake where owner_id = ${owner}
+      and mailbox_key = ${mailbox} and message_id = ${messageId} and received_at > ${new Date(since).toISOString()}::timestamptz`);
+    return result.rows.length === 1;
+  },
+  async auditPreview(owner: string, mailbox: string, messageId: string) {
+    const audit: Audit[] = [{ actor: owner, at: new Date().toISOString(), event: "previewed" }];
+    await db.execute(sql`update public.founder_gmail_intake set audit = audit || ${JSON.stringify(audit)}::jsonb
+      where owner_id = ${owner} and mailbox_key = ${mailbox} and message_id = ${messageId}`);
   },
   async link(owner: string, mailbox: string, messageId: string, caseId: string | null) {
     await db.transaction(async tx => {

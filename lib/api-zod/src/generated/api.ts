@@ -4695,6 +4695,10 @@ export const GetGmailIntakeResponse = zod.object({
   "kind": zod.enum(['label', 'sender']),
   "value": zod.string()
 }).optional(),
+  "lastCheck": zod.object({
+  "at": zod.coerce.date(),
+  "status": zod.enum(['succeeded', 'failed'])
+}).optional(),
   "labels": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string()
@@ -4709,7 +4713,7 @@ export const GetGmailIntakeResponse = zod.object({
   "audit": zod.array(zod.object({
   "actor": zod.string(),
   "at": zod.coerce.date(),
-  "event": zod.enum(['received', 'case_linked']),
+  "event": zod.enum(['received', 'case_linked', 'previewed']),
   "caseId": zod.string().nullish(),
   "previousCase": zod.string().nullish(),
   "rule": zod.object({
@@ -4722,7 +4726,7 @@ export const GetGmailIntakeResponse = zod.object({
 
 
 export const RunGmailIntakeBody = zod.object({
-  "action": zod.enum(['connect', 'finish', 'disconnect', 'activate', 'sync', 'link']),
+  "action": zod.enum(['connect', 'finish', 'disconnect', 'activate', 'sync', 'link', 'preview']),
   "rule": zod.object({
   "kind": zod.enum(['label', 'sender']),
   "value": zod.string()
@@ -4735,7 +4739,17 @@ export const RunGmailIntakeResponse = zod.object({
   "ok": zod.boolean(),
   "consentUrl": zod.string().optional(),
   "added": zod.int().optional(),
-  "more": zod.boolean().optional()
+  "more": zod.boolean().optional(),
+  "preview": zod.object({
+  "text": zod.string(),
+  "kind": zod.enum(['plain', 'snippet']),
+  "attachments": zod.array(zod.object({
+  "partId": zod.string(),
+  "filename": zod.string(),
+  "mimeType": zod.string(),
+  "size": zod.int().optional()
+}))
+}).optional()
 })
 
 

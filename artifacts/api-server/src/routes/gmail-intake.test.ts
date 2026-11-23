@@ -1,7 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { collectGmailPage, exchangeGmailCode, GMAIL_CALLBACK, GMAIL_SCOPE, gmailConfig, type GmailSession } from "../lib/gmailIntake";
+import { collectGmailPage, exchangeGmailCode, GMAIL_CALLBACK, GMAIL_SCOPE, gmailConfig, previewGmailMessage, type GmailSession } from "../lib/gmailIntake";
 
 const auth = vi.hoisted(() => ({ userId: "founder", sessionId: "test-session" }));
 vi.mock("@clerk/express", () => ({ getAuth: () => auth }));
@@ -27,7 +27,8 @@ afterEach(() => vi.unstubAllEnvs());
 
 function fixture() {
   const repo = { ready: vi.fn(async () => true), list: vi.fn(async () => []),
-    ingest: vi.fn(async () => 0), link: vi.fn(async () => {}) };
+    ingest: vi.fn(async () => 0), link: vi.fn(async () => {}),
+    queuedAfter: vi.fn(async () => false), auditPreview: vi.fn(async () => {}) };
   const dbReady = vi.fn(() => true);
   const actorFetch = vi.fn<typeof fetch>(async url => {
     const href = String(url);
@@ -35,6 +36,8 @@ function fixture() {
     if (href.endsWith("/profile")) return json(mailbox);
     if (href.endsWith("/labels")) return json({ labels: [{ id: "Label_1", name: "MMT", type: "user" }] });
     if (href.includes("/history?")) return json({ historyId: "101" });
+    if (href.includes("/messages/queued?")) return json({ id: "queued", snippet: "TEST", internalDate: String(Date.now() + 1000),
+      labelIds: ["Label_1"], payload: { headers: [{ name: "From", value: "from@example.test" }] } });
     throw new Error("Unexpected outbound Google request");
   });
   const app = express();
@@ -65,6 +68,7 @@ describe("development Gmail intake", () => {
     const start = await request(app).post(path).set("Origin", origin).send({ action: "connect" });
     const link = new URL(start.body.consentUrl);
     expect(link.origin).toBe("https://accounts.google.com");
+    expect(link.searchParams.get("scope")).toBe("https://www.googleapis.com/auth/gmail.readonly");
     expect(link.searchParams.get("scope")).toBe(GMAIL_SCOPE);
     expect(link.searchParams.get("code_challenge_method")).toBe("S256");
     expect(link.searchParams.get("access_type")).toBe("online");
@@ -84,7 +88,15 @@ describe("development Gmail intake", () => {
     expect((await request(app).post(path).send({ action: "activate", rule: { kind: "label", value: "Label_1" } })).status).toBe(200);
     expect((await request(app).post(path).send({ action: "sync" })).status).toBe(200);
     expect(repo.ingest).toHaveBeenCalledOnce();
+    expect((await request(app).get(path)).body.lastCheck).toMatchObject({ status: "succeeded" });
     expect((await request(app).post(path).send({ action: "sync" })).status).toBe(429);
+    const calls = actorFetch.mock.calls.length;
+    expect((await request(app).post(path).send({ action: "preview", messageId: "unowned" })).status).toBe(404);
+    expect(actorFetch).toHaveBeenCalledTimes(calls);
+    repo.queuedAfter.mockResolvedValueOnce(true);
+    const opened = await request(app).post(path).send({ action: "preview", messageId: "queued" });
+    expect(opened.body.preview).toMatchObject({ text: "TEST", kind: "snippet" });
+    expect(repo.auditPreview).toHaveBeenCalledExactlyOnceWith("founder", expect.any(String), "queued");
     expect((await request(app).post(path).send({ action: "download" })).status).toBe(400);
     expect((await request(app).post(path).send({ action: "disconnect" })).status).toBe(200);
     expect((await request(app).get(path)).body.connected).toBe(false);
@@ -93,6 +105,46 @@ describe("development Gmail intake", () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ ...token, scope: `${GMAIL_SCOPE} https://www.googleapis.com/auth/gmail.send` }));
     await expect(exchangeGmailCode(gmailConfig(process.env)!, "code", "test-verifier", fetcher)).rejects.toMatchObject({ status: 403 });
     expect(fetcher).toHaveBeenCalledOnce();
+  });
+  it("requires fresh consent rather than using the old metadata-only grant", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ ...token, scope: "https://www.googleapis.com/auth/gmail.metadata" }));
+    await expect(exchangeGmailCode(gmailConfig(process.env)!, "code", "test-verifier", fetcher)).rejects.toMatchObject({ status: 403 });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+  it("shows an attachment inventory and a snippet without requesting any attachment bytes", async () => {
+    const now = Date.now();
+    const session: GmailSession = { token: "test", expiresAt: now + 100_000, email: "test@example.test", mailboxKey: "test", labels: [],
+      tracking: { rule: { kind: "label", value: "Label_1" }, since: now - 1000, cursor: "100" } };
+    const fetcher = vi.fn<typeof fetch>(async target => {
+      const url = new URL(String(target));
+      expect(url.pathname).toMatch(/\/messages\/new$/);
+      expect(url.searchParams.get("fields")).not.toMatch(/\bdata\b/);
+      return json({ id: "new", snippet: "TEST excerpt", internalDate: String(now), labelIds: ["Label_1"],
+        payload: { mimeType: "multipart/mixed", headers: [{ name: "From", value: "from@example.test" }], parts: [
+          { partId: "1", filename: "TEST.pdf", mimeType: "application/pdf", body: { size: 42, attachmentId: "opaque-id" } },
+        ] } });
+    });
+    const view = await previewGmailMessage(session, "new", fetcher);
+    expect(view).toEqual({ text: "TEST excerpt", kind: "snippet", attachments: [{ partId: "1", filename: "TEST.pdf", mimeType: "application/pdf", size: 42 }] });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+  it("reads bytes only for a bounded, identified plain-text message root", async () => {
+    const now = Date.now();
+    const session: GmailSession = { token: "test", expiresAt: now + 100_000, email: "test@example.test", mailboxKey: "test", labels: [],
+      tracking: { rule: { kind: "sender", value: "from@example.test" }, since: now - 1000, cursor: "100" } };
+    const payload = { filename: "", mimeType: "text/plain", body: { size: 11 }, headers: [{ name: "From", value: "from@example.test" }] };
+    const message = { id: "new", internalDate: String(now), payload };
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(json(message))
+      .mockResolvedValueOnce(json({ id: "new", payload: { mimeType: "text/plain", body: { size: 11, data: Buffer.from("hello world").toString("base64url") } } }));
+    await expect(previewGmailMessage(session, "new", fetcher)).resolves.toMatchObject({ text: "hello world", kind: "plain" });
+    expect(new URL(String(fetcher.mock.calls[1][0])).searchParams.get("fields")).toBe("id,payload(mimeType,filename,body(size,data))");
+    const blocked = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ ...message, payload: { ...payload, filename: "TEST.txt" } }));
+    await expect(previewGmailMessage(session, "new", blocked)).resolves.toMatchObject({ kind: "snippet" });
+    expect(blocked).toHaveBeenCalledOnce();
+    const old = vi.fn<typeof fetch>().mockResolvedValueOnce(json({ ...message, internalDate: String(now - 2000) }));
+    await expect(previewGmailMessage(session, "new", old)).rejects.toMatchObject({ status: 404 });
+    expect(old).toHaveBeenCalledOnce();
   });
   it("reads only metadata for new-message events, filters explicit rules and never follows redirects or reads attachments", async () => {
     const now = Date.now();

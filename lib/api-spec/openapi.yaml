@@ -4854,7 +4854,7 @@ components:
       type: object
       required: [action]
       properties:
-        action: {type: string, enum: [connect, finish, disconnect, activate, sync, link]}
+        action: {type: string, enum: [connect, finish, disconnect, activate, sync, link, preview]}
         rule: {$ref: "#/components/schemas/GmailIntakeRule"}
         messageId: {type: string}
         caseId: {type: string, nullable: true, format: uuid}
@@ -4866,13 +4866,30 @@ components:
         consentUrl: {type: string}
         added: {type: integer}
         more: {type: boolean}
+        preview: {$ref: "#/components/schemas/GmailIntakePreview"}
+    GmailIntakePreview:
+      type: object
+      required: [text, kind, attachments]
+      properties:
+        text: {type: string}
+        kind: {type: string, enum: [plain, snippet]}
+        attachments:
+          type: array
+          items:
+            type: object
+            required: [partId, filename, mimeType]
+            properties:
+              partId: {type: string}
+              filename: {type: string}
+              mimeType: {type: string}
+              size: {type: integer}
     GmailIntakeAudit:
       type: object
       required: [actor, at, event]
       properties:
         actor: {type: string}
         at: {type: string, format: date-time}
-        event: {type: string, enum: [received, case_linked]}
+        event: {type: string, enum: [received, case_linked, previewed]}
         caseId: {type: string, nullable: true}
         previousCase: {type: string, nullable: true}
         rule: {$ref: "#/components/schemas/GmailIntakeRule"}
@@ -4899,6 +4916,12 @@ components:
         awaitingConsent: {type: boolean}
         email: {type: string}
         tracking: {$ref: "#/components/schemas/GmailIntakeRule"}
+        lastCheck:
+          type: object
+          required: [at, status]
+          properties:
+            at: {type: string, format: date-time}
+            status: {type: string, enum: [succeeded, failed]}
         labels:
           type: array
           items:

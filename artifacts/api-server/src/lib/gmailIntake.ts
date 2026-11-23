@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod/v4";
 import { DeskError } from "./communicationDeskPolicy";
 
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.metadata";
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 export const GMAIL_CALLBACK = "/api/staff/gmail-intake/oauth/callback";
 const GOOGLE_API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const safeId = z.string().regex(/^[\w-]{1,200}$/);
@@ -31,6 +31,7 @@ export type GmailSession = {
   labels: { id: string; name: string }[];
   tracking?: { rule: IntakeRule; since: number; cursor: string; page?: string };
   lastSync?: number;
+  lastCheck?: { at: string; status: "succeeded" | "failed" };
 };
 type Config = { id: string; secret: string; redirect: string; origin: string };
 
@@ -81,7 +82,7 @@ export async function exchangeGmailCode(config: Config, code: string, verifier: 
       redirect_uri: config.redirect, grant_type: "authorization_code", code, code_verifier: verifier }),
   }, fetcher);
   if (token.scope.trim() !== GMAIL_SCOPE || token.token_type.toLowerCase() !== "bearer") {
-    throw new DeskError(403, "Google izni yalnız Gmail metadata olmalıdır. Bağlantı etkinleştirilmedi.");
+    throw new DeskError(403, "Yalnız Gmail salt okunur izni kabul edilir. Google onayını yeniden başlatın.");
   }
   const expiresAt = Date.now() + token.expires_in * 1000;
   const profile = await googleGet("/profile", profileSchema, token.access_token, fetcher);
@@ -105,6 +106,75 @@ function senderAddress(value: string) {
   const parsed = emailAddress.safeParse((bracketed?.[1] ?? value).trim());
   return parsed.success ? parsed.data : undefined;
 }
+
+// Nonrecursive field selectors deliberately exclude every MIME part's data.
+// The depth cap affects only the advisory inventory, not the intake gate.
+const mimeFields = "partId,filename,mimeType,body(size,attachmentId)";
+const mimePart: z.ZodType<MimePart> = z.lazy(() => z.object({
+  partId: z.string().optional(), filename: z.string().optional(), mimeType: z.string().optional(),
+  body: z.object({ size: z.number().int().nonnegative().optional(), attachmentId: z.string().optional() }).optional(),
+  parts: z.array(mimePart).optional(),
+}));
+type MimePart = { partId?: string; filename?: string; mimeType?: string;
+  body?: { size?: number; attachmentId?: string }; parts?: MimePart[] };
+const previewSchema = z.object({
+  id: safeId, snippet: z.string().optional(), internalDate: z.string().regex(/^\d{1,15}$/),
+  labelIds: z.array(safeId).optional(),
+  payload: mimePart.and(z.object({ headers: z.array(z.object({ name: z.string(), value: z.string() })).optional() })).optional(),
+});
+const plainBodySchema = z.object({ id: safeId, payload: z.object({
+  mimeType: z.literal("text/plain"), filename: z.literal("").optional(),
+  body: z.object({ size: z.number().int().min(0).max(32_768), data: z.string().regex(/^[A-Za-z0-9_-]*={0,2}$/).max(44_000).optional() }),
+}) });
+
+function isEligible(message: z.infer<typeof messageSchema>, tracking: NonNullable<GmailSession["tracking"]>) {
+  const labels = message.labelIds ?? [];
+  if (Number(message.internalDate) <= tracking.since ||
+      labels.some(label => ["SENT", "DRAFT", "TRASH", "SPAM", "CHAT"].includes(label))) return;
+  const from = (message.payload?.headers ?? []).filter(header => header.name.toLowerCase() === "from");
+  const sender = from.length === 1 ? senderAddress(from[0].value) : undefined;
+  if (!sender || (tracking.rule.kind === "label" ? !labels.includes(tracking.rule.value) : sender !== tracking.rule.value)) return;
+  return sender;
+}
+
+export async function previewGmailMessage(session: GmailSession, id: string, fetcher?: typeof fetch) {
+  const tracking = session.tracking;
+  if (!tracking || !safeId.safeParse(id).success) throw new DeskError(409, "Etkin izleme kuralı gerekli.");
+  const path = `/messages/${encodeURIComponent(id)}`;
+  const query = new URLSearchParams({ format: "full",
+    fields: `id,snippet,internalDate,labelIds,payload(${mimeFields},headers,parts(${mimeFields},parts(${mimeFields},parts(${mimeFields}))))` });
+  const message = await googleGet(`${path}?${query}`, previewSchema, session.token, fetcher);
+  if (message.id !== id || !isEligible(message, tracking)) throw new DeskError(404, "Bu ileti etkin izleme kuralına uymuyor.");
+  const attachments: { partId: string; filename: string; mimeType: string; size?: number }[] = [];
+  function collect(part: MimePart | undefined) {
+    if (!part) return;
+    if (part.filename || part.body?.attachmentId) attachments.push({
+      partId: part.partId ?? "", filename: part.filename?.slice(0, 255) ?? "",
+      mimeType: part.mimeType?.slice(0, 120) ?? "", size: part.body?.size,
+    });
+    part.parts?.forEach(collect);
+  }
+  collect(message.payload);
+  let text = (message.snippet ?? "").slice(0, 1500), kind: "plain" | "snippet" = "snippet";
+  const root = message.payload;
+  // Only an identified, non-attachment, small root text/plain part may yield bytes.
+  // Multipart, HTML and suspicious/unknown structures stay snippet-only.
+  const headers = root?.headers ?? [];
+  const mediaTypes = headers.filter(header => header.name.toLowerCase() === "content-type");
+  if (root?.mimeType === "text/plain" && !root.filename && !root.parts?.length && !root.body?.attachmentId &&
+      root.body?.size !== undefined && root.body.size <= 32_768 &&
+      mediaTypes.every(header => /^text\/plain(?:\s*;\s*charset\s*=\s*"?utf-8"?\s*)?$/i.test(header.value.trim())) &&
+      !headers.some(header => /^(content-disposition|content-id)$/i.test(header.name))) {
+    const bodyQuery = new URLSearchParams({ format: "full", fields: "id,payload(mimeType,filename,body(size,data))" });
+    const body = await googleGet(`${path}?${bodyQuery}`, plainBodySchema, session.token, fetcher);
+    if (body.id !== id) throw new DeskError(503, "İleti kimliği doğrulanamadı.");
+    const decoded = Buffer.from(body.payload.body.data ?? "", "base64url");
+    if (decoded.byteLength > 32_768) throw new DeskError(503, "Güvenli önizleme sınırı aşıldı.");
+    text = decoded.toString("utf8"); kind = "plain";
+  }
+  return { text, kind, attachments };
+}
+
 export async function collectGmailPage(session: GmailSession, fetcher?: typeof fetch) {
   const track = session.tracking;
   if (!track) throw new DeskError(409, "Önce bir etiket veya izinli gönderen seçin.");
@@ -129,11 +199,9 @@ export async function collectGmailPage(session: GmailSession, fetcher?: typeof f
     let message;
     try { message = await googleGet(`/messages/${encodeURIComponent(id)}?${query}`, messageSchema, session.token, fetcher); }
     catch (error) { if (error instanceof GmailError && error.upstreamStatus === 404) continue; throw error; }
-    const labels = message.labelIds ?? [];
-    if (message.id !== id || Number(message.internalDate) <= track.since || labels.some(l => ["SENT", "DRAFT", "TRASH", "SPAM", "CHAT"].includes(l))) continue;
-    const senders = (message.payload?.headers ?? []).filter(h => h.name.toLowerCase() === "from");
-    const sender = senders.length === 1 ? senderAddress(senders[0].value) : undefined;
-    if (!sender || (track.rule.kind === "label" ? !labels.includes(track.rule.value) : sender !== track.rule.value)) continue;
+    if (message.id !== id) continue;
+    const sender = isEligible(message, track);
+    if (!sender) continue;
     const subject = (message.payload?.headers ?? []).find(h => h.name.toLowerCase() === "subject")?.value ?? "";
     rows.push({ id, sender, subject: subject.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").slice(0, 500), receivedAt: new Date(Number(message.internalDate)).toISOString() });
   }

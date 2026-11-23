@@ -16,4 +16,5 @@ export const GmailIntakeActionAction = {
   activate: 'activate',
   sync: 'sync',
   link: 'link',
+  preview: 'preview',
 } as const;

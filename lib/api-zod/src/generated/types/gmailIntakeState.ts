@@ -8,6 +8,7 @@
 import type { GmailIntakeMessage } from './gmailIntakeMessage';
 import type { GmailIntakeRule } from './gmailIntakeRule';
 import type { GmailIntakeStateLabelsItem } from './gmailIntakeStateLabelsItem';
+import type { GmailIntakeStateLastCheck } from './gmailIntakeStateLastCheck';
 
 export interface GmailIntakeState {
   configured: boolean;
@@ -16,6 +17,7 @@ export interface GmailIntakeState {
   awaitingConsent: boolean;
   email?: string;
   tracking?: GmailIntakeRule;
+  lastCheck?: GmailIntakeStateLastCheck;
   labels: GmailIntakeStateLabelsItem[];
   messages: GmailIntakeMessage[];
 }

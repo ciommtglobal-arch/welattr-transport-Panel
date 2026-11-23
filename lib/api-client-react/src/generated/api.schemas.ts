@@ -28,6 +28,7 @@ export const GmailIntakeActionAction = {
   activate: 'activate',
   sync: 'sync',
   link: 'link',
+  preview: 'preview',
 } as const;
 
 export interface GmailIntakeAction {
@@ -37,11 +38,33 @@ export interface GmailIntakeAction {
   caseId?: string | null;
 }
 
+export type GmailIntakePreviewKind = typeof GmailIntakePreviewKind[keyof typeof GmailIntakePreviewKind];
+
+
+export const GmailIntakePreviewKind = {
+  plain: 'plain',
+  snippet: 'snippet',
+} as const;
+
+export type GmailIntakePreviewAttachmentsItem = {
+  partId: string;
+  filename: string;
+  mimeType: string;
+  size?: number;
+};
+
+export interface GmailIntakePreview {
+  text: string;
+  kind: GmailIntakePreviewKind;
+  attachments: GmailIntakePreviewAttachmentsItem[];
+}
+
 export interface GmailIntakeResult {
   ok: boolean;
   consentUrl?: string;
   added?: number;
   more?: boolean;
+  preview?: GmailIntakePreview;
 }
 
 export type GmailIntakeAuditEvent = typeof GmailIntakeAuditEvent[keyof typeof GmailIntakeAuditEvent];
@@ -50,6 +73,7 @@ export type GmailIntakeAuditEvent = typeof GmailIntakeAuditEvent[keyof typeof Gm
 export const GmailIntakeAuditEvent = {
   received: 'received',
   case_linked: 'case_linked',
+  previewed: 'previewed',
 } as const;
 
 export interface GmailIntakeAudit {
@@ -78,6 +102,19 @@ export interface GmailIntakeMessage {
   audit: GmailIntakeAudit[];
 }
 
+export type GmailIntakeStateLastCheckStatus = typeof GmailIntakeStateLastCheckStatus[keyof typeof GmailIntakeStateLastCheckStatus];
+
+
+export const GmailIntakeStateLastCheckStatus = {
+  succeeded: 'succeeded',
+  failed: 'failed',
+} as const;
+
+export type GmailIntakeStateLastCheck = {
+  at: string;
+  status: GmailIntakeStateLastCheckStatus;
+};
+
 export type GmailIntakeStateLabelsItem = {
   id: string;
   name: string;
@@ -90,6 +127,7 @@ export interface GmailIntakeState {
   awaitingConsent: boolean;
   email?: string;
   tracking?: GmailIntakeRule;
+  lastCheck?: GmailIntakeStateLastCheck;
   labels: GmailIntakeStateLabelsItem[];
   messages: GmailIntakeMessage[];
 }

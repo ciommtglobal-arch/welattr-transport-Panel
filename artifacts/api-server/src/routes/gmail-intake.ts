@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import { DeskError } from "../lib/communicationDeskPolicy";
 import { isFollowUpDatabase, isFollowUpDevelopment } from "../lib/corporateFollowUpPolicy";
 import { beginGmailTracking, collectGmailPage, exchangeGmailCode, GMAIL_CALLBACK, gmailConfig, intakeRule,
-  makeGmailConsent, matchesGmailState, type GmailSession } from "../lib/gmailIntake";
+  makeGmailConsent, matchesGmailState, previewGmailMessage, type GmailSession } from "../lib/gmailIntake";
 import { gmailIntakeRepository } from "../lib/gmailIntakeRepository";
 
 const path = "/staff/gmail-intake";
@@ -18,6 +18,7 @@ const action = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("disconnect") }),
   z.strictObject({ action: z.literal("sync") }),
   z.strictObject({ action: z.literal("activate"), rule: intakeRule }),
+  z.strictObject({ action: z.literal("preview"), messageId: z.string().regex(/^[\w-]{1,200}$/) }),
   z.strictObject({ action: z.literal("link"), messageId: z.string().regex(/^[\w-]{1,200}$/), caseId: z.uuid().nullable() }),
 ]);
 
@@ -77,7 +78,7 @@ export function createGmailIntakeRouter(repo = gmailIntakeRepository,
     if (!configured || !targetReady()) return { configured, databaseReady: false, connected: false, awaitingConsent: false, labels: [], messages: [] };
     const databaseReady = await repo.ready();
     return { configured, databaseReady, connected: Boolean(gmail), awaitingConsent: Boolean(same(pending, identity) && pending?.code),
-      email: gmail?.email, labels: gmail?.labels ?? [], tracking: gmail?.tracking?.rule,
+      email: gmail?.email, labels: gmail?.labels ?? [], tracking: gmail?.tracking?.rule, lastCheck: gmail?.lastCheck,
       messages: databaseReady && gmail ? await repo.list(identity.owner, gmail.mailboxKey) : [] };
   }));
   router.post(path, wrap(async (req, identity) => {
@@ -115,14 +116,28 @@ export function createGmailIntakeRouter(repo = gmailIntakeRepository,
       if (!gmail || gmail.expiresAt <= Date.now()) throw new DeskError(409, "Önce Google onayını tamamlayın.");
       if (input.action === "activate") { gmail.tracking = await beginGmailTracking(gmail, input.rule, fetcher); return { ok: true }; }
       if (input.action === "link") { await repo.link(identity.owner, gmail.mailboxKey, input.messageId, input.caseId); return { ok: true }; }
+      if (input.action === "preview") {
+        if (!gmail.tracking || !(await repo.queuedAfter(identity.owner, gmail.mailboxKey, input.messageId, gmail.tracking.since))) {
+          throw new DeskError(404, "İleti bu kurucu hesabının etkin izleme kuyruğunda değil.");
+        }
+        const preview = await previewGmailMessage(gmail, input.messageId, fetcher);
+        await repo.auditPreview(identity.owner, gmail.mailboxKey, input.messageId);
+        return { ok: true, preview };
+      }
       if (input.action === "sync") {
         if (!gmail.tracking) throw new DeskError(409, "Önce etiket veya gönderen seçin.");
         if (Date.now() - (gmail.lastSync ?? 0) < 15_000) throw new DeskError(429, "Yeniden kontrol etmek için 15 saniye bekleyin.");
         gmail.lastSync = Date.now();
-        const page = await collectGmailPage(gmail, fetcher);
-        const added = await repo.ingest(identity.owner, gmail.mailboxKey, page.tracking.rule, page.rows);
-        gmail.tracking = page.tracking;
-        return { ok: true, added, more: page.more };
+        try {
+          const page = await collectGmailPage(gmail, fetcher);
+          const added = await repo.ingest(identity.owner, gmail.mailboxKey, page.tracking.rule, page.rows);
+          gmail.tracking = page.tracking;
+          gmail.lastCheck = { at: new Date().toISOString(), status: "succeeded" };
+          return { ok: true, added, more: page.more };
+        } catch (error) {
+          gmail.lastCheck = { at: new Date().toISOString(), status: "failed" };
+          throw error;
+        }
       }
       throw new DeskError(400, "Gmail eylemi geçersiz.");
     } finally { busy = false; }

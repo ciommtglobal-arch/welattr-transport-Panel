@@ -12,4 +12,5 @@ export type GmailIntakeAuditEvent = typeof GmailIntakeAuditEvent[keyof typeof Gm
 export const GmailIntakeAuditEvent = {
   received: 'received',
   case_linked: 'case_linked',
+  previewed: 'previewed',
 } as const;
