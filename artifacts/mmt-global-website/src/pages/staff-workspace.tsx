@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight, ClipboardCheck, FileText, MapPinned, Refresh
 import { Link, Redirect } from "wouter";
 import "@/styles/mmt-corporate.css";
 import { FounderTrialCandidates } from "@/pages/staff-trial";
+import { CorporateFollowUp } from "@/components/corporate-follow-up";
 
 function AccessLoading() {
   return <main className="mmt-management-page"><p className="mmt-note">Yetki kontrol ediliyor…</p></main>;
@@ -117,8 +118,8 @@ const founderPanels = [
 ];
 
 export function FounderDashboard() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const access = useGetStaffAccess({ query: { queryKey: getGetStaffAccessQueryKey(), enabled: isLoaded && Boolean(isSignedIn) } });
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const access = useGetStaffAccess({ query: { queryKey: [...getGetStaffAccessQueryKey(), userId], enabled: isLoaded && Boolean(isSignedIn && userId), refetchOnMount: "always" } });
   if (!isLoaded) return <AccessLoading />;
   if (!isSignedIn) return <Redirect to="/staff/giris" />;
   if (access.isPending) return <AccessLoading />;
@@ -161,7 +162,7 @@ export function FounderDashboard() {
             </section>
           ))}
         </div>
-        <FounderTaskReports />
+        <FounderTaskReports key={userId} userId={userId} />
         {import.meta.env.DEV ? <FounderTrialCandidates /> : null}
         <p className="mmt-note">Erişim, mevcut personel rolü ve kapsamıyla sınırlıdır. Bu sayfa yeni yetki sağlamaz.</p>
       </div>
@@ -169,21 +170,23 @@ export function FounderDashboard() {
   );
 }
 
-function FounderTaskReports() {
+function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
   const [page, setPage] = useState(1);
   const reports = useGetStaffB2BCompanyTaskReports(
     { page, pageSize: 25 },
     {
       query: {
-        queryKey: getGetStaffB2BCompanyTaskReportsQueryKey({ page, pageSize: 25 }),
+        queryKey: [...getGetStaffB2BCompanyTaskReportsQueryKey({ page, pageSize: 25 }), userId],
         retry: false,
       },
     },
   );
 
   return (
+    <>
+    {import.meta.env.DEV && <CorporateFollowUp reports={reports.isSuccess ? reports.data.items : []} onOpenReports={() => document.getElementById("founder-task-reports-title")?.focus()} />}
     <section className="mmt-panel" aria-labelledby="founder-task-reports-title">
-      <h2 id="founder-task-reports-title"><FileText size={18} aria-hidden="true" />Firma görev ilerleme raporları</h2>
+      <h2 id="founder-task-reports-title" tabIndex={-1}><FileText size={18} aria-hidden="true" />Firma görev ilerleme raporları</h2>
       <p className="mmt-management-sub">Kurucu allowlist erişimiyle sunulan salt okunur kayıtlar. Üye iletişim bilgileri gösterilmez.</p>
       {reports.isPending ? <p className="mmt-empty-state" role="status">Görev raporları yükleniyor…</p> : null}
       {reports.isError ? (
@@ -220,5 +223,6 @@ function FounderTaskReports() {
         </>
       ) : null}
     </section>
+    </>
   );
 }
