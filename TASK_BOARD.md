@@ -114,3 +114,17 @@ Bu bölüm, proje geçmişi ve sohbetler arası devir için **tek güncel kayıt
 - **Özel GitHub deposu (ayrı kaynak):** CIO’nun aktardığı GitHub denetimine göre `mmtalioglu33-glitch/welattr-transport-panel-` uzak `main` ucu `2237858534112b9bb90d3ea96c78f24e93da8aaf`. Depodaki `AI_SHARED_MEMORY.md`, ortak AI köprüsü ve Gemini worker’ı hazırlanmış, migration ve runtime’ı canlı değil olarak tanımlıyor. Bu depo Replit remote’u değil; dosya içeriği Replit kaynak kanıtı olarak kullanılmadı. Bu oturumda özel depoya yetkili yeniden erişim doğrulanmadı.
 - **Render / canlı Gemini:** Aktarılan Render MCP kontrolünde yalnızca `My Workspace` listelenmiş ve çalışma alanı seçilmemiş. Servis, dal, commit ve dağıtım durumu erişim/inceleme bekliyor. Gemini canlı çağrısı doğrulanmadı; bu denetimde provider veya DB çağrısı yapılmadı.
 - **Dal ve push kararı:** `git fetch` Replit’in `.git/FETCH_HEAD` yazma korumasında durdu. Güncel uzak `main` nesneleri alınamadığından taban uyumu veya çakışmasız aktarım kanıtlanmadı. Ayrıca `origin` açık; bu kurum içi özet özel depo kaynaklı bulgular içeriyor. `mmt/ai-collaboration-uets-20261123` oluşturulmadı, commit veya push yapılmadı, `main` ve Render değiştirilmedi. Güvenli sonraki adım: yetkili özel inceleme hedefini ve taşınacak kapsamı kesinleştir; sonra güncel tabanı o hedefte izinli akışla incele.
+
+#### 2026-11-23 — Ek kayıt: Neon envanteri ve özel GitHub denetimi
+
+**Salt okunur Neon envanteri (CIO’nun ilettiği kontrol):** Üç tablo da üç dalda mevcut. Yalnızca sayımlar okundu; satır içerikleri okunmadı. Bu ek yazılırken Replit’ten Neon’a yeniden bağlanılmadı.
+
+| Neon dalı | `ai_memory_entries` | `ai_tasks` | `ai_task_events` |
+|---|---:|---:|---:|
+| `production` | 0 | 1 | 2 |
+| `mmt-connect-pilot` | 11 | 1 | 1 |
+| `welattr-api-test-gemini-pilot` | 0 | 3 | 6 |
+
+- **Belgeyle çelişki:** Render bağlantılı olarak bildirilen açık GitHub deposundaki `docs/AI_SHARED_MEMORY_BRIDGE.md` dosyasının “bu tablolar production’da yok” ifadesi 2026-11-23 Neon envanteriyle çelişiyor. İfade **tarihsel / güncel değil** olarak okunmalı. Açık `main` ve kaynak belge değiştirilmedi. Tablo ve satır sayıları canlı worker veya başarılı Gemini çağrısı kanıtı değildir.
+- **Özel GitHub kaydı (CIO’nun paylaştığı doğrulama):** `mmtalioglu33-glitch/welattr-transport-panel-` deposunda ayrı `audit/cross-system-2026-11-23` dalındaki [`PROJECT_STATE.md`](https://github.com/mmtalioglu33-glitch/welattr-transport-panel-/blob/audit/cross-system-2026-11-23/PROJECT_STATE.md), `6b0a0af670b1e22c80094899333260b7d4f2194d` commit’iyle doğrulanmış olarak bildirildi. Bu SHA, ekten önceki yerel Replit pilot HEAD’i `6b36435191289310f04420567b0450abcfd33f38` ile aynı değildir. Replit pilot geçmişi yerelde korundu; özel proje bulguları nedeniyle Replit’in açık `origin` deposuna push yapılmadı. Özel denetim dalı, Replit’ten oluşturulmuş veya push edilmiş bir dal değildir.
+- **Açık engel — Render:** Workspace seçilmedi; servis, kaynak depo/dal, commit ve dağıtım durumu henüz denetlenmedi. Sonraki güvenli adım, doğru Render workspace seçildikten sonra yalnızca salt okunur eşleşme kontrolüdür. Bu ek için CIO izni yerel dokümantasyon ve yerel Git commit’iyle sınırlıdır.
