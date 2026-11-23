@@ -14,6 +14,8 @@
 - **Kabul ölçütü:** Her hedef ile kod/bağlantı/canlı çalışma kanıtı ayrılır; bilinmeyenler açıkça işaretlenir; üretim ve dış işlem kapıları korunur.
 - **Bağımlılıklar:** Yok.
 - **Durum:** IN_PROGRESS — dokümantasyon alt aşaması hazırlandı; pilot altyapısı ve bağımsız inceleme tamamlanmadı.
+- **Doğrulama durumu:** Yönetişim belgeleri yerel kaynakta mevcut; bağımsız pilot incelemesi doğrulanmadı.
+- **Sonraki adım:** Pilot kapsamını mevcut belgeler üzerinden incele ve açık kabul koşullarını ayrı tut.
 - **CIO onay kapısı:** Bu belge uygulama yetkisi değildir; dış işlem, production, migration veya yayın için ayrıca onay gerekir.
 
 ## TASK-002 — Kanonik GitHub kaynağını doğrulama
@@ -24,6 +26,8 @@
 - **Kabul ölçütü:** Kanonik depo açıkça teyit edilir; pilot branch’in upstream hedefi kararlaştırılır; hiçbir credential belgeye girmez.
 - **Bağımlılıklar:** TASK-001.
 - **Durum:** BLOCKED — önceki yerel yapılandırma gözleminde origin/LFS hedefleri farklı ve pilot upstream’i yok; GitHub’a bağlanıp teyit edilmedi.
+- **Doğrulama durumu:** Bu görevde kanonik depo ve upstream için CIO kararı kayıtlı değil. Aşağıdaki tarihli çapraz denetim, kaynakları ayrı ayrı belgeler.
+- **Sonraki adım:** Özel inceleme hedefini ve kanonik kaynağı açık depoya veri taşımadan teyit et.
 - **CIO onay kapısı:** Remote/upstream değiştirme, push, pull veya merge ayrıca açık onay olmadan yapılmaz.
 
 ## TASK-003 — Gemini bağımsız TASK-001 incelemesi
@@ -34,6 +38,8 @@
 - **Kabul ölçütü:** Gerçek repo erişimi kanıtlanmış olmalı; rapor elde edilmeden “Gemini kontrol etti” denmemeli; Gemini CIO adına karar vermemeli.
 - **Bağımlılıklar:** TASK-001; repo kapsamına erişim gerekiyorsa TASK-002.
 - **Durum:** BLOCKED — Gemini’nin bu Replit deposuna yetkili, salt okunur erişimi doğrulanmadı; mevcut Gemini API kodu repo ajanı erişimi değildir.
+- **Doğrulama durumu:** Bağımsız TASK-001 inceleme raporu bu kayda bağlanmadı.
+- **Sonraki adım:** İzinli inceleme kapsamı belirlenmeden repo veya belge paylaşma.
 - **CIO onay kapısı:** Yeni erişim, model çağrısı veya ücret doğurabilecek işlem için önceden açık onay gerekir.
 
 ## TASK-004 — Pilot DB, sahiplik ve kuyruk için salt okunur doğrulama
@@ -44,6 +50,8 @@
 - **Kabul ölçütü:** Production olmadığı kanıtlanmalı; hiçbir yazma/migration yapılmamalı; `QUEUED` kayıtlarının işlenme yolu ve sahibi açık olmalı.
 - **Bağımlılıklar:** TASK-001; kanonik kaynak için TASK-002; inceleme gerekiyorsa TASK-003.
 - **Durum:** BLOCKED — pilot bağlantısı bu uygulama tarafından doğrulanmadı; `requireVerifiedPilot()` kapalı.
+- **Doğrulama durumu:** Tarihli Neon envanteri var; bu uygulamanın çalışma zamanı hedefi ve kuyruk sonucu bu görevde doğrulanmadı.
+- **Sonraki adım:** CIO izniyle, yalnızca hedef pilotun çalışma zamanı eşleşmesini salt okunur doğrula.
 - **CIO onay kapısı:** Salt okunur bağlantı denetimi dahi ayrı izin gerektirir; üretim DB değişikliği bu kapsamda değildir.
 
 ## TASK-005 — Ortak görev ve rapor akışını hazırlama
@@ -54,6 +62,8 @@
 - **Kabul ölçütü:** İnsan onayı son kapı olur; mock testler dış bağlantısız çalışır; gerçek yazma yalnızca onaylanmış non-production pilotla sınırlandırılır.
 - **Bağımlılıklar:** TASK-002, TASK-003 ve TASK-004.
 - **Durum:** BLOCKED — ortak provider çağrısı ve kalıcı yazma mevcut pilot kapısında duruyor.
+- **Doğrulama durumu:** Yerel simülasyon ve manuel inceleme kodu canlı sağlayıcı veya kalıcı ortak yazma kanıtı değildir.
+- **Sonraki adım:** Önce TASK-002, TASK-003 ve TASK-004 bağımlılıklarını incele; mevcut yazma kapısını açma.
 - **CIO onay kapısı:** Yeni ücretli çağrı, DB yazımı, migration veya canlı davranış ayrı ayrı onaylanır.
 
 ## TASK-006 — Kanıt, bağımsız kontrol ve CIO kabulü
@@ -64,6 +74,7 @@
 - **Kabul ölçütü:** Hiçbir başarı iddiası çalıştırılmamış teste veya doğrulanmamış bağlantıya dayanmaz; onay incelenen sürüme bağlıdır.
 - **Bağımlılıklar:** TASK-005.
 - **Durum:** NOT STARTED.
+- **Sonraki adım:** TASK-005 sonrası gerçek doğrulama çıktıları ve bağımsız inceleme hazır olunca CIO kabulüne sun.
 - **CIO onay kapısı:** Production migration, Render deploy, push/merge ve canlıya geçiş için ayrı açık CIO kararı gerekir.
 
 ## Önceki TASK-001 checkpoint — tarihsel kayıt
@@ -106,6 +117,12 @@ Bu bölüm, proje geçmişi ve sohbetler arası devir için **tek güncel kayıt
 | 2026-11-23 | Replit / GitHub / Render çapraz denetimi ve güvenli Git inceleme kararı | Mehmet (kapsam ve aktarılan GitHub/Render bulguları); Replit (yerel Git ve `origin` salt okunur kontrolü) | Aşağıdaki çapraz denetim özeti | Yerel commit’ler doğrulandı; inceleme dalı ve push bekletildi | İnceleme talimatı var; özel kaynak bilgisini açık depoya taşıma ve canlıya geçiş yetkisi yok | Önce özel inceleme hedefi ile katkı kaynağını doğrula |
 
 **Her Replit görevinin sonunda:** Bu tabloya tarih, yapılan iş/değişen modül ve karar, katkı sahibi veya bilgi kaynağı, dosya/commit veya test kanıtı, doğrulama düzeyi ve açık risk, CIO onayı durumu ve tek sonraki adımı ekle. Aynı iş için tekrar kayıt açmak yerine mevcut satırı güncelle; önemli karar değişikliklerinin önceki gerekçesini ve delilini koru. Commit henüz yoksa dosya yolu ver; test çalışmadıysa bunu yaz. Gizli değer, kişisel belge içeriği veya kimlik bilgisi ekleme.
+
+### 2026-11-23 — CIO kontrol merkezi önizlemesi
+
+| Tarih | Çalışma / karar | Kaynak veya katkı | Modül / kanıt | Durum ve açık risk | CIO onayı | Sonraki adım |
+|---|---|---|---|---|---|---|
+| 2026-11-23 | Mevcut kurucu paneline görev, ortak devir ve bağlantı kanıtı görünümü eklendi | CIO (kapsam), Replit (uygulama) | `staff-workspace.tsx`, `cio-control-center.tsx`, `GET /api/staff/cio/task-board`; bu dosya tek kaynaktır | Yerel geliştirme çalışması; test çalıştırılmadı. Gerçek CIO oturumu ve harici sistem bağlantıları bu çalışma kapsamında doğrulanmadı. Firma raporları ayrı PostgreSQL API kaynağında kalır. | Geliştirme kapsamı; yayın ve dış işlem onayı yok | Mevcut CIO oturumuyla önizlemede görev ve devir kaydının açıldığını kontrol et |
 
 ### 2026-11-23 — Çapraz sistem denetimi (kurum içi devir)
 

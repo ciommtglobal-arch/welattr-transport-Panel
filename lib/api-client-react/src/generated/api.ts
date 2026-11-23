@@ -98,6 +98,7 @@ import type {
   GetB2BReportReviewQueueParams,
   GetB2BRequestReviewQueueParams,
   GetB2BRequestsParams,
+  GetCioTaskBoard200,
   GetCompanyInstructionsParams,
   GetCompanyRecordStatusParams,
   GetConstructionCatalogParams,
@@ -10829,6 +10830,83 @@ export function useGetStaffFounderMatch<TData = Awaited<ReturnType<typeof getSta
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetStaffFounderMatchQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCioTaskBoardUrl = () => {
+
+
+
+
+  return `/api/staff/cio/task-board`
+}
+
+/**
+ * @summary Read the canonical project task board in the founder-only development preview
+ */
+export const getCioTaskBoard = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetCioTaskBoard200> => {
+
+  return customFetch<GetCioTaskBoard200>(getGetCioTaskBoardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCioTaskBoardQueryKey = () => {
+    return [
+    `/api/staff/cio/task-board`
+    ] as const;
+    }
+
+
+export const getGetCioTaskBoardQueryOptions = <TData = Awaited<ReturnType<typeof getCioTaskBoard>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCioTaskBoard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCioTaskBoardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCioTaskBoard>>> = ({ signal }) => getCioTaskBoard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCioTaskBoard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCioTaskBoardQueryResult = NonNullable<Awaited<ReturnType<typeof getCioTaskBoard>>>
+export type GetCioTaskBoardQueryError = ErrorType<void>
+
+
+/**
+ * @summary Read the canonical project task board in the founder-only development preview
+ */
+
+export function useGetCioTaskBoard<TData = Awaited<ReturnType<typeof getCioTaskBoard>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCioTaskBoard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCioTaskBoardQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

@@ -3184,6 +3184,30 @@ paths:
           description: Authentication required
         "404":
           description: Not available in this environment
+  /staff/cio/task-board:
+    get:
+      operationId: getCioTaskBoard
+      tags: [staff-profiles]
+      summary: Read the canonical project task board in the founder-only development preview
+      responses:
+        "200":
+          description: Current project document, read from the workspace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [source, markdown]
+                properties:
+                  source: {type: string}
+                  markdown: {type: string, minLength: 1, maxLength: 262144}
+        "401":
+          description: Authentication required
+        "403":
+          description: Founder access required
+        "404":
+          description: Not available in this environment
+        "503":
+          description: Task board file unavailable
   /staff/operations-desk:
     get:
       operationId: getOperationsDesk

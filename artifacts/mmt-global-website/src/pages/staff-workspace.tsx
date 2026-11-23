@@ -5,10 +5,12 @@ import {
   getGetStaffFounderMatchQueryKey,
   getGetStaffB2BCompanyTaskReportsQueryKey,
   getGetStaffTrialTasksQueryKey,
+  getGetCioTaskBoardQueryKey,
   useGetStaffAccess,
   useGetStaffFounderMatch,
   useGetStaffB2BCompanyTaskReports,
   useGetStaffTrialTasks,
+  useGetCioTaskBoard,
 } from "@workspace/api-client-react";
 import { ChevronLeft, ChevronRight, ClipboardCheck, FileText, MapPinned, RefreshCw, Truck, UsersRound } from "lucide-react";
 import { Link, Redirect } from "wouter";
@@ -19,6 +21,8 @@ import { GmailIntake } from "@/components/gmail-intake";
 import { OfficialNotices } from "@/components/official-notices";
 import { ManagementFlow } from "@/components/mmt-management-flow";
 import { ManualGeminiReview } from "@/components/manual-gemini-review";
+import { CioControlCenter } from "@/components/cio-control-center";
+import { projectCioTaskBoard } from "@/lib/cio-task-board";
 
 function AccessLoading() {
   return <main className="mmt-management-page"><p className="mmt-note">Yetki kontrol ediliyor…</p></main>;
@@ -115,7 +119,7 @@ const founderPanels = [
   {
     title: "Çelik Kubbe / MMT Nexus",
     icon: ClipboardCheck,
-    text: "Shopify rezervasyon ve finansman ilgi kayıtları; otomatik onay veya para aktarımı yoktur.",
+    text: "Shopify kaynaklı rezervasyon ve finansman ilgi kayıtlarının denetimi. Canlı sipariş akışı, otomatik onay veya para aktarımı sunmaz.",
     href: "/staff/nexus-denetim",
     link: "Denetim masasını aç",
   },
@@ -167,6 +171,7 @@ export function FounderDashboard() {
           <Link href="/" className="mmt-brand">MMT <span>GLOBAL</span></Link>
           <nav className="mmt-management-nav" aria-label="Kurucu çalışma alanı">
             <Link href="/staff/yonetim-paneli" aria-current="page">Genel bakış</Link>
+            {import.meta.env.DEV && <a href="#cio-kontrol-merkezi">CIO kontrol merkezi</a>}
             <Link href="/staff/b2b-dogrulamalar">Firma doğrulaması</Link>
             <Link href="/staff/medya-merkezi">Medya Merkezi</Link>
             <Link href="/staff/insaat-teklifleri">İnşaat teklifleri</Link>
@@ -185,12 +190,18 @@ export function FounderDashboard() {
         <div className="mmt-management-header">
           <div>
             <p className="mmt-kicker">Kurucu çalışma alanı</p>
-            <h1 className="mmt-management-title">Yönetim görünümü</h1>
-            <p className="mmt-management-sub">Mevcut araçlara hızlı erişim. Bu özet canlı metrik veya küresel iş kuyruğu sunmaz.</p>
+            <h1 className="mmt-management-title">{import.meta.env.DEV ? "MMT Connect · CIO Kontrol Merkezi" : "Yönetim görünümü"}</h1>
+            <p className="mmt-management-sub">{import.meta.env.DEV
+              ? "Proje görevleri, ortak devir kaydı ve mevcut firma raporları. Dış sistem bağlantıları kanıtlanmadıkça doğrulanmış gösterilmez."
+              : "Mevcut araçlara hızlı erişim. Bu özet canlı metrik veya küresel iş kuyruğu sunmaz."}</p>
           </div>
           <span className="mmt-user">Kurucu</span>
         </div>
-        <div className="mmt-dashboard-grid">
+        {import.meta.env.DEV && <FounderTaskReports key={userId} userId={userId} />}
+        <section className="mt-5" aria-labelledby="founder-operations-title">
+          <h2 id="founder-operations-title" className="mb-3 text-xl font-semibold">Şirket operasyonları</h2>
+          <p className="mmt-management-sub mb-3">Bu ekranların işlemleri ve yetkileri birbirinden ayrıdır. Kartlar ortak kuyruk veya otomatik CIO kararı oluşturmaz.</p>
+          <div className="mmt-dashboard-grid">
           {founderPanels.map(({ title, icon: Icon, text, href, link }) => (
             <section className="mmt-panel" key={title}>
               <h2><Icon size={18} aria-hidden="true" />{title}</h2>
@@ -198,8 +209,9 @@ export function FounderDashboard() {
               <Link href={href} className="mmt-action-link">{link} <span aria-hidden="true">→</span></Link>
             </section>
           ))}
-        </div>
-        <FounderTaskReports key={userId} userId={userId} />
+          </div>
+        </section>
+        {!import.meta.env.DEV && <FounderTaskReports key={userId} userId={userId} />}
         {import.meta.env.DEV && <FounderMatchCheck />}
         {import.meta.env.DEV ? <FounderTrialCandidates /> : null}
         <p className="mmt-note">Erişim, mevcut personel rolü ve kapsamıyla sınırlıdır. Bu sayfa yeni yetki sağlamaz.</p>
@@ -215,6 +227,7 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
     {
       query: {
         queryKey: [...getGetStaffB2BCompanyTaskReportsQueryKey({ page, pageSize: 25 }), userId],
+        refetchOnMount: "always",
         retry: false,
       },
     },
@@ -223,6 +236,7 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
   return (
     <>
     {import.meta.env.DEV && <>
+      <FounderProjectBoard userId={userId} reportConnection={reports.isPending ? "loading" : reports.isSuccess ? "verified" : "unverified"} />
       <ManagementFlow />
       <OfficialNotices key={userId} userId={userId} />
       <CorporateFollowUp userId={userId} reports={reports.isSuccess ? reports.data.items : []} onOpenReports={() => document.getElementById("founder-task-reports-title")?.focus()} />
@@ -268,5 +282,30 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
       ) : null}
     </section>
     </>
+  );
+}
+
+function FounderProjectBoard({ userId, reportConnection }: {
+  userId: string | null | undefined;
+  reportConnection: "loading" | "verified" | "unverified";
+}) {
+  const board = useGetCioTaskBoard({
+    query: {
+      queryKey: [...getGetCioTaskBoardQueryKey(), userId],
+      enabled: Boolean(userId),
+      refetchOnMount: "always",
+      gcTime: 0,
+      retry: false,
+      select: ({ source, markdown }) => projectCioTaskBoard(source, markdown),
+    },
+  });
+  return (
+    <div id="cio-kontrol-merkezi">
+      <CioControlCenter
+        board={board.isSuccess ? { state: "ready", ...board.data } : { state: board.isError ? "error" : "loading" }}
+        retry={() => void board.refetch()}
+        reportConnection={reportConnection}
+      />
+    </div>
   );
 }

@@ -159,6 +159,7 @@ export * from './getB2BListingsParams';
 export * from './getB2BReportReviewQueueParams';
 export * from './getB2BRequestReviewQueueParams';
 export * from './getB2BRequestsParams';
+export * from './getCioTaskBoard200';
 export * from './getCompanyInstructionsParams';
 export * from './getCompanyRecordStatusParams';
 export * from './getConstructionCatalogParams';

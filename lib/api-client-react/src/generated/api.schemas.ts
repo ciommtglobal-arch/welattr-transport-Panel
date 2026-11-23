@@ -5194,6 +5194,15 @@ export type GetStaffFounderMatch200 = {
   status: GetStaffFounderMatch200Status;
 };
 
+export type GetCioTaskBoard200 = {
+  source: string;
+  /**
+     * @minLength 1
+     * @maxLength 262144
+     */
+  markdown: string;
+};
+
 export type GetLimitApplicationsParams = {
 status?: LimitApplicationStatus;
 /**

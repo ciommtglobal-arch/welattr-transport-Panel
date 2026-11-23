@@ -5695,6 +5695,19 @@ export const GetStaffFounderMatchResponse = zod.object({
 
 
 /**
+ * @summary Read the canonical project task board in the founder-only development preview
+ */
+export const getCioTaskBoardResponseMarkdownMax = 262144;
+
+
+
+export const GetCioTaskBoardResponse = zod.object({
+  "source": zod.string(),
+  "markdown": zod.string().min(1).max(getCioTaskBoardResponseMarkdownMax)
+})
+
+
+/**
  * @summary Operasyon koordinasyon masası yetkisini ve kapsamını döndürür
  */
 export const GetOperationsDeskResponse = zod.object({

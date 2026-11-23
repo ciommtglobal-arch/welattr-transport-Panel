@@ -75,6 +75,8 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      // Preserve Vite defaults; this document belongs behind the founder API.
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/TASK_BOARD.md'],
     },
   },
   preview: {

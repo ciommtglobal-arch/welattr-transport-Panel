@@ -1,4 +1,8 @@
 import { Router, type IRouter } from "express";
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
+import { resolve } from "node:path";
+import { GetCioTaskBoardResponse } from "@workspace/api-zod";
 import {
   db,
   staffProfilesTable,
@@ -55,6 +59,45 @@ router.get("/staff/access/founder-check", (req, res): void => {
   const userId = requireUser(req, res);
   if (!userId) return;
   res.json({ status: founderMatch(userId) });
+});
+
+router.get("/staff/cio/task-board", async (req, res): Promise<void> => {
+  res.set("Cache-Control", "private, no-store");
+  if (process.env.NODE_ENV !== "development" || process.env.REPLIT_DEPLOYMENT !== undefined) {
+    res.sendStatus(404);
+    return;
+  }
+  const userId = requireUser(req, res);
+  if (!userId) return;
+  if (founderMatch(userId) !== "match") {
+    res.status(403).json({ error: "Kurucu erişimi gerekiyor." });
+    return;
+  }
+  // The managed API workflow starts in artifacts/api-server. Never accept a client path.
+  const source = "TASK_BOARD.md";
+  try {
+    const file = await open(resolve(process.cwd(), "../..", source), constants.O_RDONLY | constants.O_NOFOLLOW);
+    let markdown: string;
+    try {
+      const maxBytes = 262_144;
+      const stat = await file.stat();
+      if (!stat.isFile() || stat.size === 0 || stat.size > maxBytes) throw new Error();
+      const buffer = Buffer.alloc(stat.size + 1);
+      let offset = 0;
+      while (offset < buffer.length) {
+        const { bytesRead } = await file.read(buffer, offset, buffer.length - offset, offset);
+        if (!bytesRead) break;
+        offset += bytesRead;
+      }
+      if (offset !== stat.size) throw new Error();
+      markdown = buffer.subarray(0, offset).toString("utf8");
+    } finally {
+      await file.close();
+    }
+    res.json(GetCioTaskBoardResponse.parse({ source, markdown }));
+  } catch {
+    if (!res.headersSent) res.status(503).json({ error: "Proje görev kaydı okunamadı." });
+  }
 });
 
 function serializeProfile(profile: StaffProfile) {

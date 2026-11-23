@@ -51,6 +51,7 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/TASK_BOARD.md"],
     },
   },
   preview: {
