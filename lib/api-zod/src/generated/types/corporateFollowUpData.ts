@@ -12,6 +12,7 @@ import type { CorporateFollowUpDataComplianceStatus } from './corporateFollowUpD
 import type { CorporateFollowUpDataRisk } from './corporateFollowUpDataRisk';
 import type { CorporateFollowUpDataScope } from './corporateFollowUpDataScope';
 import type { CorporateFollowUpDataStatus } from './corporateFollowUpDataStatus';
+import type { OfficialNotice } from './officialNotice';
 
 export interface CorporateFollowUpData {
   scope: CorporateFollowUpDataScope;
@@ -70,4 +71,5 @@ export interface CorporateFollowUpData {
   task?: string;
   compliance?: CorporateFollowUpDataCompliance;
   complianceStatus?: CorporateFollowUpDataComplianceStatus;
+  notice?: OfficialNotice;
 }

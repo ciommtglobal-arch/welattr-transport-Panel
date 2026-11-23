@@ -45,6 +45,21 @@ export const followUpSave = SaveCorporateFollowUpBody.extend({
   }
   if (data.task && !/^[1-9]\d{0,9}:[1-9]\d{0,9}$/.test(data.task)) fail("Görev bağlantısı geçersiz.");
   if (data.scope === "personal" && data.task) fail("Kişisel kayıt şirket görevine bağlanamaz.");
+  const notice = data.notice;
+  if (notice) {
+    if (data.category !== "corporate" || data.scope !== "company" || data.task) fail("Tebligat yalnız şirket takibinde ve görev bağlantısı olmadan kaydedilebilir.");
+    if (!data.institution?.trim() || !notice.addressee.trim()) fail("Gönderen kurum ve muhatap gerekli.");
+    if (notice.document) {
+      const { name, archiveReference, deliveredOn, servedOn, deadlineCandidateOn, deadlineSource } = notice.document;
+      if (!name.trim() || !archiveReference.trim() || /https?:|[?#]/i.test(archiveReference)) fail("Bağlantı veya giriş bilgisi yerine özel arşivdeki belge referansını girin.");
+      for (const value of [deliveredOn, servedOn, deadlineCandidateOn]) {
+        if (value !== undefined && !z.iso.date().safeParse(value).success) fail("Belge tarihini kontrol edin.");
+      }
+      if (Boolean(deadlineCandidateOn) !== Boolean(deadlineSource)) fail("Süre adayı ve belge kaynağını birlikte belirtin.");
+    } else if (!["new", "document_pending"].includes(notice.phase)) fail("Asıl belge bağlanmadan kayıt belge bekliyor durumunda kalır.");
+    if (notice.email && !z.iso.datetime({ offset: true }).safeParse(notice.email.receivedAt).success) fail("Bildirim alınma zamanını kontrol edin.");
+    if (data.dueDate || data.objectionDeadline) fail("Tebligat için otomatik yasal süre kaydedilemez.");
+  }
   if (data.category === "compliance") {
     if (data.scope !== "company" || !data.compliance || !data.complianceStatus) fail("Şirket uyumu için kontrol başlığı ve durum zorunlu.");
     if (data.complianceStatus === "evidence_recorded" && !data.evidenceName?.trim() && !data.evidence) fail("Kanıt adı veya bağlantısı ekleyin.");

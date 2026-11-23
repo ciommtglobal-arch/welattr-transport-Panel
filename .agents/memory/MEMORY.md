@@ -55,3 +55,4 @@
 - [Otomasyon bütçesi](logistics-automation-budget.md) — Kullanıcı lojistik otomasyonu için aylık 40 USD seviyesini kabul etti; uygulanmış harcama limiti değildir.
 - [Market ingestion scope](market-ingestion-boundary.md) — Consent-controlled structured ingestion first; installing a route does not activate a market source.
 - [Ortak AI masası yetkisi](shared-ai-desk-authority.md) — Model çağrıları yalnız açık kullanıcı seçimiyle; karşılaştırma ayrı eylem, CIO kararı bağımsızdır.
+- [Resmî tebligat ve imza sınırı](official-notice-boundaries.md) — Bildirim asıl belge değildir; süre adayını ayır, bağlayıcı işlemde geçerli CIO imzası olmadan dur.

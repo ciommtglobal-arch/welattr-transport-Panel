@@ -24,7 +24,8 @@ const labels: Record<string, string> = {
   attachment: "Haciz türü", task: "Görev", compliance: "Uyum başlığı", complianceStatus: "Uyum durumu",
 };
 function Values({ data }: { data: Data }) {
-  const display = { ...data, scope: scopes[data.scope], category: categories[data.category], status: statuses[data.status],
+  const { notice: _, ...fields } = data;
+  const display = { ...fields, scope: scopes[data.scope], category: categories[data.category], status: statuses[data.status],
     risk: risks[data.risk], isTest: data.isTest ? "Evet" : "Hayır", attachment: data.attachment && attachments[data.attachment],
     amount: data.amount && reportedAmount(data.amount, data.verifiedOn ?? ""), compliance: data.compliance && complianceTypes[data.compliance],
     complianceStatus: data.complianceStatus && complianceStatuses[data.complianceStatus] };
@@ -86,7 +87,7 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
       await query.refetch();
     });
   }
-  const visible = (query.isSuccess ? query.data : []).filter(row => row.data.scope === scope && row.data.category === category);
+  const visible = (query.isSuccess ? query.data : []).filter(row => !row.data.notice && row.data.scope === scope && row.data.category === category);
   return <section className="mmt-panel mt-5" aria-labelledby="corporate-follow-up-title">
     <h2 id="corporate-follow-up-title">Kurumsal evrak, iş, icra ve bloke takibi</h2>
     <p className="mmt-management-sub">Kurucuya özel geliştirme alanı. Evrak yükleme, resmî kurum erişimi, e-imza, ödeme ve gönderim kapalı. Kanıt adı ve bağlantısı yalnız takip kaydıdır.</p>

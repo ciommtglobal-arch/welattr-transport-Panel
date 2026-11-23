@@ -1,0 +1,10 @@
+# Resmî tebligatlar · kapalı geliştirme
+
+Tebligat bölümü mevcut kurucu oturumunu ve geliştirme veritabanı kapısını kullanır. E-posta bildiriminin kayıt zamanı, asıl belgeye bağlanan arşiv referansı ve SHA-256 özetinden ayrıdır. Asıl dosya yüklenmez ve imzası doğrulanmaz. UTF-8 metinden yalnızca açıkça etiketlenmiş alanlar önerilir; PDF’de yalnızca dosya özeti alınır. Tarih adayının kaynağı sürümle saklanır. Sistem tebliğ tarihi üzerinden süre hesaplamaz. Paneldeki öncelik ve hatırlatma yalnız kayıtlı aday tarihe göre çalışır; arka plan bildirimi veya şirket görevine otomatik atama değildir.
+
+## Bağlantı ve imza sınırları
+
+- **Gmail:** mevcut salt okunur OAuth akışı için [Gmail alımı](./gmail-intake.md) adımlarını kullanın. E-posta bildirimi, resmî belgenin ya da gönderici kimliğinin kanıtı değildir. Otomatik olay alımı için ayrıca yetkili Gmail `watch`/Pub/Sub kurulumu, doğrulanmış bildirim kaynağı, kalıcı ve mükerrer işlemden korunan olay takibi, yenilenen izin ve yalnız izinli etiketten/göndericiden veri alımı gerekir. Mevcut elle kontrol akışı otomatik olay alımı değildir.
+- **PTT UETS:** [Resmî entegrasyon başvurusu](https://www.ptt.gov.tr/basvuru-entegrasyon) ve test ortamı gerekir. Talep edilecek kapsam kuruma ait UETS hesabından gelen tebligatı alma yetkisidir. Resmî dokümanın yayımlanması bu kuruma erişim vermez. Portal otomasyonu yoktur.
+- **Dijital imza:** panelin CIO kararı yalnız incelenen veri sürümü ve özetiyle ilişkilidir. Geçerli imza doğrulayıcısı ve yetkili gönderim kanalı bağlanmadan dış işlem yolu yoktur. Gelecekte imza doğrulaması belge, işlem, hedef ve sürüm özetiyle birlikte imzalayanın yetkisini, sertifika zincirini, zaman/geçerlilik/iptal koşullarını doğrulamalı; belirsizlikte işlemi reddetmelidir. İmza cihazı, PIN, OTP ve özel anahtar uygulamaya alınmaz.
+- **Denetim:** uygulama değişiklikleri aktör, UTC zaman, önceki değer ve sürüm özetiyle yeni olay olarak ekler; eski olayı güncelleyen UI/API yoktur. Veritabanı yöneticisine karşı değiştirilemez veya haricî zaman damgalı bir denetim deposu doğrulanmamıştır.

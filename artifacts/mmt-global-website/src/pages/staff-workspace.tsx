@@ -16,6 +16,7 @@ import "@/styles/mmt-corporate.css";
 import { FounderTrialCandidates } from "@/pages/staff-trial";
 import { CorporateFollowUp } from "@/components/corporate-follow-up";
 import { GmailIntake } from "@/components/gmail-intake";
+import { OfficialNotices } from "@/components/official-notices";
 import { ManualGeminiReview } from "@/components/manual-gemini-review";
 
 function AccessLoading() {
@@ -169,6 +170,7 @@ export function FounderDashboard() {
             <Link href="/staff/medya-merkezi">Medya Merkezi</Link>
             <Link href="/staff/insaat-teklifleri">İnşaat teklifleri</Link>
             <Link href="/staff/lojistik-ilanlari">Lojistik İlanları</Link>
+            {import.meta.env.DEV && <a href="#official-notices" data-testid="link-official-notices">Resmî Tebligatlar</a>}
             {import.meta.env.DEV ? <Link href="/staff/iletisim-masasi" data-testid="link-communication-desk">İletişim Masası (önizleme)</Link> : null}
             {import.meta.env.DEV ? <Link href="/staff/iletisim-masasi/simulasyon" data-testid="link-three-agent-simulation">İletişim Masası · yerel üç ajan simülasyonu</Link> : null}
             {import.meta.env.DEV ? <Link href="/staff/finance-analysis" data-testid="link-finance-analysis">Finans Analizi (kapalı pilot)</Link> : null}
@@ -216,6 +218,7 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
   return (
     <>
     {import.meta.env.DEV && <>
+      <OfficialNotices key={userId} userId={userId} />
       <CorporateFollowUp userId={userId} reports={reports.isSuccess ? reports.data.items : []} onOpenReports={() => document.getElementById("founder-task-reports-title")?.focus()} />
       <GmailIntake userId={userId} />
     </>}

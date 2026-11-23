@@ -5003,6 +5003,33 @@ components:
         messages:
           type: array
           items: {$ref: "#/components/schemas/GmailIntakeMessage"}
+    OfficialNoticeDocument:
+      type: object
+      additionalProperties: false
+      required: [name, sha256, archiveReference]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 150}
+        sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        archiveReference: {type: string, minLength: 1, maxLength: 150}
+        deliveredOn: {type: string, description: "Source document date in YYYY-MM-DD."}
+        servedOn: {type: string, description: "Source document date in YYYY-MM-DD; not a computed legal date."}
+        deadlineCandidateOn: {type: string, description: "Explicit candidate date from the source document, pending legal review."}
+        deadlineSource: {type: string, enum: [document_label, manual_document_review]}
+    OfficialNotice:
+      type: object
+      additionalProperties: false
+      required: [source, addressee, phase]
+      properties:
+        source: {type: string, enum: [uets, notary]}
+        addressee: {type: string, minLength: 1, maxLength: 150}
+        phase: {type: string, enum: [new, document_pending, reviewing, action_pending, completed]}
+        email:
+          type: object
+          additionalProperties: false
+          required: [receivedAt]
+          properties:
+            receivedAt: {type: string, description: "ISO 8601 receipt timestamp with explicit offset."}
+        document: {$ref: "#/components/schemas/OfficialNoticeDocument"}
     CorporateFollowUpData:
       type: object
       additionalProperties: false
@@ -5034,6 +5061,7 @@ components:
         task: {type: string, maxLength: 24}
         compliance: {type: string, enum: [mersis, gib, sgk, tio]}
         complianceStatus: {type: string, enum: [pending, missing, evidence_recorded, not_applicable]}
+        notice: {$ref: "#/components/schemas/OfficialNotice"}
     CorporateFollowUpSave:
       type: object
       additionalProperties: false

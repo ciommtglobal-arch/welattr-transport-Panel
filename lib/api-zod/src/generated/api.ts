@@ -4789,6 +4789,13 @@ export const listCorporateFollowUpResponseDataEvidenceMax = 500;
 
 export const listCorporateFollowUpResponseDataTaskMax = 24;
 
+export const listCorporateFollowUpResponseDataNoticeAddresseeMax = 150;
+
+export const listCorporateFollowUpResponseDataNoticeDocumentNameMax = 150;
+
+export const listCorporateFollowUpResponseDataNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const listCorporateFollowUpResponseDataNoticeDocumentArchiveReferenceMax = 150;
+
 export const listCorporateFollowUpResponsePreviousTitleMax = 120;
 
 export const listCorporateFollowUpResponsePreviousReferenceMax = 80;
@@ -4824,6 +4831,13 @@ export const listCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
 export const listCorporateFollowUpResponsePreviousEvidenceMax = 500;
 
 export const listCorporateFollowUpResponsePreviousTaskMax = 24;
+
+export const listCorporateFollowUpResponsePreviousNoticeAddresseeMax = 150;
+
+export const listCorporateFollowUpResponsePreviousNoticeDocumentNameMax = 150;
+
+export const listCorporateFollowUpResponsePreviousNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const listCorporateFollowUpResponsePreviousNoticeDocumentArchiveReferenceMax = 150;
 
 
 
@@ -4862,7 +4876,24 @@ export const ListCorporateFollowUpResponseItem = zod.object({
   "evidence": zod.string().max(listCorporateFollowUpResponseDataEvidenceMax).optional(),
   "task": zod.string().max(listCorporateFollowUpResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(listCorporateFollowUpResponseDataNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(listCorporateFollowUpResponseDataNoticeDocumentNameMax),
+  "sha256": zod.string().regex(listCorporateFollowUpResponseDataNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(listCorporateFollowUpResponseDataNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }),
   "previous": zod.object({
   "scope": zod.enum(['personal', 'company']),
@@ -4890,7 +4921,24 @@ export const ListCorporateFollowUpResponseItem = zod.object({
   "evidence": zod.string().max(listCorporateFollowUpResponsePreviousEvidenceMax).optional(),
   "task": zod.string().max(listCorporateFollowUpResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(listCorporateFollowUpResponsePreviousNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(listCorporateFollowUpResponsePreviousNoticeDocumentNameMax),
+  "sha256": zod.string().regex(listCorporateFollowUpResponsePreviousNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(listCorporateFollowUpResponsePreviousNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }).optional(),
   "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
 })
@@ -4934,6 +4982,13 @@ export const saveCorporateFollowUpBodyDataEvidenceMax = 500;
 
 export const saveCorporateFollowUpBodyDataTaskMax = 24;
 
+export const saveCorporateFollowUpBodyDataNoticeAddresseeMax = 150;
+
+export const saveCorporateFollowUpBodyDataNoticeDocumentNameMax = 150;
+
+export const saveCorporateFollowUpBodyDataNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const saveCorporateFollowUpBodyDataNoticeDocumentArchiveReferenceMax = 150;
+
 
 
 export const SaveCorporateFollowUpBody = zod.object({
@@ -4965,7 +5020,24 @@ export const SaveCorporateFollowUpBody = zod.object({
   "evidence": zod.string().max(saveCorporateFollowUpBodyDataEvidenceMax).optional(),
   "task": zod.string().max(saveCorporateFollowUpBodyDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(saveCorporateFollowUpBodyDataNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(saveCorporateFollowUpBodyDataNoticeDocumentNameMax),
+  "sha256": zod.string().regex(saveCorporateFollowUpBodyDataNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(saveCorporateFollowUpBodyDataNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 })
 })
 
@@ -5005,6 +5077,13 @@ export const saveCorporateFollowUpResponseDataEvidenceMax = 500;
 
 export const saveCorporateFollowUpResponseDataTaskMax = 24;
 
+export const saveCorporateFollowUpResponseDataNoticeAddresseeMax = 150;
+
+export const saveCorporateFollowUpResponseDataNoticeDocumentNameMax = 150;
+
+export const saveCorporateFollowUpResponseDataNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const saveCorporateFollowUpResponseDataNoticeDocumentArchiveReferenceMax = 150;
+
 export const saveCorporateFollowUpResponsePreviousTitleMax = 120;
 
 export const saveCorporateFollowUpResponsePreviousReferenceMax = 80;
@@ -5040,6 +5119,13 @@ export const saveCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
 export const saveCorporateFollowUpResponsePreviousEvidenceMax = 500;
 
 export const saveCorporateFollowUpResponsePreviousTaskMax = 24;
+
+export const saveCorporateFollowUpResponsePreviousNoticeAddresseeMax = 150;
+
+export const saveCorporateFollowUpResponsePreviousNoticeDocumentNameMax = 150;
+
+export const saveCorporateFollowUpResponsePreviousNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const saveCorporateFollowUpResponsePreviousNoticeDocumentArchiveReferenceMax = 150;
 
 
 
@@ -5078,7 +5164,24 @@ export const SaveCorporateFollowUpResponse = zod.object({
   "evidence": zod.string().max(saveCorporateFollowUpResponseDataEvidenceMax).optional(),
   "task": zod.string().max(saveCorporateFollowUpResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(saveCorporateFollowUpResponseDataNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(saveCorporateFollowUpResponseDataNoticeDocumentNameMax),
+  "sha256": zod.string().regex(saveCorporateFollowUpResponseDataNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(saveCorporateFollowUpResponseDataNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }),
   "previous": zod.object({
   "scope": zod.enum(['personal', 'company']),
@@ -5106,7 +5209,24 @@ export const SaveCorporateFollowUpResponse = zod.object({
   "evidence": zod.string().max(saveCorporateFollowUpResponsePreviousEvidenceMax).optional(),
   "task": zod.string().max(saveCorporateFollowUpResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousNoticeDocumentNameMax),
+  "sha256": zod.string().regex(saveCorporateFollowUpResponsePreviousNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }).optional(),
   "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
 })
@@ -5183,6 +5303,13 @@ export const getCorporateFollowUpHistoryResponseDataEvidenceMax = 500;
 
 export const getCorporateFollowUpHistoryResponseDataTaskMax = 24;
 
+export const getCorporateFollowUpHistoryResponseDataNoticeAddresseeMax = 150;
+
+export const getCorporateFollowUpHistoryResponseDataNoticeDocumentNameMax = 150;
+
+export const getCorporateFollowUpHistoryResponseDataNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const getCorporateFollowUpHistoryResponseDataNoticeDocumentArchiveReferenceMax = 150;
+
 export const getCorporateFollowUpHistoryResponsePreviousTitleMax = 120;
 
 export const getCorporateFollowUpHistoryResponsePreviousReferenceMax = 80;
@@ -5218,6 +5345,13 @@ export const getCorporateFollowUpHistoryResponsePreviousEvidenceNameMax = 150;
 export const getCorporateFollowUpHistoryResponsePreviousEvidenceMax = 500;
 
 export const getCorporateFollowUpHistoryResponsePreviousTaskMax = 24;
+
+export const getCorporateFollowUpHistoryResponsePreviousNoticeAddresseeMax = 150;
+
+export const getCorporateFollowUpHistoryResponsePreviousNoticeDocumentNameMax = 150;
+
+export const getCorporateFollowUpHistoryResponsePreviousNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const getCorporateFollowUpHistoryResponsePreviousNoticeDocumentArchiveReferenceMax = 150;
 
 
 
@@ -5256,7 +5390,24 @@ export const GetCorporateFollowUpHistoryResponseItem = zod.object({
   "evidence": zod.string().max(getCorporateFollowUpHistoryResponseDataEvidenceMax).optional(),
   "task": zod.string().max(getCorporateFollowUpHistoryResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataNoticeDocumentNameMax),
+  "sha256": zod.string().regex(getCorporateFollowUpHistoryResponseDataNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }),
   "previous": zod.object({
   "scope": zod.enum(['personal', 'company']),
@@ -5284,7 +5435,24 @@ export const GetCorporateFollowUpHistoryResponseItem = zod.object({
   "evidence": zod.string().max(getCorporateFollowUpHistoryResponsePreviousEvidenceMax).optional(),
   "task": zod.string().max(getCorporateFollowUpHistoryResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousNoticeDocumentNameMax),
+  "sha256": zod.string().regex(getCorporateFollowUpHistoryResponsePreviousNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }).optional(),
   "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
 })
@@ -5345,6 +5513,13 @@ export const decideCorporateFollowUpResponseDataEvidenceMax = 500;
 
 export const decideCorporateFollowUpResponseDataTaskMax = 24;
 
+export const decideCorporateFollowUpResponseDataNoticeAddresseeMax = 150;
+
+export const decideCorporateFollowUpResponseDataNoticeDocumentNameMax = 150;
+
+export const decideCorporateFollowUpResponseDataNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const decideCorporateFollowUpResponseDataNoticeDocumentArchiveReferenceMax = 150;
+
 export const decideCorporateFollowUpResponsePreviousTitleMax = 120;
 
 export const decideCorporateFollowUpResponsePreviousReferenceMax = 80;
@@ -5380,6 +5555,13 @@ export const decideCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
 export const decideCorporateFollowUpResponsePreviousEvidenceMax = 500;
 
 export const decideCorporateFollowUpResponsePreviousTaskMax = 24;
+
+export const decideCorporateFollowUpResponsePreviousNoticeAddresseeMax = 150;
+
+export const decideCorporateFollowUpResponsePreviousNoticeDocumentNameMax = 150;
+
+export const decideCorporateFollowUpResponsePreviousNoticeDocumentSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const decideCorporateFollowUpResponsePreviousNoticeDocumentArchiveReferenceMax = 150;
 
 
 
@@ -5418,7 +5600,24 @@ export const DecideCorporateFollowUpResponse = zod.object({
   "evidence": zod.string().max(decideCorporateFollowUpResponseDataEvidenceMax).optional(),
   "task": zod.string().max(decideCorporateFollowUpResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(decideCorporateFollowUpResponseDataNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(decideCorporateFollowUpResponseDataNoticeDocumentNameMax),
+  "sha256": zod.string().regex(decideCorporateFollowUpResponseDataNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(decideCorporateFollowUpResponseDataNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }),
   "previous": zod.object({
   "scope": zod.enum(['personal', 'company']),
@@ -5446,7 +5645,24 @@ export const DecideCorporateFollowUpResponse = zod.object({
   "evidence": zod.string().max(decideCorporateFollowUpResponsePreviousEvidenceMax).optional(),
   "task": zod.string().max(decideCorporateFollowUpResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
-  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
+  "notice": zod.object({
+  "source": zod.enum(['uets', 'notary']),
+  "addressee": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousNoticeAddresseeMax),
+  "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "email": zod.object({
+  "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
+}).optional(),
+  "document": zod.object({
+  "name": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousNoticeDocumentNameMax),
+  "sha256": zod.string().regex(decideCorporateFollowUpResponsePreviousNoticeDocumentSha256RegExp),
+  "archiveReference": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousNoticeDocumentArchiveReferenceMax),
+  "deliveredOn": zod.string().optional().describe('Source document date in YYYY-MM-DD.'),
+  "servedOn": zod.string().optional().describe('Source document date in YYYY-MM-DD; not a computed legal date.'),
+  "deadlineCandidateOn": zod.string().optional().describe('Explicit candidate date from the source document, pending legal review.'),
+  "deadlineSource": zod.enum(['document_label', 'manual_document_review']).optional()
+}).optional()
+}).optional()
 }).optional(),
   "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
 })

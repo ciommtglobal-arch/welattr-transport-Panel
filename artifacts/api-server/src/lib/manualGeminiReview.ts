@@ -44,7 +44,8 @@ export const manualGeminiReviewRepository = {
         key = `task:${target.id}`;
       } else {
         const caseId = (target.kind === "case" ? target.id : target.caseId).toLowerCase();
-        const record = await tx.execute(sql`select 1 from public.founder_follow_up_versions where owner_clerk_user_id=${owner} and record_id=${caseId} limit 1`);
+        const record = await tx.execute(sql`select 1 from public.founder_follow_up_versions
+          where owner_clerk_user_id=${owner} and record_id=${caseId} and not ((event->'data') ? 'notice') limit 1`);
         if (!record.rows.length) throw new DeskError(404, "Takip dosyası bulunamadı.");
         key = `case:${caseId}`;
         if (target.kind === "gmail") {

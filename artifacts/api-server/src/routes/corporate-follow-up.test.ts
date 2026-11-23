@@ -14,6 +14,9 @@ const base = { scope: "personal", category: "enforcement", title: "TEST dosya", 
   status: "pending", nextStep: "TEST kontrol", assignee: "TEST", risk: "medium", isTest: true } as const;
 const id = "5248382f-b62d-4e11-a854-b7849b7ef831";
 const save = (data: unknown = base) => followUpSave.parse({ data });
+const noticeData = { ...base, scope: "company", category: "corporate", institution: "TEST kurum",
+  notice: { source: "uets", addressee: "TEST muhatap", phase: "document_pending",
+    email: { receivedAt: "2026-11-22T10:00:00+03:00" } } } as const;
 
 describe("kurucu takip erişimi ve kararlar", () => {
   let current: FollowUpVersion | undefined;
@@ -43,6 +46,45 @@ describe("kurucu takip erişimi ve kararlar", () => {
     ready.mockReturnValue(true); auth.userId = "test-founder"; current = undefined;
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps notice mail separate from the document and blocks approval before attachment", async () => {
+    const created = await request(app).post(path).send({ data: noticeData });
+    expect(created.status).toBe(200);
+    expect(created.body.data.notice).toEqual(noticeData.notice);
+    expect(created.body.approval).toBe("pending_review");
+    const decision = { version: 1, hash: created.body.hash, decision: "approved", note: "TEST kontrol" };
+    expect((await request(app).post(`${path}/${id}/decision`).send(decision)).status).toBe(409);
+    auth.userId = "other";
+    expect((await request(app).get(path)).status).toBe(403);
+  });
+
+  it("rejects invalid dates, storage URLs, and advanced phases without evidence", async () => {
+    const document = { name: "test.pdf", sha256: "a".repeat(64), archiveReference: "TEST-ARŞİV" };
+    for (const data of [
+      { ...noticeData, notice: { ...noticeData.notice, phase: "completed" } },
+      { ...noticeData, dueDate: "2026-11-24" },
+      { ...noticeData, notice: { ...noticeData.notice, document: { ...document, servedOn: "2026-02-30" } } },
+      { ...noticeData, notice: { ...noticeData.notice, document: { ...document, deadlineCandidateOn: "2026-11-24" } } },
+      { ...noticeData, notice: { ...noticeData.notice, document: { ...document, archiveReference: "https://example.test/file" } } },
+    ]) expect((await request(app).post(path).send({ data })).status).toBe(400);
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it("ties the CIO decision to the exact nested document version after a JSONB key reorder", () => {
+    const document = { name: "test.txt", sha256: "a".repeat(64), archiveReference: "TEST-ARŞİV", servedOn: "2026-11-22",
+      deadlineCandidateOn: "2026-11-24", deadlineSource: "document_label" as const };
+    const start = nextFollowUpVersion("test-founder", id, undefined, { save: save({
+      ...noticeData, notice: { ...noticeData.notice, phase: "reviewing", document },
+    }) });
+    const decision = { version: start.version, hash: start.hash, decision: "approved", note: "TEST kontrol" } as const;
+    const reordered = { ...start, data: { ...start.data, notice: {
+      ...start.data.notice!, document: { deadlineSource: document.deadlineSource, servedOn: document.servedOn,
+        archiveReference: document.archiveReference, deadlineCandidateOn: document.deadlineCandidateOn, sha256: document.sha256, name: document.name },
+    } } };
+    expect(nextFollowUpVersion("test-founder", id, reordered, { decision }).approval).toBe("approved");
+    reordered.data.notice.document.deadlineCandidateOn = "2026-11-25";
+    expect(() => nextFollowUpVersion("test-founder", id, reordered, { decision })).toThrow("içerik bütünlüğü");
+  });
 
   it("rejects unauthenticated and non-founder access before opening storage", async () => {
     auth.userId = null;

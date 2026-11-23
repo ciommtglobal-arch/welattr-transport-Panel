@@ -17,6 +17,9 @@ export function nextFollowUpVersion(actor: string, id: string, old: FollowUpVers
   const previous = old ? { previous: old.data, previousApproval: old.approval } : {};
   if ("decision" in input) {
     if (!old) throw new DeskError(404, "Takip kaydı bulunamadı.");
+    if (old.data.notice && !old.data.notice.document && input.decision.decision === "approved") {
+      throw new DeskError(409, "Asıl belge bağlı olmadan CIO onayı verilemez.");
+    }
     const hash = hashData(old.data);
     if (hash !== old.hash) throw new DeskError(409, "İncelenen sürümün içerik bütünlüğü doğrulanamadı.");
     assertDeskDecision(true, { version: old.version, hash, status: old.approval }, input.decision);
@@ -27,13 +30,22 @@ export function nextFollowUpVersion(actor: string, id: string, old: FollowUpVers
   if (input.save.id && !old) throw new DeskError(404, "Takip kaydı bulunamadı.");
   if (old && input.save.version !== old.version) throw new DeskError(409, "Kayıt değişti. Güncel sürümü yeniden açın.");
   const data = input.save.data;
+  if (old && Boolean(old.data.notice) !== Boolean(data.notice)) {
+    throw new DeskError(409, "Tebligat kaydı türü değiştirilemez.");
+  }
   return { ...common, ...previous, action: old ? "update" : "create", data,
     approval: "pending_review", hash: hashData(data) };
 }
 
 // jsonb may reorder keys on disk; hash canonical field order at all boundaries.
 function hashData(data: Data) {
-  return deskHash(Object.fromEntries(Object.keys(data).sort().map(key => [key, data[key as keyof Data]])));
+  function canonical(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(canonical);
+    if (value === null || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+      .map(([key, child]) => [key, canonical(child)]));
+  }
+  return deskHash(canonical(data));
 }
 
 async function change(actor: string, id: string, input: Parameters<typeof nextFollowUpVersion>[3]) {

@@ -225,6 +225,72 @@ export interface GmailIntakeState {
   messages: GmailIntakeMessage[];
 }
 
+export type OfficialNoticeDocumentDeadlineSource = typeof OfficialNoticeDocumentDeadlineSource[keyof typeof OfficialNoticeDocumentDeadlineSource];
+
+
+export const OfficialNoticeDocumentDeadlineSource = {
+  document_label: 'document_label',
+  manual_document_review: 'manual_document_review',
+} as const;
+
+export interface OfficialNoticeDocument {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  name: string;
+  /** @pattern ^[0-9a-f]{64}$ */
+  sha256: string;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  archiveReference: string;
+  /** Source document date in YYYY-MM-DD. */
+  deliveredOn?: string;
+  /** Source document date in YYYY-MM-DD; not a computed legal date. */
+  servedOn?: string;
+  /** Explicit candidate date from the source document, pending legal review. */
+  deadlineCandidateOn?: string;
+  deadlineSource?: OfficialNoticeDocumentDeadlineSource;
+}
+
+export type OfficialNoticeSource = typeof OfficialNoticeSource[keyof typeof OfficialNoticeSource];
+
+
+export const OfficialNoticeSource = {
+  uets: 'uets',
+  notary: 'notary',
+} as const;
+
+export type OfficialNoticePhase = typeof OfficialNoticePhase[keyof typeof OfficialNoticePhase];
+
+
+export const OfficialNoticePhase = {
+  new: 'new',
+  document_pending: 'document_pending',
+  reviewing: 'reviewing',
+  action_pending: 'action_pending',
+  completed: 'completed',
+} as const;
+
+export type OfficialNoticeEmail = {
+  /** ISO 8601 receipt timestamp with explicit offset. */
+  receivedAt: string;
+};
+
+export interface OfficialNotice {
+  source: OfficialNoticeSource;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  addressee: string;
+  phase: OfficialNoticePhase;
+  email?: OfficialNoticeEmail;
+  document?: OfficialNoticeDocument;
+}
+
 export type CorporateFollowUpDataScope = typeof CorporateFollowUpDataScope[keyof typeof CorporateFollowUpDataScope];
 
 
@@ -348,6 +414,7 @@ export interface CorporateFollowUpData {
   task?: string;
   compliance?: CorporateFollowUpDataCompliance;
   complianceStatus?: CorporateFollowUpDataComplianceStatus;
+  notice?: OfficialNotice;
 }
 
 export interface CorporateFollowUpSave {

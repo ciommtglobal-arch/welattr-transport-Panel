@@ -93,7 +93,7 @@ export function GmailIntake({ userId }: { userId?: string | null }) {
           action: "link", messageId: message.id, caseId: event.target.value || null,
         })}>
           <option value="">Dosya bağlı değil</option>
-          {(cases.data ?? []).map(file => <option key={file.id} value={file.id}>{file.data.scope === "personal" ? "Kişisel" : "Şirket"} · {file.data.title}</option>)}
+          {(cases.data ?? []).filter(file => !file.data.notice).map(file => <option key={file.id} value={file.id}>{file.data.scope === "personal" ? "Kişisel" : "Şirket"} · {file.data.title}</option>)}
         </select></label>
         {message.caseId ? <ManualGeminiReview target={{ kind: "gmail", id: message.id, caseId: message.caseId }} /> :
           <p className="text-sm">Gemini incelemesi için önce mevcut bir takip dosyası seçin.</p>}
