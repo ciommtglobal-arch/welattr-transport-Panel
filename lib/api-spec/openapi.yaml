@@ -5023,6 +5023,7 @@ components:
         source: {type: string, enum: [uets, notary]}
         addressee: {type: string, minLength: 1, maxLength: 150}
         phase: {type: string, enum: [new, document_pending, reviewing, action_pending, completed]}
+        operation: {type: string, enum: [internal_follow_up, legally_binding], description: "Follow-up classification only; never authorizes dispatch."}
         email:
           type: object
           additionalProperties: false

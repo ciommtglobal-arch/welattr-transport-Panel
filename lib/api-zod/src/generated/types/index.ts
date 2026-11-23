@@ -371,6 +371,7 @@ export * from './officialNotice';
 export * from './officialNoticeDocument';
 export * from './officialNoticeDocumentDeadlineSource';
 export * from './officialNoticeEmail';
+export * from './officialNoticeOperation';
 export * from './officialNoticePhase';
 export * from './officialNoticeSource';
 export * from './operationsDesk';

@@ -4881,6 +4881,7 @@ export const ListCorporateFollowUpResponseItem = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(listCorporateFollowUpResponseDataNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -4926,6 +4927,7 @@ export const ListCorporateFollowUpResponseItem = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(listCorporateFollowUpResponsePreviousNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -5025,6 +5027,7 @@ export const SaveCorporateFollowUpBody = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(saveCorporateFollowUpBodyDataNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -5169,6 +5172,7 @@ export const SaveCorporateFollowUpResponse = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(saveCorporateFollowUpResponseDataNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -5214,6 +5218,7 @@ export const SaveCorporateFollowUpResponse = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -5395,6 +5400,7 @@ export const GetCorporateFollowUpHistoryResponseItem = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -5440,6 +5446,7 @@ export const GetCorporateFollowUpHistoryResponseItem = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -5605,6 +5612,7 @@ export const DecideCorporateFollowUpResponse = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(decideCorporateFollowUpResponseDataNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),
@@ -5650,6 +5658,7 @@ export const DecideCorporateFollowUpResponse = zod.object({
   "source": zod.enum(['uets', 'notary']),
   "addressee": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousNoticeAddresseeMax),
   "phase": zod.enum(['new', 'document_pending', 'reviewing', 'action_pending', 'completed']),
+  "operation": zod.enum(['internal_follow_up', 'legally_binding']).optional().describe('Follow-up classification only; never authorizes dispatch.'),
   "email": zod.object({
   "receivedAt": zod.string().describe('ISO 8601 receipt timestamp with explicit offset.')
 }).optional(),

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useListCorporateFollowUp, saveCorporateFollowUp, decideCorporateFollowUp, useGetGmailIntake,
+import { useListCorporateFollowUp, saveCorporateFollowUp, decideCorporateFollowUp, useGetGmailIntake, useGetCorporateFollowUpHistory,
   type CorporateFollowUpData as Data, type CorporateFollowUpDecision, type CorporateFollowUpVersion as Version,
   type OfficialNotice, type OfficialNoticeDocument } from "@workspace/api-client-react";
 import { summarizeNoticeFile } from "@/lib/official-notice-file";
@@ -14,6 +14,7 @@ const field = "grid min-w-0 gap-1 text-sm font-medium";
 const control = "w-full min-w-0 border border-[var(--line)] bg-[var(--paper)] px-3 py-2 text-base text-[var(--ink)]";
 
 type Draft = { source: OfficialNotice["source"]; addressee: string; phase: OfficialNotice["phase"]; emailAt: string;
+  operation?: OfficialNotice["operation"];
   institution: string; reference: string; title: string; assignee: string; risk: Data["risk"];
   latestAction: string; latestActionOn: string; nextStep: string; evidenceName: string; evidence: string; isTest: boolean };
 const empty: Draft = { source: "uets", addressee: "", phase: "new", emailAt: "", institution: "", reference: "", title: "",
@@ -24,6 +25,31 @@ type Pending = { name: string; sha256: string; archiveReference: string; deliver
 
 const effectivePhase = (n: OfficialNotice) => !n.document ? "document_pending" : n.phase;
 const fmt = (v?: string) => v ? new Date(v).toLocaleString("tr-TR") : "";
+const signaturePending = (row: Version) => row.data.notice?.operation === "legally_binding" &&
+  row.approval !== "rejected" && row.approval !== "revision_requested";
+const actionNames = { create: "Kayıt açıldı", update: "Kayıt güncellendi", decision: "CIO kararı kaydedildi" };
+
+function NoticeTimeline({ row, userId }: { row: Version; userId?: string | null }) {
+  const [open, setOpen] = useState(false);
+  const history = useGetCorporateFollowUpHistory(row.id, { query: {
+    queryKey: ["founder-official-notice-history", userId, row.id, row.version],
+    enabled: open && Boolean(userId), retry: false, gcTime: 0,
+  } });
+  return <details onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary className="cursor-pointer">Denetim zaman çizelgesi</summary>
+    {open && (history.isPending ? <p role="status">Sürüm geçmişi yükleniyor…</p>
+      : history.isError ? <p role="alert">Sürüm geçmişi doğrulanamadı. <button type="button" className="mmt-action-link" onClick={() => void history.refetch()}>Yeniden dene</button></p>
+      : <ol className="my-2 grid gap-2 border-l border-[var(--line)] pl-3 text-sm">
+        {[...history.data].sort((a, b) => b.version - a.version).map(event => <li key={event.version}>
+          <p><strong>Sürüm {event.version} · {actionNames[event.action]}</strong> · <time dateTime={event.at}>{fmt(event.at)}</time></p>
+          <p>Aktör: {event.actor === userId ? "Kurucu (siz)" : "Yetkili aktör"} · {signaturePending(event) ? "Dijital imza bekliyor" : approvals[event.approval]}</p>
+          {event.data.notice && <p>{event.previous?.notice && `${phases[effectivePhase(event.previous.notice)]} → `}{phases[effectivePhase(event.data.notice)]}{event.data.notice.document?.deadlineCandidateOn && ` · Süre adayı: ${event.data.notice.document.deadlineCandidateOn}`}</p>}
+          {event.note && <p className="break-words">Karar gerekçesi: {event.note}</p>}
+          <p className="break-all text-xs">Sürüm özeti: {event.hash}</p>
+        </li>)}
+      </ol>)}
+  </details>;
+}
 
 function candidatePriority(row: Version, today: string) {
   const candidate = row.data.notice?.document?.deadlineCandidateOn;
@@ -36,6 +62,7 @@ function candidatePriority(row: Version, today: string) {
 function nextAction(row: Version): string {
   const n = row.data.notice!;
   if (!n.document) return "Orijinal belgeyi cihazdan seçip parmak izini ekleyin";
+  if (signaturePending(row)) return "Dijital imza bekliyor · doğrulama bağlı değil";
   if (row.approval === "pending_review") return "Bu sürüm için CIO kararı verin";
   if (row.approval === "revision_requested" || row.approval === "rejected") return "Kaydı düzeltip yeni sürüm kaydedin";
   if (effectivePhase(n) === "completed") return "Takip tamamlandı";
@@ -87,6 +114,7 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
   function build(base: Data | undefined, d: Draft, document?: OfficialNoticeDocument): Data {
     const doc = document ?? base?.notice?.document;
     const notice: OfficialNotice = { source: d.source, addressee: d.addressee.trim(), phase: doc ? d.phase : "document_pending",
+      ...(d.operation ? { operation: d.operation } : {}),
       ...(d.emailAt ? { email: { receivedAt: new Date(d.emailAt).toISOString() } } : {}), ...(doc ? { document: doc } : {}) };
     const opt = (v: string) => v.trim() || undefined;
     return { ...(base ?? {}), scope: "company", category: "corporate", status: base?.status ?? "pending", task: undefined,
@@ -97,7 +125,7 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
 
   function toDraft(row: Version): Draft {
     const n = row.data.notice!; const at = n.email?.receivedAt;
-    return { source: n.source, addressee: n.addressee, phase: effectivePhase(n), emailAt: at ? new Date(new Date(at).getTime() - new Date(at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
+    return { source: n.source, addressee: n.addressee, operation: n.operation, phase: effectivePhase(n), emailAt: at ? new Date(new Date(at).getTime() - new Date(at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "",
       institution: row.data.institution ?? "", reference: row.data.reference, title: row.data.title, assignee: row.data.assignee,
       risk: row.data.risk, latestAction: row.data.latestAction ?? "", latestActionOn: row.data.latestActionOn ?? "",
       nextStep: row.data.nextStep, evidenceName: row.data.evidenceName ?? "", evidence: row.data.evidence ?? "", isTest: row.data.isTest };
@@ -150,7 +178,7 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
 
   function decide(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!review || !decision || (decision === "approved" && !review.data.notice?.document)) return;
+    if (!review || !decision || (decision === "approved" && (!review.data.notice?.document || signaturePending(review)))) return;
     void act(async () => {
       await decideCorporateFollowUp(review.id, { version: review.version, hash: review.hash, decision, note: note.trim() });
       setReview(null); setStatus("CIO kararı bu sürüm için kaydedildi; tarih veya işlem otomatik değiştirilmedi.");
@@ -161,6 +189,8 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
   const rows = (query.isSuccess ? query.data : []).filter(r => r.data.category === "corporate" && r.data.scope === "company" && r.data.notice);
   const newCount = rows.filter(r => r.action === "create" || r.data.notice?.phase === "new").length;
   const pendingCount = rows.filter(r => r.approval === "pending_review").length;
+  const work = rows.filter(r => effectivePhase(r.data.notice!) !== "completed");
+  const signedGate = work.filter(signaturePending);
   const today = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: "Europe/Istanbul" }).format();
   const top = [...rows].sort((a, b) => {
     const w = (r: Version) => !r.data.notice!.document ? 0 : r.approval === "pending_review" ? 1 : effectivePhase(r.data.notice!) === "completed" ? 9 : 2;
@@ -197,6 +227,15 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
       <>Kurulum bekliyor ({!g?.configured ? "Google OAuth yapılandırılmadı" : !g.databaseReady ? "depolama doğrulanmadı" : !g.connected ? "Google onayıyla bağlanmadı" : "etiket veya gönderen kuralı yok"}). <a className="mmt-action-link" href="#gmail-intake" data-testid="link-gmail-intake">Gmail alımı</a></>}</p>
     <p className="text-sm">PTT UETS belge alımı: <strong>Kurulum bekliyor.</strong> Kuruma özel PTT entegrasyon yetkisi gerekir. Portal girişi yapılmaz.</p>
     <p className="text-sm">Dış işlemler kapalı. Bu paneldeki CIO kararı dijital imza değildir; başvuru, cevap veya ödeme başlatmaz.</p>
+    <details className="my-3 border border-[var(--line)] p-3" data-testid="notice-work-queue">
+      <summary className="cursor-pointer font-semibold">Otomasyon ve işlem kuyruğu {query.isSuccess && `· ${work.length} açık · ${signedGate.length} imza bekleyen`}</summary>
+      <p className="my-2 text-sm">Mevcut takip kayıtlarından görünüm; arka planda iş çalıştırmaz. Gmail olay alımı ve PTT belge alımı erişim bekliyor. PDF OCR, otomatik görev, atama ve hatırlatma bağlı değil.</p>
+      {query.isSuccess && work.length > 0 && <ul className="grid gap-2 text-sm">
+        {work.map(row => <li key={row.id}><a className="mmt-action-link" href={`#tebligat-${row.id}`}>{row.data.title}</a>
+          {" · "}{row.data.assignee}{" · "}{signaturePending(row) ? "Dijital imza bekliyor" : nextAction(row)}</li>)}
+      </ul>}
+      {query.isSuccess && work.length === 0 && <p className="text-sm">Açık işlem yok.</p>}
+    </details>
 
     {error && <p role="alert" data-testid="text-error">{error}</p>}{status && <p role="status" data-testid="text-status">{status}</p>}
 
@@ -205,8 +244,15 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
       <label className={field}>Kaynak<select className={control} value={draft.source} data-testid="select-source" onChange={e => set("source", e.target.value as Draft["source"])}>
         {Object.entries(sources).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label className={field}>Aşama<select className={control} value={phaseLocked ? "document_pending" : draft.phase} disabled={phaseLocked} data-testid="select-phase" onChange={e => set("phase", e.target.value as Draft["phase"])}>
-        {Object.entries(phases).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        {Object.entries(phases).filter(([k]) => k !== "completed" || draft.operation !== "legally_binding").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         {phaseLocked && <span className="text-xs font-normal">Belge eklenene kadar “Belge bekleniyor”.</span>}</label>
+      <label className={field}>İşlem türü<select className={control} value={draft.operation ?? ""} disabled={editing?.data.notice?.operation === "legally_binding"}
+        onChange={e => { const operation = e.target.value as NonNullable<Draft["operation"]> | "";
+          setDraft(d => ({ ...d, operation: operation || undefined, phase: operation === "legally_binding" && d.phase === "completed" ? "action_pending" : d.phase })); }}>
+        <option value="">Yalnız tebligat kaydı</option>
+        <option value="internal_follow_up">İç takip · imza gerekmez</option>
+        <option value="legally_binding">Hukuki sonuç doğuran dış işlem · imza gerekir</option>
+      </select></label>
       {([["institution", "Kurum", 120, false], ["addressee", "Muhatap", 150, true], ["reference", "Referans (barkod)", 80, true],
         ["title", "Konu", 120, true], ["assignee", "Sorumlu", 120, true]] as const).map(([k, l, m, r]) =>
         <label key={k} className={field}>{l}<input className={control} required={r} maxLength={m} value={draft[k]} data-testid={`input-${k}`} onChange={e => set(k, e.target.value)} /></label>)}
@@ -251,20 +297,20 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
       <p className="break-all text-xs">Sürüm özeti {review.hash}{review.data.notice?.document && ` · Belge ${review.data.notice.document.sha256}`}</p>
       {!review.data.notice?.document && <p role="alert">Belge eklenmeden onay verilemez.</p>}
       <label className={field}>Karar<select className={control} required value={decision} data-testid="select-decision" onChange={e => setDecision(e.target.value as typeof decision)}>
-        <option value="">Seçin</option>{review.data.notice?.document && <option value="approved">Onayla</option>}
+        <option value="">Seçin</option>{review.data.notice?.document && !signaturePending(review) && <option value="approved">Onayla</option>}
         <option value="rejected">Reddet</option><option value="revision_requested">Düzeltme iste</option></select></label>
       <label className={field}>Gerekçe<textarea className={control} required minLength={3} maxLength={1000} value={note} data-testid="input-decision-note" onChange={e => setNote(e.target.value)} /></label>
-      <p className="text-sm">Karar yalnız bu sürüme bağlanır; tarih, aşama veya dış işlem otomatik değişmez.</p>
-      <div className="flex gap-2"><button className="mmt-action-link" disabled={busy || !decision || (decision === "approved" && !review.data.notice?.document)} data-testid="button-save-decision">Kararı kaydet</button>
+      <p className="text-sm">{signaturePending(review) ? "Dijital imza bekliyor. Geçerli imza doğrulaması bağlı değil; yalnızca ret veya düzeltme kararı kaydedilebilir." : "Karar yalnız bu sürüme bağlanır; tarih, aşama veya dış işlem otomatik değişmez."}</p>
+      <div className="flex gap-2"><button className="mmt-action-link" disabled={busy || !decision || (decision === "approved" && (!review.data.notice?.document || signaturePending(review)))} data-testid="button-save-decision">Kararı kaydet</button>
         <button type="button" className="mmt-action-link" data-testid="button-cancel-decision" onClick={() => setReview(null)}>Vazgeç</button></div>
     </form>}
 
     <div className="my-4 grid gap-3">
       {query.isSuccess && !rows.length && <p className="mmt-empty-state" data-testid="text-empty">Henüz resmî tebligat kaydı yok. İlk UETS/PTT veya noter bildirimini yukarıdan ekleyin.</p>}
       {rows.map(row => { const n = row.data.notice!; const doc = n.document;
-        return <article key={row.id} className="min-w-0 break-words border border-[var(--line)] p-3" data-testid={`card-notice-${row.id}`}>
+        return <article key={row.id} id={`tebligat-${row.id}`} className="min-w-0 break-words border border-[var(--line)] p-3" data-testid={`card-notice-${row.id}`}>
           <h3>{row.data.isTest ? "TEST · " : ""}{row.data.title}</h3>
-          <p className="text-sm">{sources[n.source]} · {phases[effectivePhase(n)]} · {approvals[row.approval]} · Sürüm {row.version} · Risk {risks[row.data.risk]}</p>
+          <p className="text-sm">{sources[n.source]} · {phases[effectivePhase(n)]} · {signaturePending(row) ? "Dijital imza bekliyor" : approvals[row.approval]} · Sürüm {row.version} · Risk {risks[row.data.risk]}</p>
           <p className="text-sm font-semibold">Sıradaki: {nextAction(row)}</p>
           <details><summary>Ayrıntılar</summary><dl className="text-sm">
             <div><dt className="inline font-semibold">Kurum: </dt><dd className="inline">{row.data.institution || "—"}</dd></div>
@@ -278,6 +324,7 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
             <div><dt className="inline font-semibold">Belge: </dt><dd className="inline break-all">{doc ? `${doc.name} · ${doc.archiveReference} · ${doc.sha256}${doc.deliveredOn ? ` · Teslim ${doc.deliveredOn}` : ""}${doc.servedOn ? ` · Tebliğ ${doc.servedOn}` : ""}` : "Eklenmedi"}</dd></div>
             {doc?.deadlineCandidateOn && <div><dt className="inline font-semibold">Süre adayı: </dt><dd className="inline">{doc.deadlineCandidateOn} · {doc.deadlineSource === "document_label" ? "Kaynak belgedeki metin etiketi" : "Kaynak belgeden elle girildi"} · Hukuki kontrol bekliyor</dd></div>}
           </dl></details>
+          <NoticeTimeline row={row} userId={userId} />
           <div className="flex flex-wrap gap-2">
             <button className="mmt-action-link" type="button" disabled={busy} data-testid={`button-edit-${row.id}`} onClick={() => { setEditing(row); setDraft(toDraft(row)); document.getElementById("official-notices-title")?.scrollIntoView(); }}>Düzenle</button>
             <button className="mmt-action-link" type="button" disabled={busy} data-testid={`button-attach-${row.id}`} onClick={() => openAttachment(row)}>{doc ? "Belgeyi değiştir" : "Belge ekle"}</button>

@@ -7,6 +7,7 @@
  */
 import type { OfficialNoticeDocument } from './officialNoticeDocument';
 import type { OfficialNoticeEmail } from './officialNoticeEmail';
+import type { OfficialNoticeOperation } from './officialNoticeOperation';
 import type { OfficialNoticePhase } from './officialNoticePhase';
 import type { OfficialNoticeSource } from './officialNoticeSource';
 
@@ -18,6 +19,8 @@ export interface OfficialNotice {
      */
   addressee: string;
   phase: OfficialNoticePhase;
+  /** Follow-up classification only; never authorizes dispatch. */
+  operation?: OfficialNoticeOperation;
   email?: OfficialNoticeEmail;
   document?: OfficialNoticeDocument;
 }

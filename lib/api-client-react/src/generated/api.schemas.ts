@@ -274,6 +274,17 @@ export const OfficialNoticePhase = {
   completed: 'completed',
 } as const;
 
+/**
+ * Follow-up classification only; never authorizes dispatch.
+ */
+export type OfficialNoticeOperation = typeof OfficialNoticeOperation[keyof typeof OfficialNoticeOperation];
+
+
+export const OfficialNoticeOperation = {
+  internal_follow_up: 'internal_follow_up',
+  legally_binding: 'legally_binding',
+} as const;
+
 export type OfficialNoticeEmail = {
   /** ISO 8601 receipt timestamp with explicit offset. */
   receivedAt: string;
@@ -287,6 +298,8 @@ export interface OfficialNotice {
      */
   addressee: string;
   phase: OfficialNoticePhase;
+  /** Follow-up classification only; never authorizes dispatch. */
+  operation?: OfficialNoticeOperation;
   email?: OfficialNoticeEmail;
   document?: OfficialNoticeDocument;
 }

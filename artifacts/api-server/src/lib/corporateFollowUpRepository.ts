@@ -17,6 +17,9 @@ export function nextFollowUpVersion(actor: string, id: string, old: FollowUpVers
   const previous = old ? { previous: old.data, previousApproval: old.approval } : {};
   if ("decision" in input) {
     if (!old) throw new DeskError(404, "Takip kaydı bulunamadı.");
+    if (old.data.notice?.operation === "legally_binding" && input.decision.decision === "approved") {
+      throw new DeskError(409, "Dijital imza bekliyor. Geçerli imza doğrulaması bağlı değil.");
+    }
     if (old.data.notice && !old.data.notice.document && input.decision.decision === "approved") {
       throw new DeskError(409, "Asıl belge bağlı olmadan CIO onayı verilemez.");
     }
@@ -30,6 +33,12 @@ export function nextFollowUpVersion(actor: string, id: string, old: FollowUpVers
   if (input.save.id && !old) throw new DeskError(404, "Takip kaydı bulunamadı.");
   if (old && input.save.version !== old.version) throw new DeskError(409, "Kayıt değişti. Güncel sürümü yeniden açın.");
   const data = input.save.data;
+  if (old?.data.notice?.operation === "legally_binding" && data.notice?.operation !== "legally_binding") {
+    throw new DeskError(409, "Bağlayıcı işlem kaydı iç takibe dönüştürülemez.");
+  }
+  if (data.notice?.operation === "legally_binding" && data.notice.phase === "completed") {
+    throw new DeskError(409, "Dijital imza doğrulanmadan bağlayıcı işlem tamamlanamaz.");
+  }
   if (old && Boolean(old.data.notice) !== Boolean(data.notice)) {
     throw new DeskError(409, "Tebligat kaydı türü değiştirilemez.");
   }

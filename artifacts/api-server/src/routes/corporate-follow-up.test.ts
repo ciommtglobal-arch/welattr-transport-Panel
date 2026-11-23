@@ -58,6 +58,32 @@ describe("kurucu takip erişimi ve kararlar", () => {
     expect((await request(app).get(path)).status).toBe(403);
   });
 
+  it("blocks unsigned binding approval, completion and reclassification through the existing API", async () => {
+    const document = { name: "test.pdf", sha256: "a".repeat(64), archiveReference: "TEST" };
+    const data = { ...noticeData, notice: { ...noticeData.notice, operation: "legally_binding", phase: "action_pending", document } };
+    const created = await request(app).post(path).send({ data });
+    expect(created.status).toBe(200);
+    expect(created.body.data.notice.operation).toBe("legally_binding");
+    const decision = { version: created.body.version, hash: created.body.hash, note: "TEST kontrol" };
+    expect((await request(app).post(`${path}/${id}/decision`).send({ ...decision, decision: "approved" })).status).toBe(409);
+    for (const notice of [{ ...data.notice, phase: "completed" }, { ...data.notice, operation: "internal_follow_up" }, { ...data.notice, operation: undefined }]) {
+      expect((await request(app).post(path).send({ id, version: created.body.version, data: { ...data, notice } })).status).toBe(409);
+    }
+    expect((await request(app).post(`${path}/${id}/decision`).send({ ...decision, decision: "revision_requested" })).status).toBe(200);
+  });
+
+  it("lets the founder approve an internal follow-up without an electronic signature", async () => {
+    const document = { name: "test.pdf", sha256: "a".repeat(64), archiveReference: "TEST" };
+    const created = await request(app).post(path).send({ data: { ...noticeData,
+      notice: { ...noticeData.notice, operation: "internal_follow_up", phase: "reviewing", document } } });
+    expect(created.status).toBe(200);
+    const approved = await request(app).post(`${path}/${id}/decision`).send({
+      version: created.body.version, hash: created.body.hash, note: "TEST kontrol", decision: "approved",
+    });
+    expect(approved.status).toBe(200);
+    expect(approved.body.approval).toBe("approved");
+  });
+
   it("rejects invalid dates, storage URLs, and advanced phases without evidence", async () => {
     const document = { name: "test.pdf", sha256: "a".repeat(64), archiveReference: "TEST-ARŞİV" };
     for (const data of [
