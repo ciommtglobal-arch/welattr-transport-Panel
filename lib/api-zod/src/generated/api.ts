@@ -4685,6 +4685,674 @@ export const GetStaffProfilesResponseItem = zod.object({
 export const GetStaffProfilesResponse = zod.array(GetStaffProfilesResponseItem)
 
 
+export const listCorporateFollowUpResponseDataTitleMax = 120;
+
+export const listCorporateFollowUpResponseDataReferenceMax = 80;
+
+export const listCorporateFollowUpResponseDataInstitutionMax = 120;
+
+export const listCorporateFollowUpResponseDataDocumentTypeMax = 100;
+
+export const listCorporateFollowUpResponseDataCreditorMax = 120;
+
+export const listCorporateFollowUpResponseDataDebtorMax = 120;
+
+export const listCorporateFollowUpResponseDataAssigneeMax = 120;
+
+export const listCorporateFollowUpResponseDataNextStepMax = 500;
+
+export const listCorporateFollowUpResponseDataAmountMax = 16;
+
+export const listCorporateFollowUpResponseDataVerifiedOnMax = 10;
+
+export const listCorporateFollowUpResponseDataLatestActionMax = 500;
+
+export const listCorporateFollowUpResponseDataLatestActionOnMax = 10;
+
+export const listCorporateFollowUpResponseDataDueDateMax = 10;
+
+export const listCorporateFollowUpResponseDataObjectionDeadlineMax = 10;
+
+export const listCorporateFollowUpResponseDataAttachmentSourceMax = 120;
+
+export const listCorporateFollowUpResponseDataEvidenceNameMax = 150;
+
+export const listCorporateFollowUpResponseDataEvidenceMax = 500;
+
+export const listCorporateFollowUpResponseDataTaskMax = 24;
+
+export const listCorporateFollowUpResponsePreviousTitleMax = 120;
+
+export const listCorporateFollowUpResponsePreviousReferenceMax = 80;
+
+export const listCorporateFollowUpResponsePreviousInstitutionMax = 120;
+
+export const listCorporateFollowUpResponsePreviousDocumentTypeMax = 100;
+
+export const listCorporateFollowUpResponsePreviousCreditorMax = 120;
+
+export const listCorporateFollowUpResponsePreviousDebtorMax = 120;
+
+export const listCorporateFollowUpResponsePreviousAssigneeMax = 120;
+
+export const listCorporateFollowUpResponsePreviousNextStepMax = 500;
+
+export const listCorporateFollowUpResponsePreviousAmountMax = 16;
+
+export const listCorporateFollowUpResponsePreviousVerifiedOnMax = 10;
+
+export const listCorporateFollowUpResponsePreviousLatestActionMax = 500;
+
+export const listCorporateFollowUpResponsePreviousLatestActionOnMax = 10;
+
+export const listCorporateFollowUpResponsePreviousDueDateMax = 10;
+
+export const listCorporateFollowUpResponsePreviousObjectionDeadlineMax = 10;
+
+export const listCorporateFollowUpResponsePreviousAttachmentSourceMax = 120;
+
+export const listCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
+
+export const listCorporateFollowUpResponsePreviousEvidenceMax = 500;
+
+export const listCorporateFollowUpResponsePreviousTaskMax = 24;
+
+
+
+export const ListCorporateFollowUpResponseItem = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "hash": zod.string(),
+  "approval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "action": zod.enum(['create', 'update', 'decision']),
+  "note": zod.string().optional(),
+  "data": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(listCorporateFollowUpResponseDataTitleMax),
+  "reference": zod.string().min(1).max(listCorporateFollowUpResponseDataReferenceMax),
+  "institution": zod.string().max(listCorporateFollowUpResponseDataInstitutionMax).optional(),
+  "documentType": zod.string().max(listCorporateFollowUpResponseDataDocumentTypeMax).optional(),
+  "creditor": zod.string().max(listCorporateFollowUpResponseDataCreditorMax).optional(),
+  "debtor": zod.string().max(listCorporateFollowUpResponseDataDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(listCorporateFollowUpResponseDataAssigneeMax),
+  "nextStep": zod.string().min(1).max(listCorporateFollowUpResponseDataNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(listCorporateFollowUpResponseDataAmountMax).optional(),
+  "verifiedOn": zod.string().max(listCorporateFollowUpResponseDataVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(listCorporateFollowUpResponseDataLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(listCorporateFollowUpResponseDataLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(listCorporateFollowUpResponseDataDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(listCorporateFollowUpResponseDataObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(listCorporateFollowUpResponseDataAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(listCorporateFollowUpResponseDataEvidenceNameMax).optional(),
+  "evidence": zod.string().max(listCorporateFollowUpResponseDataEvidenceMax).optional(),
+  "task": zod.string().max(listCorporateFollowUpResponseDataTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}),
+  "previous": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(listCorporateFollowUpResponsePreviousTitleMax),
+  "reference": zod.string().min(1).max(listCorporateFollowUpResponsePreviousReferenceMax),
+  "institution": zod.string().max(listCorporateFollowUpResponsePreviousInstitutionMax).optional(),
+  "documentType": zod.string().max(listCorporateFollowUpResponsePreviousDocumentTypeMax).optional(),
+  "creditor": zod.string().max(listCorporateFollowUpResponsePreviousCreditorMax).optional(),
+  "debtor": zod.string().max(listCorporateFollowUpResponsePreviousDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(listCorporateFollowUpResponsePreviousAssigneeMax),
+  "nextStep": zod.string().min(1).max(listCorporateFollowUpResponsePreviousNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(listCorporateFollowUpResponsePreviousAmountMax).optional(),
+  "verifiedOn": zod.string().max(listCorporateFollowUpResponsePreviousVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(listCorporateFollowUpResponsePreviousLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(listCorporateFollowUpResponsePreviousLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(listCorporateFollowUpResponsePreviousDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(listCorporateFollowUpResponsePreviousObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(listCorporateFollowUpResponsePreviousAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(listCorporateFollowUpResponsePreviousEvidenceNameMax).optional(),
+  "evidence": zod.string().max(listCorporateFollowUpResponsePreviousEvidenceMax).optional(),
+  "task": zod.string().max(listCorporateFollowUpResponsePreviousTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}).optional(),
+  "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
+})
+export const ListCorporateFollowUpResponse = zod.array(ListCorporateFollowUpResponseItem)
+
+
+
+export const saveCorporateFollowUpBodyDataTitleMax = 120;
+
+export const saveCorporateFollowUpBodyDataReferenceMax = 80;
+
+export const saveCorporateFollowUpBodyDataInstitutionMax = 120;
+
+export const saveCorporateFollowUpBodyDataDocumentTypeMax = 100;
+
+export const saveCorporateFollowUpBodyDataCreditorMax = 120;
+
+export const saveCorporateFollowUpBodyDataDebtorMax = 120;
+
+export const saveCorporateFollowUpBodyDataAssigneeMax = 120;
+
+export const saveCorporateFollowUpBodyDataNextStepMax = 500;
+
+export const saveCorporateFollowUpBodyDataAmountMax = 16;
+
+export const saveCorporateFollowUpBodyDataVerifiedOnMax = 10;
+
+export const saveCorporateFollowUpBodyDataLatestActionMax = 500;
+
+export const saveCorporateFollowUpBodyDataLatestActionOnMax = 10;
+
+export const saveCorporateFollowUpBodyDataDueDateMax = 10;
+
+export const saveCorporateFollowUpBodyDataObjectionDeadlineMax = 10;
+
+export const saveCorporateFollowUpBodyDataAttachmentSourceMax = 120;
+
+export const saveCorporateFollowUpBodyDataEvidenceNameMax = 150;
+
+export const saveCorporateFollowUpBodyDataEvidenceMax = 500;
+
+export const saveCorporateFollowUpBodyDataTaskMax = 24;
+
+
+
+export const SaveCorporateFollowUpBody = zod.object({
+  "id": zod.uuid().optional(),
+  "version": zod.int().min(1).optional(),
+  "data": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(saveCorporateFollowUpBodyDataTitleMax),
+  "reference": zod.string().min(1).max(saveCorporateFollowUpBodyDataReferenceMax),
+  "institution": zod.string().max(saveCorporateFollowUpBodyDataInstitutionMax).optional(),
+  "documentType": zod.string().max(saveCorporateFollowUpBodyDataDocumentTypeMax).optional(),
+  "creditor": zod.string().max(saveCorporateFollowUpBodyDataCreditorMax).optional(),
+  "debtor": zod.string().max(saveCorporateFollowUpBodyDataDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(saveCorporateFollowUpBodyDataAssigneeMax),
+  "nextStep": zod.string().min(1).max(saveCorporateFollowUpBodyDataNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(saveCorporateFollowUpBodyDataAmountMax).optional(),
+  "verifiedOn": zod.string().max(saveCorporateFollowUpBodyDataVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(saveCorporateFollowUpBodyDataLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(saveCorporateFollowUpBodyDataLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(saveCorporateFollowUpBodyDataDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(saveCorporateFollowUpBodyDataObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(saveCorporateFollowUpBodyDataAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(saveCorporateFollowUpBodyDataEvidenceNameMax).optional(),
+  "evidence": zod.string().max(saveCorporateFollowUpBodyDataEvidenceMax).optional(),
+  "task": zod.string().max(saveCorporateFollowUpBodyDataTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+})
+})
+
+export const saveCorporateFollowUpResponseDataTitleMax = 120;
+
+export const saveCorporateFollowUpResponseDataReferenceMax = 80;
+
+export const saveCorporateFollowUpResponseDataInstitutionMax = 120;
+
+export const saveCorporateFollowUpResponseDataDocumentTypeMax = 100;
+
+export const saveCorporateFollowUpResponseDataCreditorMax = 120;
+
+export const saveCorporateFollowUpResponseDataDebtorMax = 120;
+
+export const saveCorporateFollowUpResponseDataAssigneeMax = 120;
+
+export const saveCorporateFollowUpResponseDataNextStepMax = 500;
+
+export const saveCorporateFollowUpResponseDataAmountMax = 16;
+
+export const saveCorporateFollowUpResponseDataVerifiedOnMax = 10;
+
+export const saveCorporateFollowUpResponseDataLatestActionMax = 500;
+
+export const saveCorporateFollowUpResponseDataLatestActionOnMax = 10;
+
+export const saveCorporateFollowUpResponseDataDueDateMax = 10;
+
+export const saveCorporateFollowUpResponseDataObjectionDeadlineMax = 10;
+
+export const saveCorporateFollowUpResponseDataAttachmentSourceMax = 120;
+
+export const saveCorporateFollowUpResponseDataEvidenceNameMax = 150;
+
+export const saveCorporateFollowUpResponseDataEvidenceMax = 500;
+
+export const saveCorporateFollowUpResponseDataTaskMax = 24;
+
+export const saveCorporateFollowUpResponsePreviousTitleMax = 120;
+
+export const saveCorporateFollowUpResponsePreviousReferenceMax = 80;
+
+export const saveCorporateFollowUpResponsePreviousInstitutionMax = 120;
+
+export const saveCorporateFollowUpResponsePreviousDocumentTypeMax = 100;
+
+export const saveCorporateFollowUpResponsePreviousCreditorMax = 120;
+
+export const saveCorporateFollowUpResponsePreviousDebtorMax = 120;
+
+export const saveCorporateFollowUpResponsePreviousAssigneeMax = 120;
+
+export const saveCorporateFollowUpResponsePreviousNextStepMax = 500;
+
+export const saveCorporateFollowUpResponsePreviousAmountMax = 16;
+
+export const saveCorporateFollowUpResponsePreviousVerifiedOnMax = 10;
+
+export const saveCorporateFollowUpResponsePreviousLatestActionMax = 500;
+
+export const saveCorporateFollowUpResponsePreviousLatestActionOnMax = 10;
+
+export const saveCorporateFollowUpResponsePreviousDueDateMax = 10;
+
+export const saveCorporateFollowUpResponsePreviousObjectionDeadlineMax = 10;
+
+export const saveCorporateFollowUpResponsePreviousAttachmentSourceMax = 120;
+
+export const saveCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
+
+export const saveCorporateFollowUpResponsePreviousEvidenceMax = 500;
+
+export const saveCorporateFollowUpResponsePreviousTaskMax = 24;
+
+
+
+export const SaveCorporateFollowUpResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "hash": zod.string(),
+  "approval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "action": zod.enum(['create', 'update', 'decision']),
+  "note": zod.string().optional(),
+  "data": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(saveCorporateFollowUpResponseDataTitleMax),
+  "reference": zod.string().min(1).max(saveCorporateFollowUpResponseDataReferenceMax),
+  "institution": zod.string().max(saveCorporateFollowUpResponseDataInstitutionMax).optional(),
+  "documentType": zod.string().max(saveCorporateFollowUpResponseDataDocumentTypeMax).optional(),
+  "creditor": zod.string().max(saveCorporateFollowUpResponseDataCreditorMax).optional(),
+  "debtor": zod.string().max(saveCorporateFollowUpResponseDataDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(saveCorporateFollowUpResponseDataAssigneeMax),
+  "nextStep": zod.string().min(1).max(saveCorporateFollowUpResponseDataNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(saveCorporateFollowUpResponseDataAmountMax).optional(),
+  "verifiedOn": zod.string().max(saveCorporateFollowUpResponseDataVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(saveCorporateFollowUpResponseDataLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(saveCorporateFollowUpResponseDataLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(saveCorporateFollowUpResponseDataDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(saveCorporateFollowUpResponseDataObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(saveCorporateFollowUpResponseDataAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(saveCorporateFollowUpResponseDataEvidenceNameMax).optional(),
+  "evidence": zod.string().max(saveCorporateFollowUpResponseDataEvidenceMax).optional(),
+  "task": zod.string().max(saveCorporateFollowUpResponseDataTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}),
+  "previous": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousTitleMax),
+  "reference": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousReferenceMax),
+  "institution": zod.string().max(saveCorporateFollowUpResponsePreviousInstitutionMax).optional(),
+  "documentType": zod.string().max(saveCorporateFollowUpResponsePreviousDocumentTypeMax).optional(),
+  "creditor": zod.string().max(saveCorporateFollowUpResponsePreviousCreditorMax).optional(),
+  "debtor": zod.string().max(saveCorporateFollowUpResponsePreviousDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousAssigneeMax),
+  "nextStep": zod.string().min(1).max(saveCorporateFollowUpResponsePreviousNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(saveCorporateFollowUpResponsePreviousAmountMax).optional(),
+  "verifiedOn": zod.string().max(saveCorporateFollowUpResponsePreviousVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(saveCorporateFollowUpResponsePreviousLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(saveCorporateFollowUpResponsePreviousLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(saveCorporateFollowUpResponsePreviousDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(saveCorporateFollowUpResponsePreviousObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(saveCorporateFollowUpResponsePreviousAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(saveCorporateFollowUpResponsePreviousEvidenceNameMax).optional(),
+  "evidence": zod.string().max(saveCorporateFollowUpResponsePreviousEvidenceMax).optional(),
+  "task": zod.string().max(saveCorporateFollowUpResponsePreviousTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}).optional(),
+  "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
+})
+
+
+export const GetCorporateFollowUpHistoryParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const getCorporateFollowUpHistoryResponseDataTitleMax = 120;
+
+export const getCorporateFollowUpHistoryResponseDataReferenceMax = 80;
+
+export const getCorporateFollowUpHistoryResponseDataInstitutionMax = 120;
+
+export const getCorporateFollowUpHistoryResponseDataDocumentTypeMax = 100;
+
+export const getCorporateFollowUpHistoryResponseDataCreditorMax = 120;
+
+export const getCorporateFollowUpHistoryResponseDataDebtorMax = 120;
+
+export const getCorporateFollowUpHistoryResponseDataAssigneeMax = 120;
+
+export const getCorporateFollowUpHistoryResponseDataNextStepMax = 500;
+
+export const getCorporateFollowUpHistoryResponseDataAmountMax = 16;
+
+export const getCorporateFollowUpHistoryResponseDataVerifiedOnMax = 10;
+
+export const getCorporateFollowUpHistoryResponseDataLatestActionMax = 500;
+
+export const getCorporateFollowUpHistoryResponseDataLatestActionOnMax = 10;
+
+export const getCorporateFollowUpHistoryResponseDataDueDateMax = 10;
+
+export const getCorporateFollowUpHistoryResponseDataObjectionDeadlineMax = 10;
+
+export const getCorporateFollowUpHistoryResponseDataAttachmentSourceMax = 120;
+
+export const getCorporateFollowUpHistoryResponseDataEvidenceNameMax = 150;
+
+export const getCorporateFollowUpHistoryResponseDataEvidenceMax = 500;
+
+export const getCorporateFollowUpHistoryResponseDataTaskMax = 24;
+
+export const getCorporateFollowUpHistoryResponsePreviousTitleMax = 120;
+
+export const getCorporateFollowUpHistoryResponsePreviousReferenceMax = 80;
+
+export const getCorporateFollowUpHistoryResponsePreviousInstitutionMax = 120;
+
+export const getCorporateFollowUpHistoryResponsePreviousDocumentTypeMax = 100;
+
+export const getCorporateFollowUpHistoryResponsePreviousCreditorMax = 120;
+
+export const getCorporateFollowUpHistoryResponsePreviousDebtorMax = 120;
+
+export const getCorporateFollowUpHistoryResponsePreviousAssigneeMax = 120;
+
+export const getCorporateFollowUpHistoryResponsePreviousNextStepMax = 500;
+
+export const getCorporateFollowUpHistoryResponsePreviousAmountMax = 16;
+
+export const getCorporateFollowUpHistoryResponsePreviousVerifiedOnMax = 10;
+
+export const getCorporateFollowUpHistoryResponsePreviousLatestActionMax = 500;
+
+export const getCorporateFollowUpHistoryResponsePreviousLatestActionOnMax = 10;
+
+export const getCorporateFollowUpHistoryResponsePreviousDueDateMax = 10;
+
+export const getCorporateFollowUpHistoryResponsePreviousObjectionDeadlineMax = 10;
+
+export const getCorporateFollowUpHistoryResponsePreviousAttachmentSourceMax = 120;
+
+export const getCorporateFollowUpHistoryResponsePreviousEvidenceNameMax = 150;
+
+export const getCorporateFollowUpHistoryResponsePreviousEvidenceMax = 500;
+
+export const getCorporateFollowUpHistoryResponsePreviousTaskMax = 24;
+
+
+
+export const GetCorporateFollowUpHistoryResponseItem = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "hash": zod.string(),
+  "approval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "action": zod.enum(['create', 'update', 'decision']),
+  "note": zod.string().optional(),
+  "data": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataTitleMax),
+  "reference": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataReferenceMax),
+  "institution": zod.string().max(getCorporateFollowUpHistoryResponseDataInstitutionMax).optional(),
+  "documentType": zod.string().max(getCorporateFollowUpHistoryResponseDataDocumentTypeMax).optional(),
+  "creditor": zod.string().max(getCorporateFollowUpHistoryResponseDataCreditorMax).optional(),
+  "debtor": zod.string().max(getCorporateFollowUpHistoryResponseDataDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataAssigneeMax),
+  "nextStep": zod.string().min(1).max(getCorporateFollowUpHistoryResponseDataNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(getCorporateFollowUpHistoryResponseDataAmountMax).optional(),
+  "verifiedOn": zod.string().max(getCorporateFollowUpHistoryResponseDataVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(getCorporateFollowUpHistoryResponseDataLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(getCorporateFollowUpHistoryResponseDataLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(getCorporateFollowUpHistoryResponseDataDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(getCorporateFollowUpHistoryResponseDataObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(getCorporateFollowUpHistoryResponseDataAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(getCorporateFollowUpHistoryResponseDataEvidenceNameMax).optional(),
+  "evidence": zod.string().max(getCorporateFollowUpHistoryResponseDataEvidenceMax).optional(),
+  "task": zod.string().max(getCorporateFollowUpHistoryResponseDataTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}),
+  "previous": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousTitleMax),
+  "reference": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousReferenceMax),
+  "institution": zod.string().max(getCorporateFollowUpHistoryResponsePreviousInstitutionMax).optional(),
+  "documentType": zod.string().max(getCorporateFollowUpHistoryResponsePreviousDocumentTypeMax).optional(),
+  "creditor": zod.string().max(getCorporateFollowUpHistoryResponsePreviousCreditorMax).optional(),
+  "debtor": zod.string().max(getCorporateFollowUpHistoryResponsePreviousDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousAssigneeMax),
+  "nextStep": zod.string().min(1).max(getCorporateFollowUpHistoryResponsePreviousNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(getCorporateFollowUpHistoryResponsePreviousAmountMax).optional(),
+  "verifiedOn": zod.string().max(getCorporateFollowUpHistoryResponsePreviousVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(getCorporateFollowUpHistoryResponsePreviousLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(getCorporateFollowUpHistoryResponsePreviousLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(getCorporateFollowUpHistoryResponsePreviousDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(getCorporateFollowUpHistoryResponsePreviousObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(getCorporateFollowUpHistoryResponsePreviousAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(getCorporateFollowUpHistoryResponsePreviousEvidenceNameMax).optional(),
+  "evidence": zod.string().max(getCorporateFollowUpHistoryResponsePreviousEvidenceMax).optional(),
+  "task": zod.string().max(getCorporateFollowUpHistoryResponsePreviousTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}).optional(),
+  "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
+})
+export const GetCorporateFollowUpHistoryResponse = zod.array(GetCorporateFollowUpHistoryResponseItem)
+
+
+export const DecideCorporateFollowUpParams = zod.object({
+  "id": zod.uuid()
+})
+
+
+export const decideCorporateFollowUpBodyHashRegExp = new RegExp('^[0-9a-f]{64}$');
+export const decideCorporateFollowUpBodyNoteMin = 3;
+export const decideCorporateFollowUpBodyNoteMax = 1000;
+
+
+
+export const DecideCorporateFollowUpBody = zod.object({
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(decideCorporateFollowUpBodyHashRegExp),
+  "decision": zod.enum(['approved', 'rejected', 'revision_requested']),
+  "note": zod.string().min(decideCorporateFollowUpBodyNoteMin).max(decideCorporateFollowUpBodyNoteMax)
+})
+
+export const decideCorporateFollowUpResponseDataTitleMax = 120;
+
+export const decideCorporateFollowUpResponseDataReferenceMax = 80;
+
+export const decideCorporateFollowUpResponseDataInstitutionMax = 120;
+
+export const decideCorporateFollowUpResponseDataDocumentTypeMax = 100;
+
+export const decideCorporateFollowUpResponseDataCreditorMax = 120;
+
+export const decideCorporateFollowUpResponseDataDebtorMax = 120;
+
+export const decideCorporateFollowUpResponseDataAssigneeMax = 120;
+
+export const decideCorporateFollowUpResponseDataNextStepMax = 500;
+
+export const decideCorporateFollowUpResponseDataAmountMax = 16;
+
+export const decideCorporateFollowUpResponseDataVerifiedOnMax = 10;
+
+export const decideCorporateFollowUpResponseDataLatestActionMax = 500;
+
+export const decideCorporateFollowUpResponseDataLatestActionOnMax = 10;
+
+export const decideCorporateFollowUpResponseDataDueDateMax = 10;
+
+export const decideCorporateFollowUpResponseDataObjectionDeadlineMax = 10;
+
+export const decideCorporateFollowUpResponseDataAttachmentSourceMax = 120;
+
+export const decideCorporateFollowUpResponseDataEvidenceNameMax = 150;
+
+export const decideCorporateFollowUpResponseDataEvidenceMax = 500;
+
+export const decideCorporateFollowUpResponseDataTaskMax = 24;
+
+export const decideCorporateFollowUpResponsePreviousTitleMax = 120;
+
+export const decideCorporateFollowUpResponsePreviousReferenceMax = 80;
+
+export const decideCorporateFollowUpResponsePreviousInstitutionMax = 120;
+
+export const decideCorporateFollowUpResponsePreviousDocumentTypeMax = 100;
+
+export const decideCorporateFollowUpResponsePreviousCreditorMax = 120;
+
+export const decideCorporateFollowUpResponsePreviousDebtorMax = 120;
+
+export const decideCorporateFollowUpResponsePreviousAssigneeMax = 120;
+
+export const decideCorporateFollowUpResponsePreviousNextStepMax = 500;
+
+export const decideCorporateFollowUpResponsePreviousAmountMax = 16;
+
+export const decideCorporateFollowUpResponsePreviousVerifiedOnMax = 10;
+
+export const decideCorporateFollowUpResponsePreviousLatestActionMax = 500;
+
+export const decideCorporateFollowUpResponsePreviousLatestActionOnMax = 10;
+
+export const decideCorporateFollowUpResponsePreviousDueDateMax = 10;
+
+export const decideCorporateFollowUpResponsePreviousObjectionDeadlineMax = 10;
+
+export const decideCorporateFollowUpResponsePreviousAttachmentSourceMax = 120;
+
+export const decideCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
+
+export const decideCorporateFollowUpResponsePreviousEvidenceMax = 500;
+
+export const decideCorporateFollowUpResponsePreviousTaskMax = 24;
+
+
+
+export const DecideCorporateFollowUpResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int(),
+  "hash": zod.string(),
+  "approval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']),
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "action": zod.enum(['create', 'update', 'decision']),
+  "note": zod.string().optional(),
+  "data": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(decideCorporateFollowUpResponseDataTitleMax),
+  "reference": zod.string().min(1).max(decideCorporateFollowUpResponseDataReferenceMax),
+  "institution": zod.string().max(decideCorporateFollowUpResponseDataInstitutionMax).optional(),
+  "documentType": zod.string().max(decideCorporateFollowUpResponseDataDocumentTypeMax).optional(),
+  "creditor": zod.string().max(decideCorporateFollowUpResponseDataCreditorMax).optional(),
+  "debtor": zod.string().max(decideCorporateFollowUpResponseDataDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(decideCorporateFollowUpResponseDataAssigneeMax),
+  "nextStep": zod.string().min(1).max(decideCorporateFollowUpResponseDataNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(decideCorporateFollowUpResponseDataAmountMax).optional(),
+  "verifiedOn": zod.string().max(decideCorporateFollowUpResponseDataVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(decideCorporateFollowUpResponseDataLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(decideCorporateFollowUpResponseDataLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(decideCorporateFollowUpResponseDataDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(decideCorporateFollowUpResponseDataObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(decideCorporateFollowUpResponseDataAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(decideCorporateFollowUpResponseDataEvidenceNameMax).optional(),
+  "evidence": zod.string().max(decideCorporateFollowUpResponseDataEvidenceMax).optional(),
+  "task": zod.string().max(decideCorporateFollowUpResponseDataTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}),
+  "previous": zod.object({
+  "scope": zod.enum(['personal', 'company']),
+  "category": zod.enum(['corporate', 'enforcement', 'block', 'compliance']),
+  "title": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousTitleMax),
+  "reference": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousReferenceMax),
+  "institution": zod.string().max(decideCorporateFollowUpResponsePreviousInstitutionMax).optional(),
+  "documentType": zod.string().max(decideCorporateFollowUpResponsePreviousDocumentTypeMax).optional(),
+  "creditor": zod.string().max(decideCorporateFollowUpResponsePreviousCreditorMax).optional(),
+  "debtor": zod.string().max(decideCorporateFollowUpResponsePreviousDebtorMax).optional(),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "assignee": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousAssigneeMax),
+  "nextStep": zod.string().min(1).max(decideCorporateFollowUpResponsePreviousNextStepMax),
+  "risk": zod.enum(['low', 'medium', 'high']),
+  "isTest": zod.boolean(),
+  "amount": zod.string().max(decideCorporateFollowUpResponsePreviousAmountMax).optional(),
+  "verifiedOn": zod.string().max(decideCorporateFollowUpResponsePreviousVerifiedOnMax).optional(),
+  "latestAction": zod.string().max(decideCorporateFollowUpResponsePreviousLatestActionMax).optional(),
+  "latestActionOn": zod.string().max(decideCorporateFollowUpResponsePreviousLatestActionOnMax).optional(),
+  "dueDate": zod.string().max(decideCorporateFollowUpResponsePreviousDueDateMax).optional(),
+  "objectionDeadline": zod.string().max(decideCorporateFollowUpResponsePreviousObjectionDeadlineMax).optional(),
+  "attachment": zod.enum(['vehicle', 'bank', 'both']).optional(),
+  "attachmentSource": zod.string().max(decideCorporateFollowUpResponsePreviousAttachmentSourceMax).optional(),
+  "evidenceName": zod.string().max(decideCorporateFollowUpResponsePreviousEvidenceNameMax).optional(),
+  "evidence": zod.string().max(decideCorporateFollowUpResponsePreviousEvidenceMax).optional(),
+  "task": zod.string().max(decideCorporateFollowUpResponsePreviousTaskMax).optional(),
+  "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
+  "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional()
+}).optional(),
+  "previousApproval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']).optional()
+})
+
+
 /**
  * @summary Mevcut hesap için yetkili personel veya kurucu çalışma alanı
  */

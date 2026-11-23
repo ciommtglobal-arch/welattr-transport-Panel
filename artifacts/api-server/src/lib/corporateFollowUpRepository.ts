@@ -1,0 +1,78 @@
+import { randomUUID } from "node:crypto";
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
+import { assertDeskDecision, assertDeskTransition, DeskError, deskHash } from "./communicationDeskPolicy";
+import type { FollowUpDecision, FollowUpSave } from "./corporateFollowUpPolicy";
+
+type Data = FollowUpSave["data"];
+export type FollowUpVersion = {
+  id: string; version: number; hash: string; actor: string; at: string;
+  action: "create" | "update" | "decision"; approval: "pending_review" | FollowUpDecision["decision"];
+  data: Data; previous?: Data; previousApproval?: FollowUpVersion["approval"]; note?: string;
+};
+
+export function nextFollowUpVersion(actor: string, id: string, old: FollowUpVersion | undefined,
+  input: { save: FollowUpSave } | { decision: FollowUpDecision }, now = new Date()): FollowUpVersion {
+  const common = { id, actor, version: (old?.version ?? 0) + 1, at: now.toISOString() };
+  const previous = old ? { previous: old.data, previousApproval: old.approval } : {};
+  if ("decision" in input) {
+    if (!old) throw new DeskError(404, "Takip kaydı bulunamadı.");
+    const hash = hashData(old.data);
+    if (hash !== old.hash) throw new DeskError(409, "İncelenen sürümün içerik bütünlüğü doğrulanamadı.");
+    assertDeskDecision(true, { version: old.version, hash, status: old.approval }, input.decision);
+    assertDeskTransition(old.approval, input.decision.decision, "cio");
+    return { ...common, ...previous, action: "decision", data: old.data, hash: old.hash,
+      approval: input.decision.decision, note: input.decision.note };
+  }
+  if (input.save.id && !old) throw new DeskError(404, "Takip kaydı bulunamadı.");
+  if (old && input.save.version !== old.version) throw new DeskError(409, "Kayıt değişti. Güncel sürümü yeniden açın.");
+  const data = input.save.data;
+  return { ...common, ...previous, action: old ? "update" : "create", data,
+    approval: "pending_review", hash: hashData(data) };
+}
+
+// jsonb may reorder keys on disk; hash canonical field order at all boundaries.
+function hashData(data: Data) {
+  return deskHash(Object.fromEntries(Object.keys(data).sort().map(key => [key, data[key as keyof Data]])));
+}
+
+async function change(actor: string, id: string, input: Parameters<typeof nextFollowUpVersion>[3]) {
+  return db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`founder-follow-up:${actor}`}, 0))`);
+    const current = await tx.execute<{ event: FollowUpVersion }>(sql`
+      select event from public.founder_follow_up_versions
+      where owner_clerk_user_id = ${actor} and record_id = ${id}::uuid
+      order by version desc limit 1`);
+    const old = current.rows[0]?.event;
+    if ("save" in input && input.save.data.task && input.save.data.task !== old?.data.task) {
+      const [company, task] = input.save.data.task.split(":").map(Number);
+      const matched = await tx.execute(sql`select 1 from public.b2b_company_tasks
+        where business_profile_id = ${company}::bigint and id = ${task}::bigint limit 1`);
+      if (!matched.rows.length) throw new DeskError(400, "Bağlanan şirket görevi bulunamadı.");
+    }
+    const recent = await tx.execute(sql`select 1 from public.founder_follow_up_versions
+      where owner_clerk_user_id = ${actor} and created_at >= now() - interval '1 minute' limit 20`);
+    if (recent.rows.length >= 20) throw new DeskError(429, "Kayıt sınırı aşıldı. Bir dakika sonra tekrar deneyin.");
+    const event = nextFollowUpVersion(actor, id, old, input);
+    await tx.execute(sql`insert into public.founder_follow_up_versions
+      (owner_clerk_user_id, record_id, version, event) values (${actor}, ${id}::uuid, ${event.version}, ${JSON.stringify(event)}::jsonb)`);
+    return event;
+  });
+}
+
+export const corporateFollowUpRepository = {
+  async list(actor: string) {
+    const result = await db.execute<{ event: FollowUpVersion }>(sql`
+      select event from (select distinct on (record_id) event, created_at
+        from public.founder_follow_up_versions where owner_clerk_user_id = ${actor}
+        order by record_id, version desc) latest order by created_at desc`);
+    return result.rows.map(({ event: { previous: _, ...event } }) => event);
+  },
+  async history(actor: string, id: string) {
+    const result = await db.execute<{ event: FollowUpVersion }>(sql`select event from public.founder_follow_up_versions
+      where owner_clerk_user_id = ${actor} and record_id = ${id}::uuid order by version desc`);
+    return result.rows.map(({ event }) => event);
+  },
+  save: (actor: string, input: FollowUpSave) => change(actor, input.id ?? randomUUID(), { save: input }),
+  decide: (actor: string, id: string, input: FollowUpDecision) => change(actor, id, { decision: input }),
+};

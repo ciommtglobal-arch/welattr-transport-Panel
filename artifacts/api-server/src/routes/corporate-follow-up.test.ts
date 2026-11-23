@@ -1,0 +1,104 @@
+import express from "express";
+import request from "supertest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+
+const auth = vi.hoisted(() => ({ userId: null as string | null }));
+vi.mock("@clerk/express", () => ({ getAuth: () => auth }));
+vi.mock("@workspace/db", () => ({ db: {}, pool: { options: {} } }));
+import { createCorporateFollowUpRouter } from "./corporate-follow-up";
+import { followUpSave, isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
+import { nextFollowUpVersion, type FollowUpVersion } from "../lib/corporateFollowUpRepository";
+
+const base = { scope: "personal", category: "enforcement", title: "TEST dosya", reference: "TEST-01",
+  status: "pending", nextStep: "TEST kontrol", assignee: "TEST", risk: "medium", isTest: true } as const;
+const id = "5248382f-b62d-4e11-a854-b7849b7ef831";
+const save = (data: unknown = base) => followUpSave.parse({ data });
+
+describe("kurucu takip erişimi ve kararlar", () => {
+  let current: FollowUpVersion | undefined;
+  const repo = {
+    list: vi.fn(async (_actor: string) => current ? [current] : []),
+    history: vi.fn(async (_actor: string, _id: string) => current ? [current] : []),
+    save: vi.fn(async (...args: [Parameters<typeof nextFollowUpVersion>[0], ReturnType<typeof save>]) => {
+      current = nextFollowUpVersion(args[0], id, current, { save: args[1] });
+      return current;
+    }),
+    decide: vi.fn(async (actor: string, key: string, decision: Extract<Parameters<typeof nextFollowUpVersion>[3], {decision: unknown}>["decision"]) => {
+      current = nextFollowUpVersion(actor, key, current, { decision });
+      return current;
+    }),
+  };
+  const ready = vi.fn(() => true);
+  const app = express();
+  app.use(express.json());
+  app.use("/api", createCorporateFollowUpRouter(repo, ready));
+  const path = "/api/staff/corporate-follow-up";
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "test-founder");
+    vi.clearAllMocks();
+    ready.mockReturnValue(true); auth.userId = "test-founder"; current = undefined;
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("rejects unauthenticated and non-founder access before opening storage", async () => {
+    auth.userId = null;
+    expect((await request(app).get(path)).status).toBe(401);
+    auth.userId = "other";
+    expect((await request(app).post(path).send({ data: base })).status).toBe(403);
+    expect((await request(app).get(`${path}/${id}/history`)).status).toBe(403);
+    expect((await request(app).post(`${path}/${id}/decision`).send({})).status).toBe(403);
+    expect(ready).not.toHaveBeenCalled();
+  });
+  it("fails closed for deployment, production, missing founder, cross-site POST, or wrong database", async () => {
+    vi.stubEnv("REPLIT_DEPLOYMENT", "");
+    expect((await request(app).get(path)).status).toBe(404);
+    vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await request(app).get(path)).status).toBe(404);
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", undefined);
+    expect((await request(app).get(path)).status).toBe(403);
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "test-founder");
+    expect((await request(app).post(path).set("Sec-Fetch-Site", "cross-site").send({ data: base })).status).toBe(403);
+    ready.mockReturnValue(false);
+    expect((await request(app).post(path).send({ data: base })).status).toBe(503);
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+  it("accepts only the known development target, not host/database overrides", () => {
+    expect(isFollowUpDatabase("postgresql://test@helium/heliumdb?sslmode=disable")).toBe(true);
+    for (const candidate of [undefined, "postgres://example.test/heliumdb", "postgres://helium/production",
+      "postgres://helium/heliumdb?host=example.test", "postgres://helium/heliumdb?dbname=production",
+      "postgres://helium:1234/heliumdb"]) expect(isFollowUpDatabase(candidate)).toBe(false);
+  });
+  it("rejects unverified amounts, invalid dates, sensitive links and inconsistent compliance", async () => {
+    for (const data of [{ ...base, amount: "200" }, { ...base, latestAction: "TEST", latestActionOn: "9999-01-01" },
+      { ...base, objectionDeadline: "2026-02-30" }, { ...base, evidence: "https://example.test/file?token=test" },
+      { ...base, category: "compliance", compliance: "sgk", complianceStatus: "pending" },
+      { ...base, scope: "company", category: "compliance", compliance: "mersis", complianceStatus: "evidence_recorded" },
+      { ...base, attachment: "bank" }, { ...base, approval: "approved" }]) {
+      expect((await request(app).post(path).send({ data })).status).toBe(400);
+    }
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+  it("binds decisions to exact versions and resets a changed record to pending", async () => {
+    const created = await request(app).post(path).send({ data: base });
+    expect(created.status).toBe(200);
+    expect(created.body.approval).toBe("pending_review");
+    const decision = { version: 1, hash: created.body.hash, decision: "approved", note: "TEST gerekçesi" };
+    expect((await request(app).post(`${path}/${id}/decision`).send({ ...decision, hash: "f".repeat(64) })).status).toBe(409);
+    // Simulate PostgreSQL jsonb's change to key order.
+    current!.data = Object.fromEntries(Object.entries(current!.data).reverse()) as FollowUpVersion["data"];
+    const approved = await request(app).post(`${path}/${id}/decision`).send(decision);
+    expect(approved.status).toBe(200);
+    expect(approved.body).toMatchObject({ actor: "test-founder", previousApproval: "pending_review", approval: "approved", version: 2 });
+    expect((await request(app).post(`${path}/${id}/decision`).send(decision)).status).toBe(409);
+    const updated = await request(app).post(path).send({ id, version: 2, data: { ...base, title: "TEST düzeltme" } });
+    expect(updated.status).toBe(200);
+    expect(updated.body).toMatchObject({ actor: "test-founder", previousApproval: "approved", previous: { title: base.title }, data: { title: "TEST düzeltme" }, approval: "pending_review", version: 3 });
+    const history = await request(app).get(`${path}/${id}/history`);
+    expect(history.header["cache-control"]).toBe("no-store");
+    expect(repo.history).toHaveBeenCalledWith("test-founder", id);
+  });
+});

@@ -1,8 +1,13 @@
 import { z } from "zod";
 
-export const categories = { corporate: "Kurumsal iş", enforcement: "İcra dosyası", block: "Banka blokesi" } as const;
+export const categories = { corporate: "Kurumsal iş", enforcement: "İcra dosyası", block: "Haciz / bloke", compliance: "Şirket uyumu" } as const;
 export const statuses = { pending: "Bekliyor", active: "Takipte", blocked: "Engellendi", closed: "Tamamlandı" } as const;
 export const risks = { low: "Düşük", medium: "Orta", high: "Yüksek" } as const;
+export const scopes = { company: "Şirket", personal: "Kişisel" } as const;
+export const attachments = { vehicle: "Araç haczi", bank: "Banka haczi", both: "Araç ve banka haczi" } as const;
+export const complianceTypes = { mersis: "MERSİS / Ticaret Sicili", gib: "GİB / Vergi / E-haciz", sgk: "SGK (işyeri veya çalışan varsa)", tio: "TİO / Yetki belgesi (faaliyete göre)" } as const;
+export const complianceStatuses = { pending: "Kontrol bekliyor", missing: "Eksik", evidence_recorded: "Kanıt kaydedildi", not_applicable: "Uygulanmıyor" } as const;
+export const approvals = { pending_review: "CIO onayı bekliyor", approved: "CIO onayladı", rejected: "CIO reddetti", revision_requested: "CIO düzeltme istedi" } as const;
 
 function isEvidenceLink(value: string) {
   if (!value) return true;

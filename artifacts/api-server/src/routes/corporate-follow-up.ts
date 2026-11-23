@@ -1,0 +1,62 @@
+import { getAuth } from "@clerk/express";
+import { pool } from "@workspace/db";
+import { GetCorporateFollowUpHistoryParams } from "@workspace/api-zod";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { DeskError } from "../lib/communicationDeskPolicy";
+import { followUpDecision, followUpSave, isFollowUpDatabase, isFollowUpDevelopment } from "../lib/corporateFollowUpPolicy";
+import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
+
+const path = "/staff/corporate-follow-up";
+export function createCorporateFollowUpRouter(repo = corporateFollowUpRepository,
+  databaseReady = () => isFollowUpDatabase(pool.options.connectionString)): IRouter {
+  const router: IRouter = Router();
+  router.use(path, (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (!isFollowUpDevelopment(process.env)) { res.status(404).json({ error: "Bu çalışma alanı yalnız geliştirmede açıktır." }); return; }
+    const { userId } = getAuth(req);
+    if (!userId) { res.status(401).json({ error: "Oturum açmanız gerekiyor." }); return; }
+    if (userId !== process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()) {
+      res.status(403).json({ error: "Bu çalışma alanına yalnızca doğrulanmış kurucu hesabı erişebilir." }); return;
+    }
+    const fetchSite = req.get("sec-fetch-site");
+    if (req.method === "POST" && (!req.is("application/json") || (fetchSite && fetchSite !== "same-origin"))) {
+      res.status(403).json({ error: "Bu kayıt işlemi yalnız kurucu panelinden yapılabilir." }); return;
+    }
+    if (!databaseReady()) { res.status(503).json({ error: "Geliştirme veritabanı doğrulanamadı. Kayıt yapılmadı." }); return; }
+    res.locals.followUpActor = userId;
+    next();
+  });
+
+  function run(handler: (req: Request, actor: string) => Promise<unknown>) {
+    return async (req: Request, res: Response) => {
+      try { res.json(await handler(req, res.locals.followUpActor)); }
+      catch (error) {
+        if (error instanceof DeskError) { res.status(error.status).json({ error: error.message }); return; }
+        req.log?.warn("Kurucu takip kaydı işlemi tamamlanamadı");
+        res.status(503).json({ error: "Takip kayıtlarına ulaşılamadı. İşlem doğrulanmadı." });
+      }
+    };
+  }
+  function idFrom(req: Request) {
+    const parsed = GetCorporateFollowUpHistoryParams.safeParse(req.params);
+    if (!parsed.success) throw new DeskError(400, "Kayıt kimliği geçersiz.");
+    return parsed.data.id;
+  }
+  router.get(path, run((_req, actor) => repo.list(actor)));
+  router.get(`${path}/:id/history`, run(async (req, actor) => {
+    const history = await repo.history(actor, idFrom(req));
+    if (!history.length) throw new DeskError(404, "Takip kaydı bulunamadı.");
+    return history;
+  }));
+  router.post(path, run((req, actor) => {
+    const parsed = followUpSave.safeParse(req.body);
+    if (!parsed.success) throw new DeskError(400, parsed.error.issues.find(issue => issue.code === "custom")?.message ?? "Takip alanlarını kontrol edin.");
+    return repo.save(actor, parsed.data);
+  }));
+  router.post(`${path}/:id/decision`, run((req, actor) => {
+    const parsed = followUpDecision.safeParse(req.body);
+    if (!parsed.success) throw new DeskError(400, "Karar için güncel kayıt, karar türü ve en az üç karakterlik gerekçe gerekli.");
+    return repo.decide(actor, idFrom(req), parsed.data);
+  }));
+  return router;
+}

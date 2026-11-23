@@ -3036,6 +3036,63 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /staff/corporate-follow-up:
+    get:
+      operationId: listCorporateFollowUp
+      tags: [corporate-follow-up]
+      responses:
+        "200":
+          description: Kurucu takip kayıtları
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/CorporateFollowUpVersion"}
+    post:
+      operationId: saveCorporateFollowUp
+      tags: [corporate-follow-up]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CorporateFollowUpSave"}
+      responses:
+        "200":
+          description: Kaydedilen sürüm
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CorporateFollowUpVersion"}
+  /staff/corporate-follow-up/{id}/history:
+    get:
+      operationId: getCorporateFollowUpHistory
+      tags: [corporate-follow-up]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Önceki ve sonraki değerlerle sürüm geçmişi
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/CorporateFollowUpVersion"}
+  /staff/corporate-follow-up/{id}/decision:
+    post:
+      operationId: decideCorporateFollowUp
+      tags: [corporate-follow-up]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CorporateFollowUpDecision"}
+      responses:
+        "200":
+          description: Karar sürümü
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CorporateFollowUpVersion"}
   /staff/access:
     get:
       operationId: getStaffAccess
@@ -4763,6 +4820,69 @@ components:
       name: pageSize
       schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
   schemas:
+    CorporateFollowUpData:
+      type: object
+      additionalProperties: false
+      required: [scope, category, title, reference, status, assignee, nextStep, risk, isTest]
+      properties:
+        scope: {type: string, enum: [personal, company]}
+        category: {type: string, enum: [corporate, enforcement, block, compliance]}
+        title: {type: string, minLength: 1, maxLength: 120}
+        reference: {type: string, minLength: 1, maxLength: 80}
+        institution: {type: string, maxLength: 120}
+        documentType: {type: string, maxLength: 100}
+        creditor: {type: string, maxLength: 120}
+        debtor: {type: string, maxLength: 120}
+        status: {type: string, enum: [pending, active, blocked, closed]}
+        assignee: {type: string, minLength: 1, maxLength: 120}
+        nextStep: {type: string, minLength: 1, maxLength: 500}
+        risk: {type: string, enum: [low, medium, high]}
+        isTest: {type: boolean}
+        amount: {type: string, maxLength: 16}
+        verifiedOn: {type: string, maxLength: 10}
+        latestAction: {type: string, maxLength: 500}
+        latestActionOn: {type: string, maxLength: 10}
+        dueDate: {type: string, maxLength: 10}
+        objectionDeadline: {type: string, maxLength: 10}
+        attachment: {type: string, enum: [vehicle, bank, both]}
+        attachmentSource: {type: string, maxLength: 120}
+        evidenceName: {type: string, maxLength: 150}
+        evidence: {type: string, maxLength: 500}
+        task: {type: string, maxLength: 24}
+        compliance: {type: string, enum: [mersis, gib, sgk, tio]}
+        complianceStatus: {type: string, enum: [pending, missing, evidence_recorded, not_applicable]}
+    CorporateFollowUpSave:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        id: {type: string, format: uuid}
+        version: {type: integer, minimum: 1}
+        data: {$ref: "#/components/schemas/CorporateFollowUpData"}
+    CorporateFollowUpDecision:
+      type: object
+      additionalProperties: false
+      required: [version, hash, decision, note]
+      properties:
+        version: {type: integer, minimum: 1}
+        hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+        decision: {type: string, enum: [approved, rejected, revision_requested]}
+        note: {type: string, minLength: 3, maxLength: 1000}
+    CorporateFollowUpVersion:
+      type: object
+      required: [id, version, hash, approval, actor, at, action, data]
+      properties:
+        id: {type: string, format: uuid}
+        version: {type: integer}
+        hash: {type: string}
+        approval: {type: string, enum: [pending_review, approved, rejected, revision_requested]}
+        actor: {type: string}
+        at: {type: string, format: date-time}
+        action: {type: string, enum: [create, update, decision]}
+        note: {type: string}
+        data: {$ref: "#/components/schemas/CorporateFollowUpData"}
+        previous: {$ref: "#/components/schemas/CorporateFollowUpData"}
+        previousApproval: {type: string, enum: [pending_review, approved, rejected, revision_requested]}
     DeskItem:
       type: object
       required: [id, title, body, status, source, at]

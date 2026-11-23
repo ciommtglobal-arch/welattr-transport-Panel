@@ -5,6 +5,203 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type CorporateFollowUpDataScope = typeof CorporateFollowUpDataScope[keyof typeof CorporateFollowUpDataScope];
+
+
+export const CorporateFollowUpDataScope = {
+  personal: 'personal',
+  company: 'company',
+} as const;
+
+export type CorporateFollowUpDataCategory = typeof CorporateFollowUpDataCategory[keyof typeof CorporateFollowUpDataCategory];
+
+
+export const CorporateFollowUpDataCategory = {
+  corporate: 'corporate',
+  enforcement: 'enforcement',
+  block: 'block',
+  compliance: 'compliance',
+} as const;
+
+export type CorporateFollowUpDataStatus = typeof CorporateFollowUpDataStatus[keyof typeof CorporateFollowUpDataStatus];
+
+
+export const CorporateFollowUpDataStatus = {
+  pending: 'pending',
+  active: 'active',
+  blocked: 'blocked',
+  closed: 'closed',
+} as const;
+
+export type CorporateFollowUpDataRisk = typeof CorporateFollowUpDataRisk[keyof typeof CorporateFollowUpDataRisk];
+
+
+export const CorporateFollowUpDataRisk = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+} as const;
+
+export type CorporateFollowUpDataAttachment = typeof CorporateFollowUpDataAttachment[keyof typeof CorporateFollowUpDataAttachment];
+
+
+export const CorporateFollowUpDataAttachment = {
+  vehicle: 'vehicle',
+  bank: 'bank',
+  both: 'both',
+} as const;
+
+export type CorporateFollowUpDataCompliance = typeof CorporateFollowUpDataCompliance[keyof typeof CorporateFollowUpDataCompliance];
+
+
+export const CorporateFollowUpDataCompliance = {
+  mersis: 'mersis',
+  gib: 'gib',
+  sgk: 'sgk',
+  tio: 'tio',
+} as const;
+
+export type CorporateFollowUpDataComplianceStatus = typeof CorporateFollowUpDataComplianceStatus[keyof typeof CorporateFollowUpDataComplianceStatus];
+
+
+export const CorporateFollowUpDataComplianceStatus = {
+  pending: 'pending',
+  missing: 'missing',
+  evidence_recorded: 'evidence_recorded',
+  not_applicable: 'not_applicable',
+} as const;
+
+export interface CorporateFollowUpData {
+  scope: CorporateFollowUpDataScope;
+  category: CorporateFollowUpDataCategory;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  reference: string;
+  /** @maxLength 120 */
+  institution?: string;
+  /** @maxLength 100 */
+  documentType?: string;
+  /** @maxLength 120 */
+  creditor?: string;
+  /** @maxLength 120 */
+  debtor?: string;
+  status: CorporateFollowUpDataStatus;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  assignee: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  nextStep: string;
+  risk: CorporateFollowUpDataRisk;
+  isTest: boolean;
+  /** @maxLength 16 */
+  amount?: string;
+  /** @maxLength 10 */
+  verifiedOn?: string;
+  /** @maxLength 500 */
+  latestAction?: string;
+  /** @maxLength 10 */
+  latestActionOn?: string;
+  /** @maxLength 10 */
+  dueDate?: string;
+  /** @maxLength 10 */
+  objectionDeadline?: string;
+  attachment?: CorporateFollowUpDataAttachment;
+  /** @maxLength 120 */
+  attachmentSource?: string;
+  /** @maxLength 150 */
+  evidenceName?: string;
+  /** @maxLength 500 */
+  evidence?: string;
+  /** @maxLength 24 */
+  task?: string;
+  compliance?: CorporateFollowUpDataCompliance;
+  complianceStatus?: CorporateFollowUpDataComplianceStatus;
+}
+
+export interface CorporateFollowUpSave {
+  id?: string;
+  /** @minimum 1 */
+  version?: number;
+  data: CorporateFollowUpData;
+}
+
+export type CorporateFollowUpDecisionDecision = typeof CorporateFollowUpDecisionDecision[keyof typeof CorporateFollowUpDecisionDecision];
+
+
+export const CorporateFollowUpDecisionDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export interface CorporateFollowUpDecision {
+  /** @minimum 1 */
+  version: number;
+  /** @pattern ^[0-9a-f]{64}$ */
+  hash: string;
+  decision: CorporateFollowUpDecisionDecision;
+  /**
+     * @minLength 3
+     * @maxLength 1000
+     */
+  note: string;
+}
+
+export type CorporateFollowUpVersionApproval = typeof CorporateFollowUpVersionApproval[keyof typeof CorporateFollowUpVersionApproval];
+
+
+export const CorporateFollowUpVersionApproval = {
+  pending_review: 'pending_review',
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export type CorporateFollowUpVersionAction = typeof CorporateFollowUpVersionAction[keyof typeof CorporateFollowUpVersionAction];
+
+
+export const CorporateFollowUpVersionAction = {
+  create: 'create',
+  update: 'update',
+  decision: 'decision',
+} as const;
+
+export type CorporateFollowUpVersionPreviousApproval = typeof CorporateFollowUpVersionPreviousApproval[keyof typeof CorporateFollowUpVersionPreviousApproval];
+
+
+export const CorporateFollowUpVersionPreviousApproval = {
+  pending_review: 'pending_review',
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export interface CorporateFollowUpVersion {
+  id: string;
+  version: number;
+  hash: string;
+  approval: CorporateFollowUpVersionApproval;
+  actor: string;
+  at: string;
+  action: CorporateFollowUpVersionAction;
+  note?: string;
+  data: CorporateFollowUpData;
+  previous?: CorporateFollowUpData;
+  previousApproval?: CorporateFollowUpVersionPreviousApproval;
+}
+
 export type DeskItemProvider = typeof DeskItemProvider[keyof typeof DeskItemProvider];
 
 

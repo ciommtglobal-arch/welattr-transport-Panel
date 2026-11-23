@@ -76,6 +76,9 @@ import type {
   ConstructionQuoteStatusUpdate,
   CopiedMarketAdsInput,
   CopiedMarketAdsResult,
+  CorporateFollowUpDecision,
+  CorporateFollowUpSave,
+  CorporateFollowUpVersion,
   DeskAiInput,
   DeskAiResult,
   DeskDecisionInput,
@@ -10167,6 +10170,297 @@ export function useGetStaffProfiles<TData = Awaited<ReturnType<typeof getStaffPr
 
 
 
+
+export const getListCorporateFollowUpUrl = () => {
+
+
+
+
+  return `/api/staff/corporate-follow-up`
+}
+
+export const listCorporateFollowUp = async ( options?: Parameters<typeof customFetch>[1]): Promise<CorporateFollowUpVersion[]> => {
+
+  return customFetch<CorporateFollowUpVersion[]>(getListCorporateFollowUpUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCorporateFollowUpQueryKey = () => {
+    return [
+    `/api/staff/corporate-follow-up`
+    ] as const;
+    }
+
+
+export const getListCorporateFollowUpQueryOptions = <TData = Awaited<ReturnType<typeof listCorporateFollowUp>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCorporateFollowUp>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCorporateFollowUpQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCorporateFollowUp>>> = ({ signal }) => listCorporateFollowUp({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCorporateFollowUp>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCorporateFollowUpQueryResult = NonNullable<Awaited<ReturnType<typeof listCorporateFollowUp>>>
+export type ListCorporateFollowUpQueryError = ErrorType<unknown>
+
+
+
+export function useListCorporateFollowUp<TData = Awaited<ReturnType<typeof listCorporateFollowUp>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCorporateFollowUp>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCorporateFollowUpQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveCorporateFollowUpUrl = () => {
+
+
+
+
+  return `/api/staff/corporate-follow-up`
+}
+
+export const saveCorporateFollowUp = async (corporateFollowUpSave: CorporateFollowUpSave, options?: Parameters<typeof customFetch>[1]): Promise<CorporateFollowUpVersion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<CorporateFollowUpVersion>(getSaveCorporateFollowUpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(corporateFollowUpSave)
+  }
+);}
+
+
+
+
+
+export const getSaveCorporateFollowUpMutationKey = () => ['saveCorporateFollowUp'] as const;
+
+export const getSaveCorporateFollowUpMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCorporateFollowUp>>, TError,SaveCorporateFollowUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCorporateFollowUp>>, TError,SaveCorporateFollowUpMutationVariables, TContext> => {
+
+const mutationKey = getSaveCorporateFollowUpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCorporateFollowUp>>, SaveCorporateFollowUpMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveCorporateFollowUp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCorporateFollowUpMutationResult = NonNullable<Awaited<ReturnType<typeof saveCorporateFollowUp>>>
+    export type SaveCorporateFollowUpMutationBody = BodyType<CorporateFollowUpSave>
+    export type SaveCorporateFollowUpMutationError = ErrorType<unknown>
+    export type SaveCorporateFollowUpMutationVariables = {data: BodyType<CorporateFollowUpSave>}
+
+    export const useSaveCorporateFollowUp = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCorporateFollowUp>>, TError,SaveCorporateFollowUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveCorporateFollowUp>>,
+        TError,
+        SaveCorporateFollowUpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCorporateFollowUpMutationOptions(options));
+    }
+
+export const getGetCorporateFollowUpHistoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/${id}/history`
+}
+
+export const getCorporateFollowUpHistory = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<CorporateFollowUpVersion[]> => {
+
+  return customFetch<CorporateFollowUpVersion[]>(getGetCorporateFollowUpHistoryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCorporateFollowUpHistoryQueryKey = (id: string,) => {
+    return [
+    `/api/staff/corporate-follow-up/${id}/history`
+    ] as const;
+    }
+
+
+export const getGetCorporateFollowUpHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getCorporateFollowUpHistory>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCorporateFollowUpHistoryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCorporateFollowUpHistory>>> = ({ signal }) => getCorporateFollowUpHistory(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCorporateFollowUpHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getCorporateFollowUpHistory>>>
+export type GetCorporateFollowUpHistoryQueryError = ErrorType<unknown>
+
+
+
+export function useGetCorporateFollowUpHistory<TData = Awaited<ReturnType<typeof getCorporateFollowUpHistory>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCorporateFollowUpHistoryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDecideCorporateFollowUpUrl = (id: string,) => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/${id}/decision`
+}
+
+export const decideCorporateFollowUp = async (id: string,
+    corporateFollowUpDecision: CorporateFollowUpDecision, options?: Parameters<typeof customFetch>[1]): Promise<CorporateFollowUpVersion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<CorporateFollowUpVersion>(getDecideCorporateFollowUpUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(corporateFollowUpDecision)
+  }
+);}
+
+
+
+
+
+export const getDecideCorporateFollowUpMutationKey = () => ['decideCorporateFollowUp'] as const;
+
+export const getDecideCorporateFollowUpMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideCorporateFollowUp>>, TError,DecideCorporateFollowUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideCorporateFollowUp>>, TError,DecideCorporateFollowUpMutationVariables, TContext> => {
+
+const mutationKey = getDecideCorporateFollowUpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideCorporateFollowUp>>, DecideCorporateFollowUpMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  decideCorporateFollowUp(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideCorporateFollowUpMutationResult = NonNullable<Awaited<ReturnType<typeof decideCorporateFollowUp>>>
+    export type DecideCorporateFollowUpMutationBody = BodyType<CorporateFollowUpDecision>
+    export type DecideCorporateFollowUpMutationError = ErrorType<unknown>
+    export type DecideCorporateFollowUpMutationVariables = {id: string;data: BodyType<CorporateFollowUpDecision>}
+
+    export const useDecideCorporateFollowUp = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideCorporateFollowUp>>, TError,DecideCorporateFollowUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof decideCorporateFollowUp>>,
+        TError,
+        DecideCorporateFollowUpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideCorporateFollowUpMutationOptions(options));
+    }
 
 export const getGetStaffAccessUrl = () => {
 
