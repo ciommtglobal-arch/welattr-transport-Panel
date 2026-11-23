@@ -3101,6 +3101,24 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ManualGeminiReviewResult'}
+  /staff/corporate-follow-up/{id}/summary:
+    get:
+      operationId: getCorporateFollowUpSummary
+      tags: [corporate-follow-up]
+      summary: Development-only latest summary of one founder-owned record
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Four-field summary; not an AI review or decision
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CorporateFollowUpSummary"}
+        "400": {description: Invalid record identifier}
+        "401": {description: Clerk session required}
+        "403": {description: Verified founder access required}
+        "404": {description: Not found in the founder's scope or unavailable in this environment}
+        "503": {description: Development storage or summary could not be verified}
   /staff/corporate-follow-up/{id}/history:
     get:
       operationId: getCorporateFollowUpHistory
@@ -5104,6 +5122,15 @@ components:
         hash: {type: string, pattern: '^[0-9a-f]{64}$'}
         decision: {type: string, enum: [approved, rejected, revision_requested]}
         note: {type: string, minLength: 3, maxLength: 1000}
+    CorporateFollowUpSummary:
+      type: object
+      additionalProperties: false
+      required: [id, version, approval, at]
+      properties:
+        id: {type: string, format: uuid}
+        version: {type: integer, minimum: 1}
+        approval: {type: string, enum: [pending_review, approved, rejected, revision_requested]}
+        at: {type: string, format: date-time}
     CorporateFollowUpVersion:
       type: object
       required: [id, version, hash, approval, actor, at, action, data]

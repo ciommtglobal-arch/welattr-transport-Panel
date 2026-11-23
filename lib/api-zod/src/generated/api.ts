@@ -5268,6 +5268,24 @@ export const RunManualGeminiReviewResponse = zod.object({
 })
 
 
+/**
+ * @summary Development-only latest summary of one founder-owned record
+ */
+export const GetCorporateFollowUpSummaryParams = zod.object({
+  "id": zod.uuid()
+})
+
+
+
+
+export const GetCorporateFollowUpSummaryResponse = zod.object({
+  "id": zod.uuid(),
+  "version": zod.int().min(1),
+  "approval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']),
+  "at": zod.coerce.date()
+})
+
+
 export const GetCorporateFollowUpHistoryParams = zod.object({
   "id": zod.uuid()
 })

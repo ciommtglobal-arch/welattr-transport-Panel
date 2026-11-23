@@ -1,7 +1,8 @@
 import { getAuth } from "@clerk/express";
 import { pool } from "@workspace/db";
-import { GetCorporateFollowUpHistoryParams } from "@workspace/api-zod";
+import { GetCorporateFollowUpHistoryParams, GetCorporateFollowUpSummaryParams, GetCorporateFollowUpSummaryResponse } from "@workspace/api-zod";
 import { Router, type IRouter, type Request, type Response } from "express";
+import { z } from "zod";
 import { DeskError } from "../lib/communicationDeskPolicy";
 import { followUpDecision, followUpSave, isFollowUpDatabase, isFollowUpDevelopment } from "../lib/corporateFollowUpPolicy";
 import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
@@ -44,6 +45,19 @@ export function createCorporateFollowUpRouter(repo = corporateFollowUpRepository
     return parsed.data.id;
   }
   router.get(path, run((_req, actor) => repo.list(actor)));
+  router.get(`${path}/:id/summary`, (_req, res, next) => {
+    // Do not expose this summary through the app's general cross-origin policy.
+    res.removeHeader("Access-Control-Allow-Origin");
+    res.removeHeader("Access-Control-Allow-Credentials");
+    next();
+  }, run(async (req, actor) => {
+    const parsed = GetCorporateFollowUpSummaryParams.safeParse(req.params);
+    if (!parsed.success) throw new DeskError(400, "Kayıt kimliği geçersiz.");
+    const row = await repo.summary(actor, parsed.data.id);
+    if (!row) throw new DeskError(404, "Takip kaydı bulunamadı.");
+    const { id, version, approval, at } = row;
+    return GetCorporateFollowUpSummaryResponse.parse({ id, version, approval, at: z.iso.datetime().parse(at) });
+  }));
   router.post(`${path}/gemini-review`, run((req, actor) => {
     const parsed = manualReviewAction.safeParse(req.body);
     if (!parsed.success) throw new DeskError(400, "İnceleme kaydını ve seçilen işlemi kontrol edin.");

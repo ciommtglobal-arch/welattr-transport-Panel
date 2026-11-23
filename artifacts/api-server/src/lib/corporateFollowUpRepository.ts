@@ -82,6 +82,14 @@ async function change(actor: string, id: string, input: Parameters<typeof nextFo
 }
 
 export const corporateFollowUpRepository = {
+  async summary(actor: string, id: string) {
+    const result = await db.execute<Pick<FollowUpVersion, "id" | "version" | "approval" | "at">>(sql`
+      select record_id::text as id, version, event->>'approval' as approval, event->>'at' as at
+      from public.founder_follow_up_versions
+      where owner_clerk_user_id = ${actor} and record_id = ${id}::uuid
+      order by version desc limit 1`);
+    return result.rows[0];
+  },
   async list(actor: string) {
     const result = await db.execute<{ event: FollowUpVersion }>(sql`
       select event from (select distinct on (record_id) event, created_at

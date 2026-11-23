@@ -1,13 +1,15 @@
 import express from "express";
+import { PgDialect } from "drizzle-orm/pg-core";
 import request from "supertest";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ userId: null as string | null }));
+const execute = vi.hoisted(() => vi.fn());
 vi.mock("@clerk/express", () => ({ getAuth: () => auth }));
-vi.mock("@workspace/db", () => ({ db: {}, pool: { options: {} } }));
+vi.mock("@workspace/db", () => ({ db: { execute }, pool: { options: {} } }));
 import { createCorporateFollowUpRouter } from "./corporate-follow-up";
 import { followUpSave, isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
-import { nextFollowUpVersion, type FollowUpVersion } from "../lib/corporateFollowUpRepository";
+import { corporateFollowUpRepository, nextFollowUpVersion, type FollowUpVersion } from "../lib/corporateFollowUpRepository";
 import { reviewPacket } from "../lib/manualGeminiReview";
 
 const base = { scope: "personal", category: "enforcement", title: "TEST dosya", reference: "TEST-01",
@@ -21,6 +23,7 @@ const noticeData = { ...base, scope: "company", category: "corporate", instituti
 describe("kurucu takip erişimi ve kararlar", () => {
   let current: FollowUpVersion | undefined;
   const repo = {
+    summary: corporateFollowUpRepository.summary,
     list: vi.fn(async (_actor: string) => current ? [current] : []),
     history: vi.fn(async (_actor: string, _id: string) => current ? [current] : []),
     save: vi.fn(async (...args: [Parameters<typeof nextFollowUpVersion>[0], ReturnType<typeof save>]) => {
@@ -46,6 +49,65 @@ describe("kurucu takip erişimi ve kararlar", () => {
     ready.mockReturnValue(true); auth.userId = "test-founder"; current = undefined;
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("returns precisely the latest four fields for the owner and hides other or unknown records", async () => {
+    const at = "2026-11-22T10:00:00.000Z";
+    const otherId = "5248382f-b62d-4e11-a854-b7849b7ef832";
+    const missingId = "5248382f-b62d-4e11-a854-b7849b7ef833";
+    const dialect = new PgDialect();
+    execute.mockImplementation(async (query: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+      const { sql, params } = dialect.sqlToQuery(query);
+      expect(sql.replace(/\s+/g, " ").trim()).toBe(
+        "select record_id::text as id, version, event->>'approval' as approval, event->>'at' as at " +
+        "from public.founder_follow_up_versions where owner_clerk_user_id = $1 and record_id = $2::uuid " +
+        "order by version desc limit 1");
+      expect(params[0]).toBe("test-founder");
+      if (params[1] !== id) return { rows: [] };
+      // Deliberately over-wide fixture: the response boundary must still project four keys.
+      return { rows: [{ id, version: 2, approval: "rejected", at, actor: "test-founder",
+        data: base, note: "TEST private", previous: base, decision: "approved" }] };
+    });
+    const owned = await request(app).get(`${path}/${id}/summary`).query({ owner: "other" });
+    expect(owned.status).toBe(200);
+    expect(owned.headers["cache-control"]).toBe("no-store");
+    expect(owned.body).toEqual({ id, version: 2, approval: "rejected", at });
+    const unowned = await request(app).get(`${path}/${otherId}/summary`);
+    const missing = await request(app).get(`${path}/${missingId}/summary`);
+    expect(unowned.status).toBe(404);
+    expect(missing.status).toBe(404);
+    expect(unowned.body).toEqual(missing.body);
+    expect(reviews.run).not.toHaveBeenCalled();
+  });
+
+  it("blocks summary reads before querying for an unverified session, environment, DB or ID", async () => {
+    const route = `${path}/${id}/summary`;
+    auth.userId = null;
+    expect((await request(app).get(route)).status).toBe(401);
+    auth.userId = "other";
+    expect((await request(app).get(route)).status).toBe(403);
+    auth.userId = "test-founder";
+    vi.stubEnv("REPLIT_DEPLOYMENT", "1");
+    expect((await request(app).get(route)).status).toBe(404);
+    vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await request(app).get(route)).status).toBe(404);
+    vi.stubEnv("NODE_ENV", "development");
+    ready.mockReturnValue(false);
+    expect((await request(app).get(route)).status).toBe(503);
+    ready.mockReturnValue(true);
+    expect((await request(app).get(`${path}/invalid/summary`)).status).toBe(400);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("does not disclose corrupt or unverifiable summary data", async () => {
+    execute.mockResolvedValueOnce({ rows: [{ id, version: 1, approval: "approved", at: null }] });
+    execute.mockRejectedValueOnce(new Error("TEST storage detail"));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await request(app).get(`${path}/${id}/summary`);
+      expect(result.status).toBe(503);
+      expect(result.body).toEqual({ error: "Takip kayıtlarına ulaşılamadı. İşlem doğrulanmadı." });
+    }
+  });
 
   it("keeps notice mail separate from the document and blocks approval before attachment", async () => {
     const created = await request(app).post(path).send({ data: noticeData });

@@ -78,6 +78,7 @@ import type {
   CopiedMarketAdsResult,
   CorporateFollowUpDecision,
   CorporateFollowUpSave,
+  CorporateFollowUpSummary,
   CorporateFollowUpVersion,
   DeskAiInput,
   DeskAiResult,
@@ -10541,6 +10542,83 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getRunManualGeminiReviewMutationOptions(options));
     }
+
+export const getGetCorporateFollowUpSummaryUrl = (id: string,) => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/${id}/summary`
+}
+
+/**
+ * @summary Development-only latest summary of one founder-owned record
+ */
+export const getCorporateFollowUpSummary = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<CorporateFollowUpSummary> => {
+
+  return customFetch<CorporateFollowUpSummary>(getGetCorporateFollowUpSummaryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCorporateFollowUpSummaryQueryKey = (id: string,) => {
+    return [
+    `/api/staff/corporate-follow-up/${id}/summary`
+    ] as const;
+    }
+
+
+export const getGetCorporateFollowUpSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getCorporateFollowUpSummary>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCorporateFollowUpSummaryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCorporateFollowUpSummary>>> = ({ signal }) => getCorporateFollowUpSummary(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCorporateFollowUpSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getCorporateFollowUpSummary>>>
+export type GetCorporateFollowUpSummaryQueryError = ErrorType<void>
+
+
+/**
+ * @summary Development-only latest summary of one founder-owned record
+ */
+
+export function useGetCorporateFollowUpSummary<TData = Awaited<ReturnType<typeof getCorporateFollowUpSummary>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCorporateFollowUpSummaryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetCorporateFollowUpHistoryUrl = (id: string,) => {
 

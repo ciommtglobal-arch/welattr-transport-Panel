@@ -459,6 +459,24 @@ export interface CorporateFollowUpDecision {
   note: string;
 }
 
+export type CorporateFollowUpSummaryApproval = typeof CorporateFollowUpSummaryApproval[keyof typeof CorporateFollowUpSummaryApproval];
+
+
+export const CorporateFollowUpSummaryApproval = {
+  pending_review: 'pending_review',
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export interface CorporateFollowUpSummary {
+  id: string;
+  /** @minimum 1 */
+  version: number;
+  approval: CorporateFollowUpSummaryApproval;
+  at: string;
+}
+
 export type CorporateFollowUpVersionApproval = typeof CorporateFollowUpVersionApproval[keyof typeof CorporateFollowUpVersionApproval];
 
 
