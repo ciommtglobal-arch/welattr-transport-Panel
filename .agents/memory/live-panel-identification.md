@@ -9,6 +9,12 @@ When a user says the live panel is old or frozen, confirm the visible screen tit
 
 **How to apply:** Use the visible screen title and non-secret site domain to establish the troubleshooting target. Compare fresh deployment metadata and responses from both the custom domain and the platform URL. A healthy API or current invitation buttons do not prove an authenticated management screen works.
 
+For Gemini collaboration, keep working from the existing CIO Control Center and the previously prepared bridge. Do not send the user back to the corporate landing page, company verification form, or an older panel.
+
+**Why:** The user explicitly asked not to go back to the older panel or repeat the earlier matching work.
+
+**How to apply:** Distinguish prior implementation and matching from current runtime verification; verify what remains open without rebuilding what already exists.
+
 For Telegram mini apps, establish the exact external launch URL before claiming the reported failure is fixed. Bot display names and paths in pasted troubleshooting examples are not evidence of the configured launch URL. A candidate compatibility route can be checked in preview without verifying the actual Telegram launch.
 
 **Why:** A Telegram screenshot showed a generic English 404 while the workspace website used a different error screen. Pasted Flask and Express examples supplied possible fixes, but did not identify which website or page the mini app opened.
