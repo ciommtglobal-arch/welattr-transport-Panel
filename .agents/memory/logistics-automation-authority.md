@@ -17,6 +17,14 @@ onaylanmış bir karar politikası olmadan kurucu doğrulamasını/son kararın�
 İlan yayın kararı ödeme, sözleşme veya gerçek sevkiyat onayı sayılmaz.
 Hazırlığın onaylanması, Agent'ın kendi başına Publish yapma yetkisi değildir.
 
+## Kurucu ve otomasyonla başlangıç
+
+MMT Connect ilk aşamada yalnızca kurucu ve otomasyonla işletilecek. Başka insanlar, kurucu daha sonra isterse sisteme dahil edilecek.
+
+**Why:** Kullanıcı çalışmanın önce insan operatöre ihtiyaç duymadan kendi kontrolünde tamamlanmasını istedi.
+
+**How to apply:** Yeni personel, danışman veya onay rolünü ön koşul yapma; davet ya da yetki verme. Bu karar mevcut erişimleri değiştirme veya zorunlu kurucu onayını atlama izni değildir.
+
 ## Kontrollü manuel başlangıç
 
 Kurucu, izinli gerçek kayıt girişi ve tek seferlik Gemini taslağı hazırlanırken
