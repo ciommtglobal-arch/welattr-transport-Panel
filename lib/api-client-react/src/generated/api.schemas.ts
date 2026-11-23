@@ -5101,6 +5101,19 @@ export type GetStaffAccess200 = {
   workspace: GetStaffAccess200Workspace;
 };
 
+export type GetStaffFounderMatch200Status = typeof GetStaffFounderMatch200Status[keyof typeof GetStaffFounderMatch200Status];
+
+
+export const GetStaffFounderMatch200Status = {
+  not_configured: 'not_configured',
+  match: 'match',
+  mismatch: 'mismatch',
+} as const;
+
+export type GetStaffFounderMatch200 = {
+  status: GetStaffFounderMatch200Status;
+};
+
 export type GetLimitApplicationsParams = {
 status?: LimitApplicationStatus;
 /**

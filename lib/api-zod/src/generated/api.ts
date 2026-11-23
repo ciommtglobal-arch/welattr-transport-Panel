@@ -5462,6 +5462,14 @@ export const GetStaffAccessResponse = zod.object({
 
 
 /**
+ * @summary Development-only founder matching for the current authenticated account
+ */
+export const GetStaffFounderMatchResponse = zod.object({
+  "status": zod.enum(['not_configured', 'match', 'mismatch'])
+})
+
+
+/**
  * @summary Operasyon koordinasyon masası yetkisini ve kapsamını döndürür
  */
 export const GetOperationsDeskResponse = zod.object({

@@ -11,11 +11,15 @@ import { findLogisticsGrant } from "../lib/logisticsListingAuth";
 
 const router: IRouter = Router();
 
+function founderMatch(userId: string) {
+  const founderId = process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim();
+  return !founderId ? "not_configured" : userId === founderId ? "match" : "mismatch";
+}
+
 router.get("/staff/access", async (req, res): Promise<void> => {
   const userId = requireUser(req, res);
   if (!userId) return;
-  const founderId = process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim();
-  if (founderId && userId === founderId) {
+  if (founderMatch(userId) === "match") {
     res.json({ role: "founder", workspace: "/staff/yonetim-paneli" });
     return;
   }
@@ -40,6 +44,17 @@ router.get("/staff/access", async (req, res): Promise<void> => {
     role: authorization.staff.role,
     workspace: workspaces[authorization.staff.role],
   });
+});
+
+router.get("/staff/access/founder-check", (req, res): void => {
+  res.set("Cache-Control", "no-store");
+  if (process.env.NODE_ENV !== "development" || process.env.REPLIT_DEPLOYMENT !== undefined) {
+    res.status(404).end();
+    return;
+  }
+  const userId = requireUser(req, res);
+  if (!userId) return;
+  res.json({ status: founderMatch(userId) });
 });
 
 function serializeProfile(profile: StaffProfile) {

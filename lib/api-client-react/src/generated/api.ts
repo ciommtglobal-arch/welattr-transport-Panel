@@ -110,6 +110,7 @@ import type {
   GetPersonalAssistant200,
   GetStaffAccess200,
   GetStaffB2BCompanyTaskReportsParams,
+  GetStaffFounderMatch200,
   GetStaffTrialCandidateReportsParams,
   GetStaffTrialCandidateTasksParams,
   GetStaffTrialCandidatesParams,
@@ -10751,6 +10752,83 @@ export function useGetStaffAccess<TData = Awaited<ReturnType<typeof getStaffAcce
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetStaffAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetStaffFounderMatchUrl = () => {
+
+
+
+
+  return `/api/staff/access/founder-check`
+}
+
+/**
+ * @summary Development-only founder matching for the current authenticated account
+ */
+export const getStaffFounderMatch = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetStaffFounderMatch200> => {
+
+  return customFetch<GetStaffFounderMatch200>(getGetStaffFounderMatchUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStaffFounderMatchQueryKey = () => {
+    return [
+    `/api/staff/access/founder-check`
+    ] as const;
+    }
+
+
+export const getGetStaffFounderMatchQueryOptions = <TData = Awaited<ReturnType<typeof getStaffFounderMatch>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStaffFounderMatch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStaffFounderMatchQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStaffFounderMatch>>> = ({ signal }) => getStaffFounderMatch({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStaffFounderMatch>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStaffFounderMatchQueryResult = NonNullable<Awaited<ReturnType<typeof getStaffFounderMatch>>>
+export type GetStaffFounderMatchQueryError = ErrorType<void>
+
+
+/**
+ * @summary Development-only founder matching for the current authenticated account
+ */
+
+export function useGetStaffFounderMatch<TData = Awaited<ReturnType<typeof getStaffFounderMatch>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStaffFounderMatch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStaffFounderMatchQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

@@ -20,6 +20,7 @@ vi.mock("../lib/staffAuth", () => ({
   },
   requireOperationsStaff: vi.fn(),
 }));
+vi.mock("@workspace/db", () => ({ db: {}, staffProfilesTable: {}, staffUsersTable: {} }));
 
 import staffRouter from "./staff-profiles";
 vi.mock("../lib/logisticsListingAuth", () => ({ findLogisticsGrant: async () => null }));
@@ -28,16 +29,12 @@ const app = express();
 app.use(staffRouter);
 
 describe("existing-account workspace routing", () => {
-  const previousFounder = process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID;
   beforeEach(() => {
     state.userId = "staff-user";
     state.role = "finance";
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = "founder-user";
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder-user");
   });
-  afterEach(() => {
-    if (previousFounder === undefined) delete process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID;
-    else process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = previousFounder;
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   it("routes the allowlisted founder to management without creating a staff account", async () => {
     state.userId = "founder-user";
@@ -67,5 +64,55 @@ describe("existing-account workspace routing", () => {
     state.userId = null;
     const response = await request(app).get("/staff/access");
     expect(response.status).toBe(401);
+  });
+});
+
+describe("development founder match check", () => {
+  const path = "/staff/access/founder-check";
+  beforeEach(() => {
+    state.userId = "session-user";
+    state.role = null;
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "configured-founder");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    [undefined, "not_configured"],
+    ["  ", "not_configured"],
+    ["  session-user  ", "match"],
+    ["configured-founder", "mismatch"],
+  ] as const)("returns only the comparison result for configuration %s", async (value, status) => {
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", value);
+    const response = await request(app).get(path).query({ userId: "configured-founder" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status });
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.text).not.toMatch(/session-user|configured-founder/);
+  });
+
+  it("does not expose the setting status without authentication", async () => {
+    state.userId = null;
+    const response = await request(app).get(path);
+    expect(response.status).toBe(401);
+    expect(response.body).not.toHaveProperty("status");
+  });
+
+  it.each([["production", undefined], ["test", undefined], ["development", ""], ["development", "1"]] as const)(
+    "fails closed outside a non-deployed development runtime (%s, %s)",
+    async (environment, deployment) => {
+      vi.stubEnv("NODE_ENV", environment);
+      vi.stubEnv("REPLIT_DEPLOYMENT", deployment);
+      const response = await request(app).get(path);
+      expect(response.status).toBe(404);
+      expect(response.text).toBe("");
+    },
+  );
+
+  it("does not grant access or handle write requests", async () => {
+    expect((await request(app).post(path).send({ role: "founder" })).status).toBe(404);
+    expect((await request(app).get(path)).body).toEqual({ status: "mismatch" });
+    expect((await request(app).get("/staff/access")).status).toBe(403);
   });
 });

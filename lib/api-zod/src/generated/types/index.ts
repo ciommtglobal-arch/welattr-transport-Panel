@@ -175,6 +175,8 @@ export * from './getStaffAccess200';
 export * from './getStaffAccess200Role';
 export * from './getStaffAccess200Workspace';
 export * from './getStaffB2BCompanyTaskReportsParams';
+export * from './getStaffFounderMatch200';
+export * from './getStaffFounderMatch200Status';
 export type { GetStaffTrialCandidateReportsParams as GetStaffTrialCandidateReportsQuery } from './getStaffTrialCandidateReportsParams';
 export * from './getStaffTrialCandidatesParams';
 export type { GetStaffTrialCandidateTasksParams as GetStaffTrialCandidateTasksQuery } from './getStaffTrialCandidateTasksParams';

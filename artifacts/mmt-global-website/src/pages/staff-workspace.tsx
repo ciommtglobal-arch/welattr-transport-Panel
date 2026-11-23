@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { useAuth, UserButton } from "@clerk/react";
+import { useAuth, useClerk, UserButton } from "@clerk/react";
 import {
   getGetStaffAccessQueryKey,
+  getGetStaffFounderMatchQueryKey,
   getGetStaffB2BCompanyTaskReportsQueryKey,
   getGetStaffTrialTasksQueryKey,
   useGetStaffAccess,
+  useGetStaffFounderMatch,
   useGetStaffB2BCompanyTaskReports,
   useGetStaffTrialTasks,
 } from "@workspace/api-client-react";
@@ -20,12 +22,50 @@ function AccessLoading() {
   return <main className="mmt-management-page"><p className="mmt-note">Yetki kontrol ediliyor…</p></main>;
 }
 
-function AccessDenied() {
+function FounderMatchCheck() {
+  const { sessionId } = useAuth();
+  const { signOut } = useClerk();
+  const [signOutError, setSignOutError] = useState(false);
+  const result = useGetStaffFounderMatch({
+    query: {
+      queryKey: [...getGetStaffFounderMatchQueryKey(), sessionId],
+      enabled: false,
+      gcTime: 0,
+      retry: false,
+    },
+  });
+  const status = result.isSuccess && !result.isFetching ? result.data.status : undefined;
+  return (
+    <section className="ph-no-capture mt-4 space-y-2" aria-label="Kurucu eşleme kontrolü">
+      <button type="button" className="mmt-action-link" data-testid="button-founder-check"
+        disabled={!sessionId || result.isFetching} onClick={() => void result.refetch()}>
+        {result.isFetching ? "Kontrol ediliyor…" : "Kurucu eşlemesini kontrol et"}
+      </button>
+      {result.isError && !result.isFetching && <p role="alert" data-testid="error-founder-check">Kontrol tamamlanamadı. Oturumunuzu doğrulayıp yeniden deneyin.</p>}
+      {status && <div role="status" data-testid="status-founder-check">
+        <strong>{status === "not_configured" ? "Ayar yok" : status === "match" ? "Eşleşiyor" : "Eşleşmiyor"}</strong>
+        <p>{status === "not_configured" ? "Bu geliştirme ortamında kurucu hesabı yapılandırılmamış. Yeni hesap açmayın; farklı hesapla giriş yapmak bu ayarı tamamlamaz."
+          : status === "match" ? "Bu oturum, yapılandırılmış kurucu hesabıyla eşleşiyor. Panel hâlâ açılmıyorsa sayfayı yenileyin."
+          : "Bu oturum, yapılandırılmış kurucu hesabıyla eşleşmiyor. Çıkış yapıp daha önce yetkilendirilmiş kurucu hesabıyla personel girişini açın."}</p>
+      </div>}
+      {status === "mismatch" && <button type="button" className="mmt-action-link" data-testid="button-founder-switch-account"
+        onClick={() => {
+          setSignOutError(false);
+          void signOut({ redirectUrl: `${import.meta.env.BASE_URL.replace(/\/$/, "")}/staff/giris` })
+            .catch(() => setSignOutError(true));
+        }}>Çıkış yap ve personel girişini aç</button>}
+      {status === "mismatch" && signOutError && <p role="alert">Çıkış tamamlanamadı. Yeniden deneyin.</p>}
+    </section>
+  );
+}
+
+function AccessDenied({ founderCheck = false }: { founderCheck?: boolean }) {
   return (
     <main className="mmt-management-page">
       <section className="mmt-panel">
         <h1 className="mmt-management-title">Bu çalışma alanına erişim yetkiniz yok.</h1>
-        <p className="mmt-management-sub">Mevcut hesabınıza personel veya kurucu yetkisi tanımlı değil. Yeni hesap oluşturmak yerine yetkili hesabınızla oturum açın.</p>
+        <p className="mmt-management-sub">{founderCheck ? "Bu panel kurucu yetkisi gerektirir. Firma üyeliği veya personel rolü tek başına yeterli değildir." : "Mevcut hesabınıza personel veya kurucu yetkisi tanımlı değil. Yeni hesap oluşturmak yerine yetkili hesabınızla oturum açın."}</p>
+        {founderCheck && import.meta.env.DEV && <FounderMatchCheck />}
         <Link href="/b2b-agi/panel" className="mmt-action-link">Şirket paneline dön</Link>
         <UserButton />
       </section>
@@ -126,9 +166,9 @@ export function FounderDashboard() {
   if (!isSignedIn) return <Redirect to="/staff/giris" />;
   if (access.isPending) return <AccessLoading />;
   // The server's founder allowlist is the source of founder access.
-  if (access.isError && isStaffAccessDenied(access.error)) return <AccessDenied />;
+  if (access.isError && isStaffAccessDenied(access.error)) return <AccessDenied founderCheck />;
   if (access.isError || !access.data) return <StaffAccessUnavailable retry={() => void access.refetch()} />;
-  if (access.data.role !== "founder") return <AccessDenied />;
+  if (access.data.role !== "founder") return <AccessDenied founderCheck />;
 
   return (
     <main className="mmt-management-page">
@@ -165,6 +205,7 @@ export function FounderDashboard() {
           ))}
         </div>
         <FounderTaskReports key={userId} userId={userId} />
+        {import.meta.env.DEV && <FounderMatchCheck />}
         {import.meta.env.DEV ? <FounderTrialCandidates /> : null}
         <p className="mmt-note">Erişim, mevcut personel rolü ve kapsamıyla sınırlıdır. Bu sayfa yeni yetki sağlamaz.</p>
       </div>

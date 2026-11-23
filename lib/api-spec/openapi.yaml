@@ -3164,6 +3164,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /staff/access/founder-check:
+    get:
+      operationId: getStaffFounderMatch
+      tags: [staff-profiles]
+      summary: Development-only founder matching for the current authenticated account
+      responses:
+        "200":
+          description: Match status only; never returns account or configuration details
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: {type: string, enum: [not_configured, match, mismatch]}
+        "401":
+          description: Authentication required
+        "404":
+          description: Not available in this environment
   /staff/operations-desk:
     get:
       operationId: getOperationsDesk
