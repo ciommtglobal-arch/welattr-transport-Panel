@@ -85,4 +85,5 @@ User-facing applications should make the next action clear, preserve an auditabl
 
 ## Pointers
 
+- Before changing MMT Connect/WelatTR, read the shared project history in `TASK_BOARD.md`. At the end of each Replit task, update that same record with contribution, evidence, verification, open risks, CIO approval status, and the next step. Do not start another project history.
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
