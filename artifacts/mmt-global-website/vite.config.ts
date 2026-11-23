@@ -73,6 +73,10 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    // The proxied preview can crash when Vite invalidates the virtual React
+    // refresh module. Keep the preview stable; reload after source edits.
+    hmr: false,
+    ws: false,
     fs: {
       strict: true,
       // Preserve Vite defaults; this document belongs behind the founder API.
