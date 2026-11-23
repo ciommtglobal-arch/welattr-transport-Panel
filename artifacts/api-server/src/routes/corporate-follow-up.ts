@@ -5,10 +5,11 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { DeskError } from "../lib/communicationDeskPolicy";
 import { followUpDecision, followUpSave, isFollowUpDatabase, isFollowUpDevelopment } from "../lib/corporateFollowUpPolicy";
 import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
+import { manualReviewAction, manualGeminiReviewRepository } from "../lib/manualGeminiReview";
 
 const path = "/staff/corporate-follow-up";
 export function createCorporateFollowUpRouter(repo = corporateFollowUpRepository,
-  databaseReady = () => isFollowUpDatabase(pool.options.connectionString)): IRouter {
+  databaseReady = () => isFollowUpDatabase(pool.options.connectionString), manualReviews = manualGeminiReviewRepository): IRouter {
   const router: IRouter = Router();
   router.use(path, (req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -43,6 +44,11 @@ export function createCorporateFollowUpRouter(repo = corporateFollowUpRepository
     return parsed.data.id;
   }
   router.get(path, run((_req, actor) => repo.list(actor)));
+  router.post(`${path}/gemini-review`, run((req, actor) => {
+    const parsed = manualReviewAction.safeParse(req.body);
+    if (!parsed.success) throw new DeskError(400, "İnceleme kaydını ve seçilen işlemi kontrol edin.");
+    return manualReviews.run(actor, parsed.data);
+  }));
   router.get(`${path}/:id/history`, run(async (req, actor) => {
     const history = await repo.history(actor, idFrom(req));
     if (!history.length) throw new DeskError(404, "Takip kaydı bulunamadı.");

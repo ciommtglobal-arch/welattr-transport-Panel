@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ManualGeminiReview } from "./manual-gemini-review";
 import { useGetGmailIntake, runGmailIntake, useListCorporateFollowUp, type GmailIntakeAction, type GmailIntakePreview } from "@workspace/api-client-react";
 
 export function GmailIntake({ userId }: { userId?: string | null }) {
@@ -94,6 +95,8 @@ export function GmailIntake({ userId }: { userId?: string | null }) {
           <option value="">Dosya bağlı değil</option>
           {(cases.data ?? []).map(file => <option key={file.id} value={file.id}>{file.data.scope === "personal" ? "Kişisel" : "Şirket"} · {file.data.title}</option>)}
         </select></label>
+        {message.caseId ? <ManualGeminiReview target={{ kind: "gmail", id: message.id, caseId: message.caseId }} /> :
+          <p className="text-sm">Gemini incelemesi için önce mevcut bir takip dosyası seçin.</p>}
         <details><summary>Denetim geçmişi</summary><ul>{message.audit.map((entry, index) => <li key={index}>{entry.at} · {entry.actor} · {entry.event === "received" ? `Alındı (${entry.rule?.value ?? "kural yok"})` : entry.event === "previewed" ? "Salt okunur önizleme açıldı" : `Dosya bağlantısı: ${entry.previousCase ?? "yok"} → ${entry.caseId ?? "yok"}`}</li>)}</ul></details>
       </article>)}
     </>}

@@ -172,6 +172,8 @@ import type {
   LogisticsShipmentRecord,
   LogisticsStaffMember,
   LogisticsTestPilotReadiness,
+  ManualGeminiReviewAction,
+  ManualGeminiReviewResult,
   MarketTextEnvelope,
   MediaDecision,
   MediaItem,
@@ -10462,6 +10464,80 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSaveCorporateFollowUpMutationOptions(options));
+    }
+
+export const getRunManualGeminiReviewUrl = () => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/gemini-review`
+}
+
+export const runManualGeminiReview = async (manualGeminiReviewAction: ManualGeminiReviewAction, options?: Parameters<typeof customFetch>[1]): Promise<ManualGeminiReviewResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<ManualGeminiReviewResult>(getRunManualGeminiReviewUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(manualGeminiReviewAction)
+  }
+);}
+
+
+
+
+
+export const getRunManualGeminiReviewMutationKey = () => ['runManualGeminiReview'] as const;
+
+export const getRunManualGeminiReviewMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runManualGeminiReview>>, TError,RunManualGeminiReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runManualGeminiReview>>, TError,RunManualGeminiReviewMutationVariables, TContext> => {
+
+const mutationKey = getRunManualGeminiReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runManualGeminiReview>>, RunManualGeminiReviewMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  runManualGeminiReview(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunManualGeminiReviewMutationResult = NonNullable<Awaited<ReturnType<typeof runManualGeminiReview>>>
+    export type RunManualGeminiReviewMutationBody = BodyType<ManualGeminiReviewAction>
+    export type RunManualGeminiReviewMutationError = ErrorType<unknown>
+    export type RunManualGeminiReviewMutationVariables = {data: BodyType<ManualGeminiReviewAction>}
+
+    export const useRunManualGeminiReview = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runManualGeminiReview>>, TError,RunManualGeminiReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof runManualGeminiReview>>,
+        TError,
+        RunManualGeminiReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunManualGeminiReviewMutationOptions(options));
     }
 
 export const getGetCorporateFollowUpHistoryUrl = (id: string,) => {

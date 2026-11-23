@@ -8,6 +8,7 @@ vi.mock("@workspace/db", () => ({ db: {}, pool: { options: {} } }));
 import { createCorporateFollowUpRouter } from "./corporate-follow-up";
 import { followUpSave, isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
 import { nextFollowUpVersion, type FollowUpVersion } from "../lib/corporateFollowUpRepository";
+import { reviewPacket } from "../lib/manualGeminiReview";
 
 const base = { scope: "personal", category: "enforcement", title: "TEST dosya", reference: "TEST-01",
   status: "pending", nextStep: "TEST kontrol", assignee: "TEST", risk: "medium", isTest: true } as const;
@@ -29,9 +30,10 @@ describe("kurucu takip erişimi ve kararlar", () => {
     }),
   };
   const ready = vi.fn(() => true);
+  const reviews = { run: vi.fn(async () => ({ reviews: [] })) };
   const app = express();
   app.use(express.json());
-  app.use("/api", createCorporateFollowUpRouter(repo, ready));
+  app.use("/api", createCorporateFollowUpRouter(repo, ready, reviews));
   const path = "/api/staff/corporate-follow-up";
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "development");
@@ -71,6 +73,38 @@ describe("kurucu takip erişimi ve kararlar", () => {
     for (const candidate of [undefined, "postgres://example.test/heliumdb", "postgres://helium/production",
       "postgres://helium/heliumdb?host=example.test", "postgres://helium/heliumdb?dbname=production",
       "postgres://helium:1234/heliumdb"]) expect(isFollowUpDatabase(candidate)).toBe(false);
+  });
+  it("requires the verified founder and the development database before manual review work", async () => {
+    const route = `${path}/gemini-review`;
+    const input = { action: "list", target: { kind: "case", id } };
+    auth.userId = null;
+    expect((await request(app).post(route).send(input)).status).toBe(401);
+    auth.userId = "other";
+    expect((await request(app).post(route).send(input)).status).toBe(403);
+    auth.userId = "test-founder";
+    vi.stubEnv("REPLIT_DEPLOYMENT", "1");
+    expect((await request(app).post(route).send(input)).status).toBe(404);
+    delete process.env.REPLIT_DEPLOYMENT;
+    ready.mockReturnValue(false);
+    expect((await request(app).post(route).send(input)).status).toBe(503);
+    expect(reviews.run).not.toHaveBeenCalled();
+    ready.mockReturnValue(true);
+    const result = await request(app).post(route).send(input);
+    expect(result.status).toBe(200);
+    expect(result.headers["cache-control"]).toBe("no-store");
+    expect(reviews.run).toHaveBeenCalledWith("test-founder", input);
+  });
+  it("rejects supplied raw data, an unlinked Gmail target and injected reviewer/approval fields", async () => {
+    const route = `${path}/gemini-review`;
+    const input = { action: "prepare", target: { kind: "case", id }, reviewId: id, topic: "risk" };
+    for (const bad of [{ ...input, summary: "TEST RAW" }, { ...input, reviewer: "gemini" },
+      { ...input, target: { kind: "gmail", id: "test-message" } }, { ...input, decision: "approved" },
+      { ...input, target: { kind: "task", id: "1" } }]) {
+      expect((await request(app).post(route).send(bad)).status).toBe(400);
+    }
+    expect(reviews.run).not.toHaveBeenCalled();
+    expect(reviewPacket("gmail", "risk")).toContain("Genel süreç risklerini");
+    expect(reviewPacket("gmail", "risk")).not.toMatch(/TEST RAW|test-message|5248382f/);
   });
   it("rejects unverified amounts, invalid dates, sensitive links and inconsistent compliance", async () => {
     for (const data of [{ ...base, amount: "200" }, { ...base, latestAction: "TEST", latestActionOn: "9999-01-01" },

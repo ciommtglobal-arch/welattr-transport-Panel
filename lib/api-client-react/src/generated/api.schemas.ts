@@ -85,6 +85,99 @@ export interface GmailIntakeAudit {
   rule?: GmailIntakeRule;
 }
 
+export type ManualGeminiReviewActionAction = typeof ManualGeminiReviewActionAction[keyof typeof ManualGeminiReviewActionAction];
+
+
+export const ManualGeminiReviewActionAction = {
+  list: 'list',
+  prepare: 'prepare',
+  reply: 'reply',
+  decide: 'decide',
+} as const;
+
+export type ManualGeminiReviewActionTargetKind = typeof ManualGeminiReviewActionTargetKind[keyof typeof ManualGeminiReviewActionTargetKind];
+
+
+export const ManualGeminiReviewActionTargetKind = {
+  case: 'case',
+  gmail: 'gmail',
+  task: 'task',
+} as const;
+
+export type ManualGeminiReviewActionTarget = {
+  kind: ManualGeminiReviewActionTargetKind;
+  id: string | number;
+  caseId?: string;
+};
+
+export type ManualGeminiReviewActionTopic = typeof ManualGeminiReviewActionTopic[keyof typeof ManualGeminiReviewActionTopic];
+
+
+export const ManualGeminiReviewActionTopic = {
+  completeness: 'completeness',
+  risk: 'risk',
+  sequencing: 'sequencing',
+} as const;
+
+export type ManualGeminiReviewActionDecision = typeof ManualGeminiReviewActionDecision[keyof typeof ManualGeminiReviewActionDecision];
+
+
+export const ManualGeminiReviewActionDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export interface ManualGeminiReviewAction {
+  action: ManualGeminiReviewActionAction;
+  target: ManualGeminiReviewActionTarget;
+  reviewId?: string;
+  topic?: ManualGeminiReviewActionTopic;
+  /** @maxLength 6000 */
+  response?: string;
+  decision?: ManualGeminiReviewActionDecision;
+}
+
+/**
+ * @nullable
+ */
+export type ManualGeminiReviewResultReviewsItemDecision = typeof ManualGeminiReviewResultReviewsItemDecision[keyof typeof ManualGeminiReviewResultReviewsItemDecision] | null;
+
+
+export const ManualGeminiReviewResultReviewsItemDecision = {
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export type ManualGeminiReviewResultReviewsItemSource = typeof ManualGeminiReviewResultReviewsItemSource[keyof typeof ManualGeminiReviewResultReviewsItemSource];
+
+
+export const ManualGeminiReviewResultReviewsItemSource = {
+  gmail: 'gmail',
+  case: 'case',
+  task: 'task',
+} as const;
+
+export type ManualGeminiReviewResultReviewsItem = {
+  id: string;
+  packet: string;
+  createdAt: string;
+  /** @nullable */
+  response: string | null;
+  /** @nullable */
+  respondedAt: string | null;
+  /** @nullable */
+  decision: ManualGeminiReviewResultReviewsItemDecision;
+  /** @nullable */
+  decidedAt: string | null;
+  source: ManualGeminiReviewResultReviewsItemSource;
+};
+
+export interface ManualGeminiReviewResult {
+  reviews: ManualGeminiReviewResultReviewsItem[];
+}
+
 export type GmailIntakeMessageStatus = typeof GmailIntakeMessageStatus[keyof typeof GmailIntakeMessageStatus];
 
 

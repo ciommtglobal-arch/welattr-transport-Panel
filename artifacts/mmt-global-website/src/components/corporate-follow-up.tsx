@@ -1,3 +1,4 @@
+import { ManualGeminiReview } from "./manual-gemini-review";
 import { useState, type FormEvent } from "react";
 import { useListCorporateFollowUp, saveCorporateFollowUp, decideCorporateFollowUp, getCorporateFollowUpHistory,
   type CorporateFollowUpData as Data, type CorporateFollowUpDecision, type CorporateFollowUpVersion as Version } from "@workspace/api-client-react";
@@ -128,6 +129,7 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
     <div className="my-4 grid gap-3">
       {query.isSuccess && !visible.length && <p className="mmt-empty-state">Bu kapsam ve kategoride kayıt yok.</p>}
       {visible.map(row => <article key={row.id} className="min-w-0 rounded border border-[var(--line)] p-3">
+        <ManualGeminiReview target={{ kind: "case", id: row.id }} />
         <h3>{row.data.isTest ? "TEST · " : ""}{row.data.title}</h3>
         <p>{approvals[row.approval]} · Sürüm {row.version}</p>
         <details><summary>Kayıt ayrıntıları</summary><Values data={row.data} /></details>

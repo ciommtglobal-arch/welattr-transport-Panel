@@ -5112,6 +5112,37 @@ export const SaveCorporateFollowUpResponse = zod.object({
 })
 
 
+export const runManualGeminiReviewBodyResponseMax = 6000;
+
+
+
+export const RunManualGeminiReviewBody = zod.object({
+  "action": zod.enum(['list', 'prepare', 'reply', 'decide']),
+  "target": zod.object({
+  "kind": zod.enum(['case', 'gmail', 'task']),
+  "id": zod.union([zod.string(),zod.int()]),
+  "caseId": zod.uuid().optional()
+}),
+  "reviewId": zod.uuid().optional(),
+  "topic": zod.enum(['completeness', 'risk', 'sequencing']).optional(),
+  "response": zod.string().max(runManualGeminiReviewBodyResponseMax).optional(),
+  "decision": zod.enum(['approved', 'rejected', 'revision_requested']).optional()
+})
+
+export const RunManualGeminiReviewResponse = zod.object({
+  "reviews": zod.array(zod.object({
+  "id": zod.uuid(),
+  "packet": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "response": zod.string().nullable(),
+  "respondedAt": zod.coerce.date().nullable(),
+  "decision": zod.union([zod.literal('approved'),zod.literal('rejected'),zod.literal('revision_requested'),zod.literal(null)]).nullable(),
+  "decidedAt": zod.coerce.date().nullable(),
+  "source": zod.enum(['gmail', 'case', 'task'])
+}))
+})
+
+
 export const GetCorporateFollowUpHistoryParams = zod.object({
   "id": zod.uuid()
 })

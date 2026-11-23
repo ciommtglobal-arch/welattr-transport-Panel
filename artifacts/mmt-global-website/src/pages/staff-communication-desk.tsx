@@ -1,3 +1,4 @@
+import { ManualGeminiReview } from "@/components/manual-gemini-review";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { UserButton, useAuth } from "@clerk/react";
 import { Link, Redirect } from "wouter";
@@ -110,6 +111,7 @@ function Desk({ userId }: { userId: string }) {
       {desk.isError ? <p className="mt-3 flex items-start gap-2 border-l-2 border-red-400 bg-red-400/10 px-3 py-2 text-xs text-red-200" role="alert"><WifiOff size={14} className="mt-0.5 shrink-0" />Son yenileme başarısız; gösterilen veriler eskimiş olabilir. Otomatik yenileme durdu.</p> : null}
 
       <AiConversationPanel sections={sections} isFounder={data.isFounder} writesAvailable={data.writesAvailable} writeBlockReason={data.writeBlockReason} models={data.aiModels} onOpenItem={openItem} />
+      {data.isFounder && selItem?.taskId && <ManualGeminiReview target={{ kind: "task", id: selItem.taskId }} />}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)_380px]">
         <nav aria-label="Bölümler" className="-mx-4 flex gap-px overflow-x-auto border-y border-border bg-border px-4 lg:mx-0 lg:flex-col lg:self-start lg:border lg:px-0">

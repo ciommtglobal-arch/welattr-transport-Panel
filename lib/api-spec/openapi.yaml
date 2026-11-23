@@ -3086,6 +3086,21 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/CorporateFollowUpVersion"}
+  /staff/corporate-follow-up/gemini-review:
+    post:
+      operationId: runManualGeminiReview
+      tags: [corporate-follow-up]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ManualGeminiReviewAction'}
+      responses:
+        '200':
+          description: Local founder-only review history
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManualGeminiReviewResult'}
   /staff/corporate-follow-up/{id}/history:
     get:
       operationId: getCorporateFollowUpHistory
@@ -4893,6 +4908,41 @@ components:
         caseId: {type: string, nullable: true}
         previousCase: {type: string, nullable: true}
         rule: {$ref: "#/components/schemas/GmailIntakeRule"}
+    ManualGeminiReviewAction:
+      type: object
+      required: [action, target]
+      properties:
+        action: {type: string, enum: [list, prepare, reply, decide]}
+        target:
+          type: object
+          required: [kind, id]
+          properties:
+            kind: {type: string, enum: [case, gmail, task]}
+            id:
+              oneOf: [{type: string}, {type: integer}]
+            caseId: {type: string, format: uuid}
+        reviewId: {type: string, format: uuid}
+        topic: {type: string, enum: [completeness, risk, sequencing]}
+        response: {type: string, maxLength: 6000}
+        decision: {type: string, enum: [approved, rejected, revision_requested]}
+    ManualGeminiReviewResult:
+      type: object
+      required: [reviews]
+      properties:
+        reviews:
+          type: array
+          items:
+            type: object
+            required: [id, packet, createdAt, response, respondedAt, decision, decidedAt, source]
+            properties:
+              id: {type: string, format: uuid}
+              packet: {type: string}
+              createdAt: {type: string, format: date-time}
+              response: {type: [string, 'null']}
+              respondedAt: {type: [string, 'null'], format: date-time}
+              decision: {type: [string, 'null'], enum: [approved, rejected, revision_requested, null]}
+              decidedAt: {type: [string, 'null'], format: date-time}
+              source: {type: string, enum: [gmail, case, task]}
     GmailIntakeMessage:
       type: object
       required: [id, sender, subject, receivedAt, status, caseId, audit]

@@ -109,6 +109,15 @@ function GeminiDeskEntry({ userId }: { userId: string }) {
       </header>
 
       <div className="mx-auto max-w-4xl">
+        {import.meta.env.DEV && <section className="my-4 rounded border border-border p-3 text-sm">
+          <h2 className="font-semibold">Gemini · Manuel bağımsız inceleme</h2>
+          <p>Gemini’ye MMT Connect üzerinden çağrı yapılmaz. Önce ilgili kaydı seçerek paylaşılacak redakte paketi açın.</p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <a href="/staff/yonetim-paneli#gmail-intake" className="text-primary underline">Gmail alımı</a>
+            <a href="/staff/yonetim-paneli#corporate-follow-up-title" className="text-primary underline">Kurumsal takip</a>
+            <Link href="/staff/iletisim-masasi" className="text-primary underline">Görevler · İletişim Masası</Link>
+          </div>
+        </section>}
         <p className="mt-4 flex items-start gap-2 border-l-2 border-primary/60 bg-card px-3 py-2 text-xs leading-5 text-foreground/65">
           <AlertTriangle size={14} className="mt-0.5 shrink-0 text-primary" />
           Yeni Gemini isteği ortak AI görev akışını kullanır. Yanıtlar CIO kararı gelene kadar taslaktır; eski Gemini kayıtları korunur ve yalnızca geçmiş/bağlam olarak gösterilir.

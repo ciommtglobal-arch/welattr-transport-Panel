@@ -14,6 +14,7 @@ import "@/styles/mmt-corporate.css";
 import { FounderTrialCandidates } from "@/pages/staff-trial";
 import { CorporateFollowUp } from "@/components/corporate-follow-up";
 import { GmailIntake } from "@/components/gmail-intake";
+import { ManualGeminiReview } from "@/components/manual-gemini-review";
 
 function AccessLoading() {
   return <main className="mmt-management-page"><p className="mmt-note">Yetki kontrol ediliyor…</p></main>;
@@ -216,6 +217,7 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
                 </div>
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--ink)]">{report.content}</p>
                 <p className="mt-3 text-xs text-[var(--muted)]">Üye #{report.authorMemberId} · {new Date(report.createdAt).toLocaleString("tr-TR")}</p>
+                <ManualGeminiReview target={{ kind: "task", id: report.taskId }} />
               </article>
             ))}
           </div>
