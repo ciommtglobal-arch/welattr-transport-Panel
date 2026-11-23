@@ -13,6 +13,7 @@ import { Link, Redirect } from "wouter";
 import "@/styles/mmt-corporate.css";
 import { FounderTrialCandidates } from "@/pages/staff-trial";
 import { CorporateFollowUp } from "@/components/corporate-follow-up";
+import { GmailIntake } from "@/components/gmail-intake";
 
 function AccessLoading() {
   return <main className="mmt-management-page"><p className="mmt-note">Yetki kontrol ediliyor…</p></main>;
@@ -184,7 +185,10 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
 
   return (
     <>
-    {import.meta.env.DEV && <CorporateFollowUp userId={userId} reports={reports.isSuccess ? reports.data.items : []} onOpenReports={() => document.getElementById("founder-task-reports-title")?.focus()} />}
+    {import.meta.env.DEV && <>
+      <CorporateFollowUp userId={userId} reports={reports.isSuccess ? reports.data.items : []} onOpenReports={() => document.getElementById("founder-task-reports-title")?.focus()} />
+      <GmailIntake userId={userId} />
+    </>}
     <section className="mmt-panel" aria-labelledby="founder-task-reports-title">
       <h2 id="founder-task-reports-title" tabIndex={-1}><FileText size={18} aria-hidden="true" />Firma görev ilerleme raporları</h2>
       <p className="mmt-management-sub">Kurucu allowlist erişimiyle sunulan salt okunur kayıtlar. Üye iletişim bilgileri gösterilmez.</p>

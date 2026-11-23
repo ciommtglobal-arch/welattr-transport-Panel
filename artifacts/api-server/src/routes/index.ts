@@ -23,6 +23,7 @@ import publicLogisticsRouter from "./public-logistics";
 import logisticsOperationsRouter from "./logistics-operations";
 import staffProfilesRouter from "./staff-profiles";
 import { createCorporateFollowUpRouter } from "./corporate-follow-up";
+import { createGmailIntakeRouter } from "./gmail-intake";
 import b2bCompanyManagementRouter from "./b2b-company-management";
 import workflowRouter from "./workflow";
 import staffRewardsRouter from "./staff-rewards";
@@ -73,6 +74,7 @@ router.use(whatsappLogisticsWebhookRouter);
 router.use(nexusShopifyRouter);
 router.use(staffProfilesRouter);
 router.use(createCorporateFollowUpRouter());
+router.use(createGmailIntakeRouter());
 // Trial access is still awaiting explicit production approval; previews and development remain enabled.
 if (process.env.NODE_ENV !== "production") {
   router.use(staffTrialRouter);

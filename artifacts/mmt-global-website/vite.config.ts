@@ -21,6 +21,14 @@ const basePath = process.env.BASE_PATH ?? '/';
 export default defineConfig({
   base: basePath,
   plugins: [
+    {
+      name: 'private-preview-no-analytics',
+      apply: 'serve',
+      // The development founder panel may show personal mailbox metadata.
+      transformIndexHtml(html) {
+        return html.replace(/<script\b[^>]*>(?:(?!<\/script>)[\s\S])*?posthog\.init\((?:(?!<\/script>)[\s\S])*?<\/script>/gi, '');
+      },
+    },
     react(),
     tailwindcss({ optimize: false }),
     runtimeErrorOverlay({

@@ -4685,6 +4685,60 @@ export const GetStaffProfilesResponseItem = zod.object({
 export const GetStaffProfilesResponse = zod.array(GetStaffProfilesResponseItem)
 
 
+export const GetGmailIntakeResponse = zod.object({
+  "configured": zod.boolean(),
+  "databaseReady": zod.boolean(),
+  "connected": zod.boolean(),
+  "awaitingConsent": zod.boolean(),
+  "email": zod.string().optional(),
+  "tracking": zod.object({
+  "kind": zod.enum(['label', 'sender']),
+  "value": zod.string()
+}).optional(),
+  "labels": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "messages": zod.array(zod.object({
+  "id": zod.string(),
+  "sender": zod.string(),
+  "subject": zod.string(),
+  "receivedAt": zod.coerce.date(),
+  "status": zod.enum(['pending_manual']),
+  "caseId": zod.uuid().nullable(),
+  "audit": zod.array(zod.object({
+  "actor": zod.string(),
+  "at": zod.coerce.date(),
+  "event": zod.enum(['received', 'case_linked']),
+  "caseId": zod.string().nullish(),
+  "previousCase": zod.string().nullish(),
+  "rule": zod.object({
+  "kind": zod.enum(['label', 'sender']),
+  "value": zod.string()
+}).optional()
+}))
+}))
+})
+
+
+export const RunGmailIntakeBody = zod.object({
+  "action": zod.enum(['connect', 'finish', 'disconnect', 'activate', 'sync', 'link']),
+  "rule": zod.object({
+  "kind": zod.enum(['label', 'sender']),
+  "value": zod.string()
+}).optional(),
+  "messageId": zod.string().optional(),
+  "caseId": zod.uuid().nullish()
+})
+
+export const RunGmailIntakeResponse = zod.object({
+  "ok": zod.boolean(),
+  "consentUrl": zod.string().optional(),
+  "added": zod.int().optional(),
+  "more": zod.boolean().optional()
+})
+
+
 export const listCorporateFollowUpResponseDataTitleMax = 120;
 
 export const listCorporateFollowUpResponseDataReferenceMax = 80;

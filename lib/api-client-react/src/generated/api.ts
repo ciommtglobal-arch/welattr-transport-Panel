@@ -115,6 +115,9 @@ import type {
   GetStaffTrialCandidatesParams,
   GetStaffTrialTaskReportsParams,
   GetStaffTrialTasksParams,
+  GmailIntakeAction,
+  GmailIntakeResult,
+  GmailIntakeState,
   HealthStatus,
   KasaAccess,
   KasaBranch,
@@ -10170,6 +10173,151 @@ export function useGetStaffProfiles<TData = Awaited<ReturnType<typeof getStaffPr
 
 
 
+
+export const getGetGmailIntakeUrl = () => {
+
+
+
+
+  return `/api/staff/gmail-intake`
+}
+
+export const getGmailIntake = async ( options?: Parameters<typeof customFetch>[1]): Promise<GmailIntakeState> => {
+
+  return customFetch<GmailIntakeState>(getGetGmailIntakeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGmailIntakeQueryKey = () => {
+    return [
+    `/api/staff/gmail-intake`
+    ] as const;
+    }
+
+
+export const getGetGmailIntakeQueryOptions = <TData = Awaited<ReturnType<typeof getGmailIntake>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGmailIntake>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGmailIntakeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGmailIntake>>> = ({ signal }) => getGmailIntake({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGmailIntake>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGmailIntakeQueryResult = NonNullable<Awaited<ReturnType<typeof getGmailIntake>>>
+export type GetGmailIntakeQueryError = ErrorType<unknown>
+
+
+
+export function useGetGmailIntake<TData = Awaited<ReturnType<typeof getGmailIntake>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGmailIntake>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGmailIntakeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRunGmailIntakeUrl = () => {
+
+
+
+
+  return `/api/staff/gmail-intake`
+}
+
+export const runGmailIntake = async (gmailIntakeAction: GmailIntakeAction, options?: Parameters<typeof customFetch>[1]): Promise<GmailIntakeResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<GmailIntakeResult>(getRunGmailIntakeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(gmailIntakeAction)
+  }
+);}
+
+
+
+
+
+export const getRunGmailIntakeMutationKey = () => ['runGmailIntake'] as const;
+
+export const getRunGmailIntakeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runGmailIntake>>, TError,RunGmailIntakeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runGmailIntake>>, TError,RunGmailIntakeMutationVariables, TContext> => {
+
+const mutationKey = getRunGmailIntakeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runGmailIntake>>, RunGmailIntakeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  runGmailIntake(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunGmailIntakeMutationResult = NonNullable<Awaited<ReturnType<typeof runGmailIntake>>>
+    export type RunGmailIntakeMutationBody = BodyType<GmailIntakeAction>
+    export type RunGmailIntakeMutationError = ErrorType<unknown>
+    export type RunGmailIntakeMutationVariables = {data: BodyType<GmailIntakeAction>}
+
+    export const useRunGmailIntake = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runGmailIntake>>, TError,RunGmailIntakeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof runGmailIntake>>,
+        TError,
+        RunGmailIntakeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunGmailIntakeMutationOptions(options));
+    }
 
 export const getListCorporateFollowUpUrl = () => {
 

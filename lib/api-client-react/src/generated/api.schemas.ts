@@ -5,6 +5,95 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type GmailIntakeRuleKind = typeof GmailIntakeRuleKind[keyof typeof GmailIntakeRuleKind];
+
+
+export const GmailIntakeRuleKind = {
+  label: 'label',
+  sender: 'sender',
+} as const;
+
+export interface GmailIntakeRule {
+  kind: GmailIntakeRuleKind;
+  value: string;
+}
+
+export type GmailIntakeActionAction = typeof GmailIntakeActionAction[keyof typeof GmailIntakeActionAction];
+
+
+export const GmailIntakeActionAction = {
+  connect: 'connect',
+  finish: 'finish',
+  disconnect: 'disconnect',
+  activate: 'activate',
+  sync: 'sync',
+  link: 'link',
+} as const;
+
+export interface GmailIntakeAction {
+  action: GmailIntakeActionAction;
+  rule?: GmailIntakeRule;
+  messageId?: string;
+  caseId?: string | null;
+}
+
+export interface GmailIntakeResult {
+  ok: boolean;
+  consentUrl?: string;
+  added?: number;
+  more?: boolean;
+}
+
+export type GmailIntakeAuditEvent = typeof GmailIntakeAuditEvent[keyof typeof GmailIntakeAuditEvent];
+
+
+export const GmailIntakeAuditEvent = {
+  received: 'received',
+  case_linked: 'case_linked',
+} as const;
+
+export interface GmailIntakeAudit {
+  actor: string;
+  at: string;
+  event: GmailIntakeAuditEvent;
+  caseId?: string | null;
+  previousCase?: string | null;
+  rule?: GmailIntakeRule;
+}
+
+export type GmailIntakeMessageStatus = typeof GmailIntakeMessageStatus[keyof typeof GmailIntakeMessageStatus];
+
+
+export const GmailIntakeMessageStatus = {
+  pending_manual: 'pending_manual',
+} as const;
+
+export interface GmailIntakeMessage {
+  id: string;
+  sender: string;
+  subject: string;
+  receivedAt: string;
+  status: GmailIntakeMessageStatus;
+  caseId: string | null;
+  audit: GmailIntakeAudit[];
+}
+
+export type GmailIntakeStateLabelsItem = {
+  id: string;
+  name: string;
+};
+
+export interface GmailIntakeState {
+  configured: boolean;
+  databaseReady: boolean;
+  connected: boolean;
+  awaitingConsent: boolean;
+  email?: string;
+  tracking?: GmailIntakeRule;
+  labels: GmailIntakeStateLabelsItem[];
+  messages: GmailIntakeMessage[];
+}
+
 export type CorporateFollowUpDataScope = typeof CorporateFollowUpDataScope[keyof typeof CorporateFollowUpDataScope];
 
 
