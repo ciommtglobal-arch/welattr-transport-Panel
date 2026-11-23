@@ -18,7 +18,7 @@ import {
 } from "@workspace/api-client-react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Link, Redirect } from "wouter";
-import { isStaffAccessDenied, StaffAccessUnavailable } from "./staff-workspace";
+import { FounderMatchCheck, isStaffAccessDenied, StaffAccessUnavailable } from "./staff-workspace";
 import "@/styles/mmt-corporate.css";
 
 type Fields = { title: string; fullName: string; organization: string; location: string; contact: string; description: string };
@@ -68,6 +68,7 @@ function Denied({ onLogout }: { onLogout: () => void }) {
     <Shell>
       <h1 className="mmt-management-title">Bu çalışma alanına erişim yetkiniz yok.</h1>
       <p className="mmt-management-sub">Lojistik İlanları yetkisi tanımlı değil veya geri alındı. Hesabınız ve diğer rolleriniz etkilenmez.</p>
+      {import.meta.env.DEV && <FounderMatchCheck />}
       <div className="flex flex-wrap items-center gap-4">
         <Link href="/staff/yonlendir" className="mmt-action-link">Çalışma alanına dön</Link>
         <button type="button" className="mmt-action-link" onClick={onLogout} data-testid="button-logout">Çıkış yap</button>
