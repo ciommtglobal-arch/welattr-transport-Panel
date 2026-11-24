@@ -76,6 +76,7 @@ import type {
   ConstructionQuoteStatusUpdate,
   CopiedMarketAdsInput,
   CopiedMarketAdsResult,
+  CorporateFollowUpContinuation,
   CorporateFollowUpDecision,
   CorporateFollowUpSave,
   CorporateFollowUpSummary,
@@ -10608,6 +10609,83 @@ export function useGetCorporateFollowUpSummary<TData = Awaited<ReturnType<typeof
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetCorporateFollowUpSummaryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCorporateFollowUpContinuationUrl = (id: string,) => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/${id}/continuation`
+}
+
+/**
+ * @summary Private development-only continuation for one founder-owned record
+ */
+export const getCorporateFollowUpContinuation = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<CorporateFollowUpContinuation> => {
+
+  return customFetch<CorporateFollowUpContinuation>(getGetCorporateFollowUpContinuationUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCorporateFollowUpContinuationQueryKey = (id: string,) => {
+    return [
+    `/api/staff/corporate-follow-up/${id}/continuation`
+    ] as const;
+    }
+
+
+export const getGetCorporateFollowUpContinuationQueryOptions = <TData = Awaited<ReturnType<typeof getCorporateFollowUpContinuation>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpContinuation>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCorporateFollowUpContinuationQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCorporateFollowUpContinuation>>> = ({ signal }) => getCorporateFollowUpContinuation(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpContinuation>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCorporateFollowUpContinuationQueryResult = NonNullable<Awaited<ReturnType<typeof getCorporateFollowUpContinuation>>>
+export type GetCorporateFollowUpContinuationQueryError = ErrorType<void>
+
+
+/**
+ * @summary Private development-only continuation for one founder-owned record
+ */
+
+export function useGetCorporateFollowUpContinuation<TData = Awaited<ReturnType<typeof getCorporateFollowUpContinuation>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCorporateFollowUpContinuation>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCorporateFollowUpContinuationQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

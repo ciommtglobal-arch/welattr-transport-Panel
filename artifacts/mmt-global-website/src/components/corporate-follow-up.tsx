@@ -1,4 +1,5 @@
 import { ManualGeminiReview } from "./manual-gemini-review";
+import { FounderContinuation } from "./founder-continuation";
 import { useState, type FormEvent } from "react";
 import { useListCorporateFollowUp, saveCorporateFollowUp, decideCorporateFollowUp, getCorporateFollowUpHistory,
   type CorporateFollowUpData as Data, type CorporateFollowUpDecision, type CorporateFollowUpVersion as Version } from "@workspace/api-client-react";
@@ -133,6 +134,7 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
         <ManualGeminiReview target={{ kind: "case", id: row.id }} />
         <h3>{row.data.isTest ? "TEST · " : ""}{row.data.title}</h3>
         <p>{approvals[row.approval]} · Sürüm {row.version}</p>
+        <FounderContinuation key={`${userId}:${row.version}`} id={row.id} userId={userId} />
         <details><summary>Kayıt ayrıntıları</summary><Values data={row.data} /></details>
         {row.data.evidence && <a className="mmt-action-link" href={row.data.evidence} target="_blank" rel="noopener noreferrer">Kanıt bağlantısını aç</a>}
         <div className="flex flex-wrap gap-2">

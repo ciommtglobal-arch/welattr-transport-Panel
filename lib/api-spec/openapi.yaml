@@ -3119,6 +3119,24 @@ paths:
         "403": {description: Verified founder access required}
         "404": {description: Not found in the founder's scope or unavailable in this environment}
         "503": {description: Development storage or summary could not be verified}
+  /staff/corporate-follow-up/{id}/continuation:
+    get:
+      operationId: getCorporateFollowUpContinuation
+      tags: [corporate-follow-up]
+      summary: Private development-only continuation for one founder-owned record
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Selected record fields; no document, link, history or identity
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CorporateFollowUpContinuation"}
+        "400": {description: Invalid record identifier}
+        "401": {description: Clerk session required}
+        "403": {description: Verified founder access required}
+        "404": {description: Record not found or environment unavailable}
+        "503": {description: Development storage or continuation could not be verified}
   /staff/corporate-follow-up/{id}/history:
     get:
       operationId: getCorporateFollowUpHistory
@@ -5131,6 +5149,20 @@ components:
         version: {type: integer, minimum: 1}
         approval: {type: string, enum: [pending_review, approved, rejected, revision_requested]}
         at: {type: string, format: date-time}
+    CorporateFollowUpContinuation:
+      type: object
+      additionalProperties: false
+      required: [version, at, approval, status, noticePhase, evidenceState, nextStep, binding, isTest]
+      properties:
+        version: {type: integer, minimum: 1}
+        at: {type: string, format: date-time}
+        approval: {type: string, enum: [pending_review, approved, rejected, revision_requested]}
+        status: {type: string, enum: [pending, active, blocked, closed]}
+        noticePhase: {type: ["string", "null"], enum: [new, document_pending, reviewing, action_pending, completed, null]}
+        evidenceState: {type: string, enum: [missing, reference_only, document_recorded]}
+        nextStep: {type: string, minLength: 1, maxLength: 500}
+        binding: {type: boolean}
+        isTest: {type: boolean}
     CorporateFollowUpVersion:
       type: object
       required: [id, version, hash, approval, actor, at, action, data]

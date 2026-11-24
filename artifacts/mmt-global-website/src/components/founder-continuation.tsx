@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { getGetCorporateFollowUpContinuationQueryKey, useGetCorporateFollowUpContinuation,
+  type CorporateFollowUpContinuation } from "@workspace/api-client-react";
+import { approvals, statuses } from "@/lib/corporate-follow-up";
+
+const phases = { new: "Yeni", document_pending: "Asıl belge bekleniyor", reviewing: "İnceleniyor",
+  action_pending: "Süre / işlem bekliyor", completed: "Tamamlandı" };
+const evidence = { missing: "Kanıt kaydı yok", reference_only: "Yalnız bildirim veya referans var; belge doğrulanmadı",
+  document_recorded: "Belge bilgisi kayıtlı; aslı ve hukuki geçerliliği doğrulanmadı" };
+
+function handoff(row: CorporateFollowUpContinuation) {
+  const action = row.noticePhase === "document_pending" ? "Yetkili kanaldan asıl belgenin durumunu kontrol et."
+    : row.binding ? "Geçerli dijital imza doğrulanana kadar bağlayıcı işlemi durdur."
+    : row.approval === "pending_review" ? "Kararı CIO incelemesine bırak."
+    : "Ek kontrol gerekip gerekmediğini değerlendir.";
+  return [
+    "Bağımsız inceleme: Yalnız bu maskelenmiş durum üzerinden eksik kanıtı ve en güvenli sonraki iç takip adımını öner.",
+    `Kaynak: MMT Connect kurumsal takip${row.isTest ? " · TEST" : ""} · Sürüm ${row.version}`,
+    `Durum: ${row.noticePhase ? phases[row.noticePhase] : statuses[row.status]}`,
+    `Kanıt: ${evidence[row.evidenceState]}`,
+    `İç karar: ${approvals[row.approval]}`,
+    `Kontrol önerisi: ${action}`,
+    "Kesin hukuki süre, imza onayı veya dış işlem yetkisi çıkarma.",
+  ].join("\n");
+}
+
+function ContinuationContent({ id, userId }: { id: string; userId: string }) {
+  const [showPacket, setShowPacket] = useState(false);
+  const result = useGetCorporateFollowUpContinuation(id, { query: {
+    queryKey: [...getGetCorporateFollowUpContinuationQueryKey(id), userId],
+    gcTime: 0, retry: false, refetchOnMount: "always",
+  } });
+
+  if (result.isPending) return <p role="status">Güncel kayıt yükleniyor…</p>;
+  if (result.isError) return <p role="alert">Güncel kayıt doğrulanamadı.{" "}
+    <button type="button" className="mmt-action-link" data-testid={`button-retry-continuation-${id}`}
+      onClick={() => void result.refetch()}>Yeniden dene</button></p>;
+  const row = result.data;
+  return <div className="grid gap-2 text-sm" data-testid={`content-continuation-${id}`}>
+    <p>{row.isTest ? "TEST · " : ""}Kurumsal takip · Sürüm {row.version} · {new Date(row.at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
+    <dl className="grid gap-1 break-words">
+      <div><dt className="inline font-semibold">Son durum: </dt><dd className="inline">{row.noticePhase ? phases[row.noticePhase] : statuses[row.status]}</dd></div>
+      <div><dt className="inline font-semibold">Kanıt: </dt><dd className="inline">{evidence[row.evidenceState]}</dd></div>
+      <div><dt className="inline font-semibold">Kayıtlı sıradaki iş: </dt><dd className="inline">{row.nextStep}</dd></div>
+      <div><dt className="inline font-semibold">İç karar: </dt><dd className="inline">{approvals[row.approval]}</dd></div>
+    </dl>
+    {row.binding && <p className="font-semibold">Dijital imza bekliyor. İç karar resmî işlem yetkisi vermez.</p>}
+    <button type="button" className="mmt-action-link justify-self-start" aria-expanded={showPacket}
+      data-testid={`button-manual-handoff-${id}`} onClick={() => setShowPacket(value => !value)}>
+      {showPacket ? "İnceleme metnini gizle" : "Maskelenmiş inceleme metnini göster"}
+    </button>
+    {showPacket && <label className="grid gap-1">
+      <span>Gemini veya ChatGPT için manuel inceleme metni. Hiçbir şey otomatik gönderilmez.</span>
+      <textarea readOnly rows={8} value={handoff(row)} data-testid={`text-manual-handoff-${id}`}
+        className="w-full min-w-0 rounded border border-[var(--line)] bg-[var(--paper)] p-2 text-base text-[var(--ink)]" />
+    </label>}
+  </div>;
+}
+
+export function FounderContinuation({ id, userId }: { id: string; userId?: string | null }) {
+  const [open, setOpen] = useState(false);
+  if (!import.meta.env.DEV || !userId) return null;
+  return <section className="my-3 grid gap-2 rounded border border-[var(--line)] p-3">
+    <button type="button" className="mmt-action-link justify-self-start" aria-expanded={open}
+      data-testid={`button-continuation-${id}`} onClick={() => setOpen(value => !value)}>
+      {open ? "Devam özetini kapat" : "Devam özetini aç"}
+    </button>
+    {open && <ContinuationContent id={id} userId={userId} />}
+  </section>;
+}

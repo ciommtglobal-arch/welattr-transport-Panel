@@ -1,6 +1,7 @@
 import { getAuth } from "@clerk/express";
 import { pool } from "@workspace/db";
-import { GetCorporateFollowUpHistoryParams, GetCorporateFollowUpSummaryParams, GetCorporateFollowUpSummaryResponse } from "@workspace/api-zod";
+import { GetCorporateFollowUpContinuationParams, GetCorporateFollowUpContinuationResponse,
+  GetCorporateFollowUpHistoryParams, GetCorporateFollowUpSummaryParams, GetCorporateFollowUpSummaryResponse } from "@workspace/api-zod";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import { DeskError } from "../lib/communicationDeskPolicy";
@@ -45,12 +46,23 @@ export function createCorporateFollowUpRouter(repo = corporateFollowUpRepository
     return parsed.data.id;
   }
   router.get(path, run((_req, actor) => repo.list(actor)));
-  router.get(`${path}/:id/summary`, (_req, res, next) => {
-    // Do not expose this summary through the app's general cross-origin policy.
+  router.use([`${path}/:id/summary`, `${path}/:id/continuation`], (_req, res, next) => {
+    // Private views are not part of the app's general cross-origin policy.
     res.removeHeader("Access-Control-Allow-Origin");
     res.removeHeader("Access-Control-Allow-Credentials");
     next();
-  }, run(async (req, actor) => {
+  });
+  router.get(`${path}/:id/continuation`, run(async (req, actor) => {
+    const parsed = GetCorporateFollowUpContinuationParams.safeParse(req.params);
+    if (!parsed.success) throw new DeskError(400, "Kayıt kimliği geçersiz.");
+    const row = await repo.continuation(actor, parsed.data.id);
+    if (!row) throw new DeskError(404, "Takip kaydı bulunamadı.");
+    const { version, at, approval, status, noticePhase, evidenceState, nextStep, binding, isTest } = row;
+    return GetCorporateFollowUpContinuationResponse.parse({
+      version, at: z.iso.datetime().parse(at), approval, status, noticePhase, evidenceState, nextStep, binding, isTest,
+    });
+  }));
+  router.get(`${path}/:id/summary`, run(async (req, actor) => {
     const parsed = GetCorporateFollowUpSummaryParams.safeParse(req.params);
     if (!parsed.success) throw new DeskError(400, "Kayıt kimliği geçersiz.");
     const row = await repo.summary(actor, parsed.data.id);

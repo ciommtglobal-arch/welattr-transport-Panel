@@ -3,6 +3,7 @@ import { useListCorporateFollowUp, saveCorporateFollowUp, decideCorporateFollowU
   type CorporateFollowUpData as Data, type CorporateFollowUpDecision, type CorporateFollowUpVersion as Version,
   type OfficialNotice, type OfficialNoticeDocument } from "@workspace/api-client-react";
 import { summarizeNoticeFile } from "@/lib/official-notice-file";
+import { FounderContinuation } from "./founder-continuation";
 
 const phases: Record<OfficialNotice["phase"], string> = { new: "Yeni", document_pending: "Belge bekleniyor",
   reviewing: "İnceleniyor", action_pending: "Süre / işlem bekliyor", completed: "Tamamlandı" };
@@ -312,6 +313,7 @@ export function OfficialNotices({ userId }: { userId?: string | null }) {
           <h3>{row.data.isTest ? "TEST · " : ""}{row.data.title}</h3>
           <p className="text-sm">{sources[n.source]} · {phases[effectivePhase(n)]} · {signaturePending(row) ? "Dijital imza bekliyor" : approvals[row.approval]} · Sürüm {row.version} · Risk {risks[row.data.risk]}</p>
           <p className="text-sm font-semibold">Sıradaki: {nextAction(row)}</p>
+          <FounderContinuation key={`${userId}:${row.version}`} id={row.id} userId={userId} />
           <details><summary>Ayrıntılar</summary><dl className="text-sm">
             <div><dt className="inline font-semibold">Kurum: </dt><dd className="inline">{row.data.institution || "—"}</dd></div>
             <div><dt className="inline font-semibold">Muhatap: </dt><dd className="inline">{n.addressee}</dd></div>

@@ -477,6 +477,67 @@ export interface CorporateFollowUpSummary {
   at: string;
 }
 
+export type CorporateFollowUpContinuationApproval = typeof CorporateFollowUpContinuationApproval[keyof typeof CorporateFollowUpContinuationApproval];
+
+
+export const CorporateFollowUpContinuationApproval = {
+  pending_review: 'pending_review',
+  approved: 'approved',
+  rejected: 'rejected',
+  revision_requested: 'revision_requested',
+} as const;
+
+export type CorporateFollowUpContinuationStatus = typeof CorporateFollowUpContinuationStatus[keyof typeof CorporateFollowUpContinuationStatus];
+
+
+export const CorporateFollowUpContinuationStatus = {
+  pending: 'pending',
+  active: 'active',
+  blocked: 'blocked',
+  closed: 'closed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CorporateFollowUpContinuationNoticePhase = typeof CorporateFollowUpContinuationNoticePhase[keyof typeof CorporateFollowUpContinuationNoticePhase] | null;
+
+
+export const CorporateFollowUpContinuationNoticePhase = {
+  new: 'new',
+  document_pending: 'document_pending',
+  reviewing: 'reviewing',
+  action_pending: 'action_pending',
+  completed: 'completed',
+} as const;
+
+export type CorporateFollowUpContinuationEvidenceState = typeof CorporateFollowUpContinuationEvidenceState[keyof typeof CorporateFollowUpContinuationEvidenceState];
+
+
+export const CorporateFollowUpContinuationEvidenceState = {
+  missing: 'missing',
+  reference_only: 'reference_only',
+  document_recorded: 'document_recorded',
+} as const;
+
+export interface CorporateFollowUpContinuation {
+  /** @minimum 1 */
+  version: number;
+  at: string;
+  approval: CorporateFollowUpContinuationApproval;
+  status: CorporateFollowUpContinuationStatus;
+  /** @nullable */
+  noticePhase: CorporateFollowUpContinuationNoticePhase;
+  evidenceState: CorporateFollowUpContinuationEvidenceState;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  nextStep: string;
+  binding: boolean;
+  isTest: boolean;
+}
+
 export type CorporateFollowUpVersionApproval = typeof CorporateFollowUpVersionApproval[keyof typeof CorporateFollowUpVersionApproval];
 
 

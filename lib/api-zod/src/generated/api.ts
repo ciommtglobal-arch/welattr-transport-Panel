@@ -5286,6 +5286,31 @@ export const GetCorporateFollowUpSummaryResponse = zod.object({
 })
 
 
+/**
+ * @summary Private development-only continuation for one founder-owned record
+ */
+export const GetCorporateFollowUpContinuationParams = zod.object({
+  "id": zod.uuid()
+})
+
+
+export const getCorporateFollowUpContinuationResponseNextStepMax = 500;
+
+
+
+export const GetCorporateFollowUpContinuationResponse = zod.object({
+  "version": zod.int().min(1),
+  "at": zod.coerce.date(),
+  "approval": zod.enum(['pending_review', 'approved', 'rejected', 'revision_requested']),
+  "status": zod.enum(['pending', 'active', 'blocked', 'closed']),
+  "noticePhase": zod.union([zod.literal('new'),zod.literal('document_pending'),zod.literal('reviewing'),zod.literal('action_pending'),zod.literal('completed'),zod.literal(null)]).nullable(),
+  "evidenceState": zod.enum(['missing', 'reference_only', 'document_recorded']),
+  "nextStep": zod.string().min(1).max(getCorporateFollowUpContinuationResponseNextStepMax),
+  "binding": zod.boolean(),
+  "isTest": zod.boolean()
+})
+
+
 export const GetCorporateFollowUpHistoryParams = zod.object({
   "id": zod.uuid()
 })

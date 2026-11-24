@@ -82,6 +82,25 @@ async function change(actor: string, id: string, input: Parameters<typeof nextFo
 }
 
 export const corporateFollowUpRepository = {
+  async continuation(actor: string, id: string) {
+    const result = await db.execute(sql`
+      select version, event->>'at' as at, event->>'approval' as approval,
+        event#>>'{data,status}' as status, event#>>'{data,nextStep}' as "nextStep",
+        case when jsonb_typeof(event#>'{data,notice}') = 'object'
+          and jsonb_typeof(event#>'{data,notice,document}') is distinct from 'object' then 'document_pending'
+          else event#>>'{data,notice,phase}' end as "noticePhase",
+        case when jsonb_typeof(event#>'{data,notice,document}') = 'object' then 'document_recorded'
+          when nullif(btrim(event#>>'{data,evidenceName}'), '') is not null
+            or nullif(btrim(event#>>'{data,evidence}'), '') is not null
+            or jsonb_typeof(event#>'{data,notice,email}') = 'object' then 'reference_only'
+          else 'missing' end as "evidenceState",
+        coalesce(event#>>'{data,notice,operation}' = 'legally_binding', false) as binding,
+        event#>'{data,isTest}' as "isTest"
+      from public.founder_follow_up_versions
+      where owner_clerk_user_id = ${actor} and record_id = ${id}::uuid
+      order by version desc limit 1`);
+    return result.rows[0];
+  },
   async summary(actor: string, id: string) {
     const result = await db.execute<Pick<FollowUpVersion, "id" | "version" | "approval" | "at">>(sql`
       select record_id::text as id, version, event->>'approval' as approval, event->>'at' as at

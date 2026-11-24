@@ -23,6 +23,7 @@ const noticeData = { ...base, scope: "company", category: "corporate", instituti
 describe("kurucu takip erişimi ve kararlar", () => {
   let current: FollowUpVersion | undefined;
   const repo = {
+    continuation: corporateFollowUpRepository.continuation,
     summary: corporateFollowUpRepository.summary,
     list: vi.fn(async (_actor: string) => current ? [current] : []),
     history: vi.fn(async (_actor: string, _id: string) => current ? [current] : []),
@@ -49,6 +50,39 @@ describe("kurucu takip erişimi ve kararlar", () => {
     ready.mockReturnValue(true); auth.userId = "test-founder"; current = undefined;
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("returns only the latest owned continuation, without identity, links or raw document fields", async () => {
+    const dialect = new PgDialect();
+    const display = { version: 3, at: "2026-11-22T10:00:00.000Z", approval: "pending_review",
+      status: "pending", noticePhase: "document_pending", evidenceState: "reference_only", nextStep: "TEST kontrol",
+      binding: true, isTest: true };
+    execute.mockImplementation(async (query: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+      const { sql, params } = dialect.sqlToQuery(query);
+      expect(sql).toMatch(/where owner_clerk_user_id = \$1 and record_id = \$2::uuid\s+order by version desc limit 1/);
+      expect(params[0]).toBe("test-founder");
+      return { rows: params[1] === id ? [{ ...display, owner: "TEST-owner", document: "TEST-document",
+        evidence: "TEST-link", history: ["TEST-old"] }] : [] };
+    });
+    const url = `${path}/${id}/continuation`;
+    auth.userId = null;
+    expect((await request(app).get(url)).status).toBe(401);
+    auth.userId = "other";
+    expect((await request(app).get(url)).status).toBe(403);
+    auth.userId = "test-founder";
+    vi.stubEnv("REPLIT_DEPLOYMENT", "1");
+    expect((await request(app).get(url)).status).toBe(404);
+    vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+    ready.mockReturnValue(false);
+    expect((await request(app).get(url)).status).toBe(503);
+    ready.mockReturnValue(true);
+    expect(execute).not.toHaveBeenCalled();
+    const response = await request(app).get(url).query({ owner: "unused" });
+    expect(response.status).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.body).toEqual(display);
+    expect((await request(app).get(`${path}/5248382f-b62d-4e11-a854-b7849b7ef832/continuation`)).status).toBe(404);
+    expect(reviews.run).not.toHaveBeenCalled();
+  });
 
   it("returns precisely the latest four fields for the owner and hides other or unknown records", async () => {
     const at = "2026-11-22T10:00:00.000Z";
