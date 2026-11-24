@@ -13,7 +13,7 @@ For Gemini collaboration, keep working from the existing CIO Control Center and 
 
 **Why:** The user explicitly asked not to go back to the older panel or repeat the earlier matching work.
 
-**How to apply:** Distinguish prior implementation and matching from current runtime verification; verify what remains open without rebuilding what already exists.
+**How to apply:** Start by reconciling the latest local Git change and TASK_BOARD.md handoff with the current Linear/PR status, when those sources are in scope. Name the open operational gap before suggesting any user action. Distinguish prior implementation and matching from current runtime verification; do not rebuild existing work or ask the user to repeat the history.
 
 For Telegram mini apps, establish the exact external launch URL before claiming the reported failure is fixed. Bot display names and paths in pasted troubleshooting examples are not evidence of the configured launch URL. A candidate compatibility route can be checked in preview without verifying the actual Telegram launch.
 
