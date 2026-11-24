@@ -1,6 +1,6 @@
 import { getAuth } from "@clerk/express";
 import { pool } from "@workspace/db";
-import { GetCorporateFollowUpContinuationParams, GetCorporateFollowUpContinuationResponse,
+import { GetCorporateFollowUpContinuationParams, GetCorporateFollowUpContinuationResponse, RequestCorporateFollowUpInternalReviewBody,
   GetCorporateFollowUpHistoryParams, GetCorporateFollowUpSummaryParams, GetCorporateFollowUpSummaryResponse } from "@workspace/api-zod";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
@@ -13,7 +13,8 @@ import { officialReviewQueueState, officialReviewWorkerStatus,
   pauseOfficialReviewWorker, resumeOfficialReviewWorker } from "../lib/officialReviewQueue";
 
 const path = "/staff/corporate-follow-up";
-export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowUpRepository, "internalReviewOverview"> = corporateFollowUpRepository,
+export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowUpRepository, "internalReviewOverview" | "requestInternalReview"> &
+  Partial<Pick<typeof corporateFollowUpRepository, "requestInternalReview">> = corporateFollowUpRepository,
   databaseReady = () => isFollowUpDatabase(pool.options.connectionString), manualReviews = manualGeminiReviewRepository): IRouter {
   const router: IRouter = Router();
   router.use(path, (req, res, next) => {
@@ -48,6 +49,18 @@ export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowU
     if (!parsed.success) throw new DeskError(400, "Kayıt kimliği geçersiz.");
     return parsed.data.id;
   }
+  router.post(`${path}/:id/internal-review`, async (req, res) => {
+    try {
+      const input = RequestCorporateFollowUpInternalReviewBody.strict().safeParse(req.body);
+      if (!input.success) throw new DeskError(400, "Görev sürümü veya içerik özeti geçersiz.");
+      if (!repo.requestInternalReview) throw new DeskError(503, "İç kuyruk doğrulanamadı.");
+      await repo.requestInternalReview(res.locals.followUpActor, idFrom(req), input.data);
+      res.status(204).end();
+    } catch (error) {
+      if (error instanceof DeskError) { res.status(error.status).json({ error: error.message }); return; }
+      res.status(503).json({ error: "Görev kaydı doğrulanamadı. Tekrar denemeden önce durumu kontrol edin." });
+    }
+  });
   router.get(path, run((_req, actor) => repo.list(actor)));
   router.get(`${path}/internal-queue/status`, run((_req, actor) => officialReviewWorkerStatus(actor)));
   router.use([`${path}/internal-queue/pause`, `${path}/internal-queue/resume`], (req, res, next) => {

@@ -1,5 +1,6 @@
 import { ManualGeminiReview } from "./manual-gemini-review";
 import { FounderContinuation } from "./founder-continuation";
+import { FollowUpEvidence } from "./follow-up-evidence";
 import { useState, type FormEvent } from "react";
 import { useListCorporateFollowUp, saveCorporateFollowUp, decideCorporateFollowUp, getCorporateFollowUpHistory,
   type CorporateFollowUpData as Data, type CorporateFollowUpDecision, type CorporateFollowUpVersion as Version } from "@workspace/api-client-react";
@@ -15,14 +16,16 @@ const textFields = [
   ["reference", "Dosya veya iş numarası", 80, "text", true], ["creditor", "Alacaklı", 120], ["debtor", "Borçlu", 120],
   ["amount", "Kapak hesabı / bloke tutarı (TL, manuel)", 16], ["verifiedOn", "Tutarın son doğrulama tarihi", 10, "date"],
   ["latestAction", "Son safahat işlemi", 500], ["latestActionOn", "Safahat tarihi", 10, "date"],
-  ["dueDate", "Son tarih", 10, "date"], ["objectionDeadline", "İtiraz son tarihi (manuel)", 10, "date"],
+  ["dueDate", "Vade / süre adayı — doğrulama bekliyor", 10, "date"], ["objectionDeadline", "İtiraz süresi adayı — doğrulama bekliyor", 10, "date"],
   ["attachmentSource", "Haczin kaynak dosyası", 120], ["assignee", "Sorumlu", 120, "text", true],
-  ["nextStep", "Sıradaki adım", 500, "text", true], ["evidenceName", "Kanıt / evrak adı", 150], ["evidence", "Kanıt bağlantısı", 500, "url"],
+  ["nextStep", "Senin sıradaki adımın", 500, "text", true], ["evidenceName", "Kanıt / evrak adı", 150], ["evidence", "Kanıt bağlantısı", 500, "url"],
+  ["missingInformation", "Eksik / doğrulanmamış bilgi", 500],
 ] as const;
 const labels: Record<string, string> = {
   ...Object.fromEntries(textFields.map(([key, label]) => [key, label])),
   scope: "Kapsam", category: "Kategori", status: "İş durumu", risk: "Risk", isTest: "TEST",
   attachment: "Haciz türü", task: "Görev", compliance: "Uyum başlığı", complianceStatus: "Uyum durumu",
+  evidenceReference: "Özel arşiv referansı", evidenceSha256: "SHA-256 (dosya saklanmaz)",
 };
 function Values({ data }: { data: Data }) {
   const { notice: _, ...fields } = data;
@@ -54,13 +57,15 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
   const [note, setNote] = useState("");
   const [history, setHistory] = useState<Version[]>([]);
   const [busy, setBusy] = useState(false);
+  const [hashing, setHashing] = useState(false);
+  const [proofKey, setProofKey] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const tasks = Object.fromEntries(reports.map(task => [`${task.businessProfileId}:${task.taskId}`, task.taskTitle]));
   if (draft.task && !tasks[draft.task]) tasks[draft.task] = `Kayıtlı görev · ${draft.task}`;
   const set = <K extends keyof Data,>(key: K, value: Data[K]) => setDraft(old => ({ ...old, [key]: value }));
   async function act(work: () => Promise<void>) {
-    if (busy || !query.isSuccess) return;
+    if (busy || hashing || !query.isSuccess) return;
     setBusy(true); setError(""); setNotice("");
     try { await work(); }
     catch (cause) {
@@ -75,7 +80,8 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
       const row = await saveCorporateFollowUp({ id: editing?.id, version: editing?.version, data: draft });
       setEditing(null); setReview(null); setHistory([]); setScope(row.data.scope); setCategory(row.data.category);
       setDraft({ ...initial, scope: row.data.scope });
-      setNotice("Geliştirme veritabanına kaydedildi. CIO onayı bekliyor.");
+      setProofKey(key => key + 1);
+      setNotice("Kayıt kaydedildi; onayın bekleniyor. İç görevin gerçekten oluşup oluşmadığı aşağıdaki kayıt kartında doğrulanır.");
       await query.refetch();
     });
   }
@@ -91,7 +97,7 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
   const visible = (query.isSuccess ? query.data : []).filter(row => !row.data.notice && row.data.scope === scope && row.data.category === category);
   return <section className="mmt-panel mt-5" aria-labelledby="corporate-follow-up-title">
     <h2 id="corporate-follow-up-title">Kurumsal evrak, iş, icra ve bloke takibi</h2>
-    <p className="mmt-management-sub">Kurucuya özel geliştirme alanı. Evrak yükleme, resmî kurum erişimi, e-imza, ödeme ve gönderim kapalı. Kanıt adı ve bağlantısı yalnız takip kaydıdır.</p>
+    <p className="mmt-management-sub">Sen ve dijital sistem için kurucuya özel geliştirme alanı. Evrak depolama, resmî kurum erişimi, e-imza, ödeme ve gönderim kapalı. Yalnız kanıt referansı ve parmak izi saklanır.</p>
     <p className="text-sm">Şifre, PIN, OTP, kimlik veya hesap numarası, belge içeriği ve gizli bağlantı girmeyin. Uyum durumları kullanıcı beyanıdır; kurum bağlantısı yoktur.</p>
     {query.isPending && <p role="status">Kayıtlar yükleniyor…</p>}
     {query.isError && <p role="alert">Kalıcı kayıt erişimi doğrulanamadı. <button type="button" className="mmt-action-link" onClick={() => void query.refetch()}>Yeniden dene</button></p>}
@@ -108,13 +114,16 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
         <input className={control} type={type} required={required} maxLength={maxLength} inputMode={key === "amount" ? "decimal" : undefined}
           value={draft[key] ?? ""} onChange={e => set(key, e.target.value)} />
       </label>)}
+      <FollowUpEvidence key={`${editing?.id ?? "new"}:${proofKey}`} value={draft} disabled={busy || hashing}
+        onBusy={setHashing} onChange={proof => setDraft(old => ({ ...old, ...proof }))} />
+      <p role="note" className="text-sm sm:col-span-2">Girilen vade ve itiraz tarihleri yalnız süre adayıdır; doğrulama bekliyor. Sistem kesin hukuki süre hesaplamaz. SHA-256, kayıt sürümünün içerik hash’inden ayrıdır.</p>
       <Select label="İş durumu" value={draft.status} options={statuses} onChange={value => set("status", value as Data["status"])} />
       <Select label="Risk" value={draft.risk} options={risks} onChange={value => set("risk", value as Data["risk"])} />
       <Select label="Haciz türü" value={draft.attachment} options={attachments} optional onChange={value => set("attachment", (value || undefined) as Data["attachment"])} />
       {draft.scope === "company" && <Select label="Mevcut şirket görevi" value={draft.task} options={tasks} optional onChange={value => set("task", value)} />}
       <label><input type="checkbox" checked={draft.isTest} onChange={e => set("isTest", e.target.checked)} /> TEST kaydı</label>
-      <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="mmt-action-link" type="submit" disabled={busy || !query.isSuccess}>{editing ? "Yeni sürümü kaydet" : "Kalıcı kayıt ekle"}</button>
-        {editing && <button className="mmt-action-link" type="button" onClick={() => { setEditing(null); setDraft(initial); }}>Düzenlemeyi iptal et</button>}
+      <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="mmt-action-link" type="submit" disabled={busy || hashing || !query.isSuccess}>{hashing ? "Parmak izi hesaplanıyor…" : editing ? "Yeni sürümü kaydet" : "Kalıcı kayıt ekle"}</button>
+        {editing && <button className="mmt-action-link" type="button" disabled={busy || hashing} onClick={() => { setEditing(null); setDraft(initial); setProofKey(key => key + 1); }}>Düzenlemeyi iptal et</button>}
         <button className="mmt-action-link" type="button" onClick={onOpenReports}>Mevcut görev raporları</button>
       </div>
     </form>
@@ -134,11 +143,23 @@ export function CorporateFollowUp({ reports, onOpenReports, userId }: { reports:
         <ManualGeminiReview target={{ kind: "case", id: row.id }} />
         <h3>{row.data.isTest ? "TEST · " : ""}{row.data.title}</h3>
         <p>{approvals[row.approval]} · Sürüm {row.version}</p>
-        <FounderContinuation key={`${userId}:${row.version}`} id={row.id} userId={userId} />
+        <section className="my-2 grid gap-1 break-words text-sm" aria-label="Kanıt ve senin sıradaki adımın">
+          <p><strong>Senin sıradaki adımın:</strong> {row.data.nextStep}</p>
+          <p><strong>İç görev nedeni:</strong> Bu kayıt sürümünün kanıt, tutar ve süre adayının senin incelemene sunulması. Başka onaycı yok.</p>
+          <p><strong>Risk:</strong> {risks[row.data.risk]} · <strong>Eksik bilgi:</strong> {row.data.missingInformation || "Beyan edilmedi; eksiksizlik doğrulanmadı."}</p>
+          <p><strong>Alacaklı / borçlu:</strong> {row.data.creditor || "Eksik"} / {row.data.debtor || "Eksik"}</p>
+          <p><strong>Tutar:</strong> {row.data.amount ? reportedAmount(row.data.amount, row.data.verifiedOn ?? "") : "Tutar ve doğrulama tarihi eksik."}</p>
+          <p><strong>Süre adayı — doğrulama bekliyor:</strong> {row.data.dueDate || row.data.objectionDeadline || "Tarih girilmedi."}</p>
+          <p><strong>Kanıt:</strong> {row.data.evidenceName || "Belge adı eksik"} · {row.data.evidenceReference || "Özel arşiv referansı eksik"}</p>
+          <p className="break-all"><strong>SHA-256:</strong> {row.data.evidenceSha256 || "Belge parmak izi eklenmedi."}</p>
+          <p>Dosyanın kendisi uygulamada saklanmaz. Kaynak kayıt: {row.id} · Sürüm {row.version}</p>
+        </section>
+        <FounderContinuation key={`${userId}:${row.version}`} id={row.id} userId={userId}
+          initiallyOpen hash={row.hash} version={row.version} />
         <details><summary>Kayıt ayrıntıları</summary><Values data={row.data} /></details>
         {row.data.evidence && <a className="mmt-action-link" href={row.data.evidence} target="_blank" rel="noopener noreferrer">Kanıt bağlantısını aç</a>}
         <div className="flex flex-wrap gap-2">
-          <button className="mmt-action-link" type="button" disabled={busy} onClick={() => { setEditing(row); setDraft(row.data); setNotice(`${row.data.title} düzenleniyor.`); document.getElementById("corporate-follow-up-title")?.scrollIntoView(); }}>Düzenle</button>
+          <button className="mmt-action-link" type="button" disabled={busy || hashing} onClick={() => { setEditing(row); setDraft(row.data); setProofKey(key => key + 1); setNotice(`${row.data.title} düzenleniyor.`); document.getElementById("corporate-follow-up-title")?.scrollIntoView(); }}>Düzenle</button>
           <button className="mmt-action-link" type="button" disabled={busy} onClick={() => void act(async () => { setHistory([]); setHistory(await getCorporateFollowUpHistory(row.id)); })}>Geçmiş</button>
           {row.approval === "pending_review" && <button className="mmt-action-link" type="button" disabled={busy} onClick={() => { setReview(row); setDecision(""); setNote(""); }}>CIO kararı</button>}
         </div>

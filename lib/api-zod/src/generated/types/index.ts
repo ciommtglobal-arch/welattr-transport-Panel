@@ -115,6 +115,7 @@ export * from './corporateFollowUpDataScope';
 export * from './corporateFollowUpDataStatus';
 export * from './corporateFollowUpDecision';
 export * from './corporateFollowUpDecisionDecision';
+export * from './corporateFollowUpReviewRequest';
 export * from './corporateFollowUpSave';
 export * from './corporateFollowUpSummary';
 export * from './corporateFollowUpSummaryApproval';

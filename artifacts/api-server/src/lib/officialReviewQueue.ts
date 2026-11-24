@@ -43,7 +43,7 @@ export function reviewSource(event: FollowUpVersion) {
   return { id: event.id, version: event.version, hash: event.hash, status: event.data.status,
     noticePhase: event.data.notice ? (event.data.notice.document ? event.data.notice.phase : "document_pending") : null,
     evidenceState: event.data.notice?.document ? "document_recorded" : event.data.notice?.email ||
-      event.data.evidence || event.data.evidenceName ? "reference_only" : "missing",
+      event.data.evidence || event.data.evidenceName || event.data.evidenceReference ? "reference_only" : "missing",
     hasDeadlineCandidate: Boolean(event.data.notice ? event.data.notice.document?.deadlineCandidateOn
       : event.data.dueDate || event.data.objectionDeadline),
     binding: event.data.notice?.operation === "legally_binding", isTest: event.data.isTest };

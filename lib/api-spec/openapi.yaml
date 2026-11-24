@@ -3175,6 +3175,26 @@ paths:
         "403": {description: Verified founder access required}
         "404": {description: Record not found or environment unavailable}
         "503": {description: Development storage or continuation could not be verified}
+  /staff/corporate-follow-up/{id}/internal-review:
+    post:
+      operationId: requestCorporateFollowUpInternalReview
+      tags: [corporate-follow-up]
+      summary: Re-request the same owned version's internal review without starting a worker
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CorporateFollowUpReviewRequest"}
+      responses:
+        "204": {description: Idempotent internal review reference persisted}
+        "400": {description: Invalid request}
+        "401": {description: Session required}
+        "403": {description: Founder required}
+        "404": {description: Owned record not found or development unavailable}
+        "409": {description: Source version changed or record closed}
+        "503": {description: Pilot queue gate or schema unverified; no job created}
   /staff/corporate-follow-up/{id}/history:
     get:
       operationId: getCorporateFollowUpHistory
@@ -5158,6 +5178,9 @@ components:
         attachmentSource: {type: string, maxLength: 120}
         evidenceName: {type: string, maxLength: 150}
         evidence: {type: string, maxLength: 500}
+        evidenceReference: {type: string, maxLength: 150}
+        evidenceSha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        missingInformation: {type: string, maxLength: 500}
         task: {type: string, maxLength: 24}
         compliance: {type: string, enum: [mersis, gib, sgk, tio]}
         complianceStatus: {type: string, enum: [pending, missing, evidence_recorded, not_applicable]}
@@ -5170,6 +5193,13 @@ components:
         id: {type: string, format: uuid}
         version: {type: integer, minimum: 1}
         data: {$ref: "#/components/schemas/CorporateFollowUpData"}
+    CorporateFollowUpReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [version, hash]
+      properties:
+        version: {type: integer, minimum: 1}
+        hash: {type: string, pattern: '^[0-9a-f]{64}$'}
     CorporateFollowUpDecision:
       type: object
       additionalProperties: false

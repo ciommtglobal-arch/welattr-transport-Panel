@@ -4787,6 +4787,11 @@ export const listCorporateFollowUpResponseDataEvidenceNameMax = 150;
 
 export const listCorporateFollowUpResponseDataEvidenceMax = 500;
 
+export const listCorporateFollowUpResponseDataEvidenceReferenceMax = 150;
+
+export const listCorporateFollowUpResponseDataEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const listCorporateFollowUpResponseDataMissingInformationMax = 500;
+
 export const listCorporateFollowUpResponseDataTaskMax = 24;
 
 export const listCorporateFollowUpResponseDataNoticeAddresseeMax = 150;
@@ -4829,6 +4834,11 @@ export const listCorporateFollowUpResponsePreviousAttachmentSourceMax = 120;
 export const listCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
 
 export const listCorporateFollowUpResponsePreviousEvidenceMax = 500;
+
+export const listCorporateFollowUpResponsePreviousEvidenceReferenceMax = 150;
+
+export const listCorporateFollowUpResponsePreviousEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const listCorporateFollowUpResponsePreviousMissingInformationMax = 500;
 
 export const listCorporateFollowUpResponsePreviousTaskMax = 24;
 
@@ -4874,6 +4884,9 @@ export const ListCorporateFollowUpResponseItem = zod.object({
   "attachmentSource": zod.string().max(listCorporateFollowUpResponseDataAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(listCorporateFollowUpResponseDataEvidenceNameMax).optional(),
   "evidence": zod.string().max(listCorporateFollowUpResponseDataEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(listCorporateFollowUpResponseDataEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(listCorporateFollowUpResponseDataEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(listCorporateFollowUpResponseDataMissingInformationMax).optional(),
   "task": zod.string().max(listCorporateFollowUpResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -4920,6 +4933,9 @@ export const ListCorporateFollowUpResponseItem = zod.object({
   "attachmentSource": zod.string().max(listCorporateFollowUpResponsePreviousAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(listCorporateFollowUpResponsePreviousEvidenceNameMax).optional(),
   "evidence": zod.string().max(listCorporateFollowUpResponsePreviousEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(listCorporateFollowUpResponsePreviousEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(listCorporateFollowUpResponsePreviousEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(listCorporateFollowUpResponsePreviousMissingInformationMax).optional(),
   "task": zod.string().max(listCorporateFollowUpResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -4982,6 +4998,11 @@ export const saveCorporateFollowUpBodyDataEvidenceNameMax = 150;
 
 export const saveCorporateFollowUpBodyDataEvidenceMax = 500;
 
+export const saveCorporateFollowUpBodyDataEvidenceReferenceMax = 150;
+
+export const saveCorporateFollowUpBodyDataEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const saveCorporateFollowUpBodyDataMissingInformationMax = 500;
+
 export const saveCorporateFollowUpBodyDataTaskMax = 24;
 
 export const saveCorporateFollowUpBodyDataNoticeAddresseeMax = 150;
@@ -5020,6 +5041,9 @@ export const SaveCorporateFollowUpBody = zod.object({
   "attachmentSource": zod.string().max(saveCorporateFollowUpBodyDataAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(saveCorporateFollowUpBodyDataEvidenceNameMax).optional(),
   "evidence": zod.string().max(saveCorporateFollowUpBodyDataEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(saveCorporateFollowUpBodyDataEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(saveCorporateFollowUpBodyDataEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(saveCorporateFollowUpBodyDataMissingInformationMax).optional(),
   "task": zod.string().max(saveCorporateFollowUpBodyDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -5078,6 +5102,11 @@ export const saveCorporateFollowUpResponseDataEvidenceNameMax = 150;
 
 export const saveCorporateFollowUpResponseDataEvidenceMax = 500;
 
+export const saveCorporateFollowUpResponseDataEvidenceReferenceMax = 150;
+
+export const saveCorporateFollowUpResponseDataEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const saveCorporateFollowUpResponseDataMissingInformationMax = 500;
+
 export const saveCorporateFollowUpResponseDataTaskMax = 24;
 
 export const saveCorporateFollowUpResponseDataNoticeAddresseeMax = 150;
@@ -5120,6 +5149,11 @@ export const saveCorporateFollowUpResponsePreviousAttachmentSourceMax = 120;
 export const saveCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
 
 export const saveCorporateFollowUpResponsePreviousEvidenceMax = 500;
+
+export const saveCorporateFollowUpResponsePreviousEvidenceReferenceMax = 150;
+
+export const saveCorporateFollowUpResponsePreviousEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const saveCorporateFollowUpResponsePreviousMissingInformationMax = 500;
 
 export const saveCorporateFollowUpResponsePreviousTaskMax = 24;
 
@@ -5165,6 +5199,9 @@ export const SaveCorporateFollowUpResponse = zod.object({
   "attachmentSource": zod.string().max(saveCorporateFollowUpResponseDataAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(saveCorporateFollowUpResponseDataEvidenceNameMax).optional(),
   "evidence": zod.string().max(saveCorporateFollowUpResponseDataEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(saveCorporateFollowUpResponseDataEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(saveCorporateFollowUpResponseDataEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(saveCorporateFollowUpResponseDataMissingInformationMax).optional(),
   "task": zod.string().max(saveCorporateFollowUpResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -5211,6 +5248,9 @@ export const SaveCorporateFollowUpResponse = zod.object({
   "attachmentSource": zod.string().max(saveCorporateFollowUpResponsePreviousAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(saveCorporateFollowUpResponsePreviousEvidenceNameMax).optional(),
   "evidence": zod.string().max(saveCorporateFollowUpResponsePreviousEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(saveCorporateFollowUpResponsePreviousEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(saveCorporateFollowUpResponsePreviousEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(saveCorporateFollowUpResponsePreviousMissingInformationMax).optional(),
   "task": zod.string().max(saveCorporateFollowUpResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -5363,6 +5403,25 @@ export const GetCorporateFollowUpContinuationResponse = zod.object({
 })
 
 
+/**
+ * @summary Re-request the same owned version's internal review without starting a worker
+ */
+export const RequestCorporateFollowUpInternalReviewParams = zod.object({
+  "id": zod.uuid()
+})
+
+
+export const requestCorporateFollowUpInternalReviewBodyHashRegExp = new RegExp('^[0-9a-f]{64}$');
+
+
+export const RequestCorporateFollowUpInternalReviewBody = zod.object({
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(requestCorporateFollowUpInternalReviewBodyHashRegExp)
+})
+
+export const RequestCorporateFollowUpInternalReviewResponse = zod.void()
+
+
 export const GetCorporateFollowUpHistoryParams = zod.object({
   "id": zod.uuid()
 })
@@ -5400,6 +5459,11 @@ export const getCorporateFollowUpHistoryResponseDataAttachmentSourceMax = 120;
 export const getCorporateFollowUpHistoryResponseDataEvidenceNameMax = 150;
 
 export const getCorporateFollowUpHistoryResponseDataEvidenceMax = 500;
+
+export const getCorporateFollowUpHistoryResponseDataEvidenceReferenceMax = 150;
+
+export const getCorporateFollowUpHistoryResponseDataEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const getCorporateFollowUpHistoryResponseDataMissingInformationMax = 500;
 
 export const getCorporateFollowUpHistoryResponseDataTaskMax = 24;
 
@@ -5443,6 +5507,11 @@ export const getCorporateFollowUpHistoryResponsePreviousAttachmentSourceMax = 12
 export const getCorporateFollowUpHistoryResponsePreviousEvidenceNameMax = 150;
 
 export const getCorporateFollowUpHistoryResponsePreviousEvidenceMax = 500;
+
+export const getCorporateFollowUpHistoryResponsePreviousEvidenceReferenceMax = 150;
+
+export const getCorporateFollowUpHistoryResponsePreviousEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const getCorporateFollowUpHistoryResponsePreviousMissingInformationMax = 500;
 
 export const getCorporateFollowUpHistoryResponsePreviousTaskMax = 24;
 
@@ -5488,6 +5557,9 @@ export const GetCorporateFollowUpHistoryResponseItem = zod.object({
   "attachmentSource": zod.string().max(getCorporateFollowUpHistoryResponseDataAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(getCorporateFollowUpHistoryResponseDataEvidenceNameMax).optional(),
   "evidence": zod.string().max(getCorporateFollowUpHistoryResponseDataEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(getCorporateFollowUpHistoryResponseDataEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(getCorporateFollowUpHistoryResponseDataEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(getCorporateFollowUpHistoryResponseDataMissingInformationMax).optional(),
   "task": zod.string().max(getCorporateFollowUpHistoryResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -5534,6 +5606,9 @@ export const GetCorporateFollowUpHistoryResponseItem = zod.object({
   "attachmentSource": zod.string().max(getCorporateFollowUpHistoryResponsePreviousAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(getCorporateFollowUpHistoryResponsePreviousEvidenceNameMax).optional(),
   "evidence": zod.string().max(getCorporateFollowUpHistoryResponsePreviousEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(getCorporateFollowUpHistoryResponsePreviousEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(getCorporateFollowUpHistoryResponsePreviousEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(getCorporateFollowUpHistoryResponsePreviousMissingInformationMax).optional(),
   "task": zod.string().max(getCorporateFollowUpHistoryResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -5613,6 +5688,11 @@ export const decideCorporateFollowUpResponseDataEvidenceNameMax = 150;
 
 export const decideCorporateFollowUpResponseDataEvidenceMax = 500;
 
+export const decideCorporateFollowUpResponseDataEvidenceReferenceMax = 150;
+
+export const decideCorporateFollowUpResponseDataEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const decideCorporateFollowUpResponseDataMissingInformationMax = 500;
+
 export const decideCorporateFollowUpResponseDataTaskMax = 24;
 
 export const decideCorporateFollowUpResponseDataNoticeAddresseeMax = 150;
@@ -5655,6 +5735,11 @@ export const decideCorporateFollowUpResponsePreviousAttachmentSourceMax = 120;
 export const decideCorporateFollowUpResponsePreviousEvidenceNameMax = 150;
 
 export const decideCorporateFollowUpResponsePreviousEvidenceMax = 500;
+
+export const decideCorporateFollowUpResponsePreviousEvidenceReferenceMax = 150;
+
+export const decideCorporateFollowUpResponsePreviousEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const decideCorporateFollowUpResponsePreviousMissingInformationMax = 500;
 
 export const decideCorporateFollowUpResponsePreviousTaskMax = 24;
 
@@ -5700,6 +5785,9 @@ export const DecideCorporateFollowUpResponse = zod.object({
   "attachmentSource": zod.string().max(decideCorporateFollowUpResponseDataAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(decideCorporateFollowUpResponseDataEvidenceNameMax).optional(),
   "evidence": zod.string().max(decideCorporateFollowUpResponseDataEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(decideCorporateFollowUpResponseDataEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(decideCorporateFollowUpResponseDataEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(decideCorporateFollowUpResponseDataMissingInformationMax).optional(),
   "task": zod.string().max(decideCorporateFollowUpResponseDataTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),
@@ -5746,6 +5834,9 @@ export const DecideCorporateFollowUpResponse = zod.object({
   "attachmentSource": zod.string().max(decideCorporateFollowUpResponsePreviousAttachmentSourceMax).optional(),
   "evidenceName": zod.string().max(decideCorporateFollowUpResponsePreviousEvidenceNameMax).optional(),
   "evidence": zod.string().max(decideCorporateFollowUpResponsePreviousEvidenceMax).optional(),
+  "evidenceReference": zod.string().max(decideCorporateFollowUpResponsePreviousEvidenceReferenceMax).optional(),
+  "evidenceSha256": zod.string().regex(decideCorporateFollowUpResponsePreviousEvidenceSha256RegExp).optional(),
+  "missingInformation": zod.string().max(decideCorporateFollowUpResponsePreviousMissingInformationMax).optional(),
   "task": zod.string().max(decideCorporateFollowUpResponsePreviousTaskMax).optional(),
   "compliance": zod.enum(['mersis', 'gib', 'sgk', 'tio']).optional(),
   "complianceStatus": zod.enum(['pending', 'missing', 'evidence_recorded', 'not_applicable']).optional(),

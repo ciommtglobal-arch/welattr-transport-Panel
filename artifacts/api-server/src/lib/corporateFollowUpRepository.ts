@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { assertDeskDecision, assertDeskTransition, DeskError } from "./communicationDeskPolicy";
 import type { FollowUpDecision, FollowUpSave } from "./corporateFollowUpPolicy";
-import { enqueueOfficialReview, followUpContentHash } from "./officialReviewQueue";
+import { enqueueOfficialReview, followUpContentHash, officialQueueGate } from "./officialReviewQueue";
 
 type Data = FollowUpSave["data"];
 export type FollowUpVersion = {
@@ -78,6 +78,25 @@ async function change(actor: string, id: string, input: Parameters<typeof nextFo
 }
 
 export const corporateFollowUpRepository = {
+  async requestInternalReview(actor: string, id: string, expected: { version: number; hash: string }) {
+    if (!officialQueueGate()) throw new DeskError(503, "İç kuyruk kapalı veya doğrulanmadı. Görev oluşturulmadı.");
+    await db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`founder-follow-up:${actor}`}, 0))`);
+      const result = await tx.execute<{ event: FollowUpVersion }>(sql`
+        select event from public.founder_follow_up_versions
+        where owner_clerk_user_id = ${actor} and record_id = ${id}::uuid order by version desc limit 1`);
+      const event = result.rows[0]?.event;
+      if (!event) throw new DeskError(404, "Takip kaydı bulunamadı.");
+      if (event.version !== expected.version || event.hash !== expected.hash ||
+        event.hash !== followUpContentHash(event.data)) {
+        throw new DeskError(409, "Kayıt değişti. Güncel sürümü yeniden açın.");
+      }
+      if (event.data.status === "closed" || event.data.notice?.phase === "completed") {
+        throw new DeskError(409, "Tamamlanmış kayıt için bekleyen görev oluşturulmaz.");
+      }
+      await enqueueOfficialReview(tx, actor, event);
+    });
+  },
   async continuation(actor: string, id: string) {
     const result = await db.execute(sql`
       select record_id::text as id, version, event->>'hash' as hash,
@@ -89,6 +108,7 @@ export const corporateFollowUpRepository = {
         case when jsonb_typeof(event#>'{data,notice,document}') = 'object' then 'document_recorded'
           when nullif(btrim(event#>>'{data,evidenceName}'), '') is not null
             or nullif(btrim(event#>>'{data,evidence}'), '') is not null
+            or nullif(btrim(event#>>'{data,evidenceReference}'), '') is not null
             or jsonb_typeof(event#>'{data,notice,email}') = 'object' then 'reference_only'
           else 'missing' end as "evidenceState",
         coalesce(event#>>'{data,notice,operation}' = 'legally_binding', false) as binding,

@@ -423,6 +423,12 @@ export interface CorporateFollowUpData {
   evidenceName?: string;
   /** @maxLength 500 */
   evidence?: string;
+  /** @maxLength 150 */
+  evidenceReference?: string;
+  /** @pattern ^[0-9a-f]{64}$ */
+  evidenceSha256?: string;
+  /** @maxLength 500 */
+  missingInformation?: string;
   /** @maxLength 24 */
   task?: string;
   compliance?: CorporateFollowUpDataCompliance;
@@ -435,6 +441,13 @@ export interface CorporateFollowUpSave {
   /** @minimum 1 */
   version?: number;
   data: CorporateFollowUpData;
+}
+
+export interface CorporateFollowUpReviewRequest {
+  /** @minimum 1 */
+  version: number;
+  /** @pattern ^[0-9a-f]{64}$ */
+  hash: string;
 }
 
 export type CorporateFollowUpDecisionDecision = typeof CorporateFollowUpDecisionDecision[keyof typeof CorporateFollowUpDecisionDecision];

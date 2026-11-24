@@ -45,6 +45,12 @@ export const followUpSave = SaveCorporateFollowUpBody.extend({
   }
   if (data.task && !/^[1-9]\d{0,9}:[1-9]\d{0,9}$/.test(data.task)) fail("Görev bağlantısı geçersiz.");
   if (data.scope === "personal" && data.task) fail("Kişisel kayıt şirket görevine bağlanamaz.");
+  if (data.evidenceSha256 && (!data.evidenceName?.trim() || !data.evidenceReference?.trim())) {
+    fail("SHA-256 kanıtı için kaynak belge adı ve özel arşiv referansı gerekli.");
+  }
+  if (data.evidenceReference && /https?:|[?#]/i.test(data.evidenceReference)) {
+    fail("Özel arşiv referansına URL, giriş bilgisi veya gizli bağlantı yazmayın.");
+  }
   const notice = data.notice;
   if (notice) {
     if (data.category !== "corporate" || data.scope !== "company" || data.task) fail("Tebligat yalnız şirket takibinde ve görev bağlantısı olmadan kaydedilebilir.");

@@ -67,6 +67,12 @@ export interface CorporateFollowUpData {
   evidenceName?: string;
   /** @maxLength 500 */
   evidence?: string;
+  /** @maxLength 150 */
+  evidenceReference?: string;
+  /** @pattern ^[0-9a-f]{64}$ */
+  evidenceSha256?: string;
+  /** @maxLength 500 */
+  missingInformation?: string;
   /** @maxLength 24 */
   task?: string;
   compliance?: CorporateFollowUpDataCompliance;

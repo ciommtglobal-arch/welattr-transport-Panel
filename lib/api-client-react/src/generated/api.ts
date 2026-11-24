@@ -78,6 +78,7 @@ import type {
   CopiedMarketAdsResult,
   CorporateFollowUpContinuation,
   CorporateFollowUpDecision,
+  CorporateFollowUpReviewRequest,
   CorporateFollowUpSave,
   CorporateFollowUpSummary,
   CorporateFollowUpVersion,
@@ -10924,6 +10925,87 @@ export function useGetCorporateFollowUpContinuation<TData = Awaited<ReturnType<t
 
 
 
+
+export const getRequestCorporateFollowUpInternalReviewUrl = (id: string,) => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/${id}/internal-review`
+}
+
+/**
+ * @summary Re-request the same owned version's internal review without starting a worker
+ */
+export const requestCorporateFollowUpInternalReview = async (id: string,
+    corporateFollowUpReviewRequest: CorporateFollowUpReviewRequest, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<void>(getRequestCorporateFollowUpInternalReviewUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(corporateFollowUpReviewRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestCorporateFollowUpInternalReviewMutationKey = () => ['requestCorporateFollowUpInternalReview'] as const;
+
+export const getRequestCorporateFollowUpInternalReviewMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCorporateFollowUpInternalReview>>, TError,RequestCorporateFollowUpInternalReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestCorporateFollowUpInternalReview>>, TError,RequestCorporateFollowUpInternalReviewMutationVariables, TContext> => {
+
+const mutationKey = getRequestCorporateFollowUpInternalReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestCorporateFollowUpInternalReview>>, RequestCorporateFollowUpInternalReviewMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestCorporateFollowUpInternalReview(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestCorporateFollowUpInternalReviewMutationResult = NonNullable<Awaited<ReturnType<typeof requestCorporateFollowUpInternalReview>>>
+    export type RequestCorporateFollowUpInternalReviewMutationBody = BodyType<CorporateFollowUpReviewRequest>
+    export type RequestCorporateFollowUpInternalReviewMutationError = ErrorType<void>
+    export type RequestCorporateFollowUpInternalReviewMutationVariables = {id: string;data: BodyType<CorporateFollowUpReviewRequest>}
+
+    /**
+ * @summary Re-request the same owned version's internal review without starting a worker
+ */
+export const useRequestCorporateFollowUpInternalReview = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCorporateFollowUpInternalReview>>, TError,RequestCorporateFollowUpInternalReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestCorporateFollowUpInternalReview>>,
+        TError,
+        RequestCorporateFollowUpInternalReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestCorporateFollowUpInternalReviewMutationOptions(options));
+    }
 
 export const getGetCorporateFollowUpHistoryUrl = (id: string,) => {
 
