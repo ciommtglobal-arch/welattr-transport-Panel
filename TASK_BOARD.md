@@ -183,3 +183,10 @@ Bu bölüm, proje geçmişi ve sohbetler arası devir için **tek güncel kayıt
 - **Bu turun doğrulaması:** Dört hedefli Vitest dosyasında **54 sentetik test geçti**. API ve web typecheck ile OpenAPI codegen/ortak kitaplık typecheck geçti. API geliştirme build'i ve yalnız API/web workflow yenilemesi başarılı; sağlık HTTP 200, oturumsuz continuation ve internal-review HTTP 401. Gerçek DB'ye sentetik veya gerçek kayıt yazılmadı; bu testlerde DB/Clerk taklidi kullanıldı. Önceki rollback testinin gerçek DB kanıtı bu yeni testlerle karıştırılmamalı.
 - **Açık sınırlar:** Telefon boyutlu tarayıcı yakalaması personel giriş ekranını gösterdi; gerçek kurucu oturumu ve yeni kayıt kartının oturumlu görünümü doğrulanmadı. Yerel ekran yakalamasında Vite HMR websocket uyarısı görüldü; HTTP giriş ekranı açıldı. Belge aslı kalıcı arşivlenmez, OCR/kurum bağlantısı/e-imza/ödeme/dış gönderim eklenmedi. Runtime kuyruk izni ve gerçek tek kayıtla uçtan uca sonuç doğrulanmadı.
 - **Durum / sonraki adım:** Geliştirme kodu hazır, kurucunun incelemesi bekleniyor; gerçek kurucu oturumunda `/staff/yonetim-paneli` içindeki kurumsal takip kartı kontrol edilmeli. GitHub push/PR/merge veya publish/deploy yapılmadı. Mevcut `pilot/ai-collaboration` çalışma kopyasında bırakıldı.
+
+### 2026-11-24 — Kalıcı çalışma ilkesi / CIO onayı
+
+- MMT Connect ve WelatTR, bu mevcut Replit projesi üzerinden ChatGPT koordinasyonuyla tamamlanacak. Replit mevcut kod ve davranış için düzenli başvuru/istişare kaynağı olacak; geliştirmeden önce uygulamanın güncel durumu Replit'ten doğrulanacak.
+- Açık işler ve doğrulanmış durum bu mevcut ortak kayıtta korunacak. Yeni modül veya baştan kurulum yerine mevcut akış tamamlanacak; vade/kanıt/iç CIO görevi çalışması kesilmeyecek veya üzerine yazılmayacak.
+- CIO'nun açık onayı olmadan ödeme, finansal taahhüt, resmî işlem, dış gönderim veya production deploy yok. Hukuki süre yalnız adaydır; CIO kararı e-imza değildir. Ücretli servis/API ve dış entegrasyon yok.
+- **Kaynak / durum:** CIO'nun bu oturumdaki talimatı; çalışma ilkesi olarak kaydedildi. Bu kayıt bir entegrasyonun çalıştığına veya yayına alındığına kanıt değildir.
