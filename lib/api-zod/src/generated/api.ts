@@ -5237,6 +5237,42 @@ export const SaveCorporateFollowUpResponse = zod.object({
 })
 
 
+/**
+ * @summary Founder-only development internal queue health, no task contents
+ */
+export const GetOfficialInternalQueueStatusResponse = zod.object({
+  "paused": zod.boolean(),
+  "running": zod.boolean(),
+  "enabled": zod.boolean(),
+  "available": zod.boolean(),
+  "lastRun": zod.string().nullable(),
+  "lastError": zod.union([zod.literal('QUEUE_UNAVAILABLE'),zod.literal(null)]).nullable(),
+  "provider_called": zod.literal(false),
+  "queued": zod.int().optional(),
+  "reviewReady": zod.int().optional(),
+  "unknown": zod.int().optional(),
+  "oldestPendingAt": zod.string().nullish()
+})
+
+
+/**
+ * @summary Founder-only CIO stop, never enables a provider
+ */
+export const PauseOfficialInternalQueueResponse = zod.object({
+  "paused": zod.boolean(),
+  "provider_called": zod.literal(false)
+})
+
+
+/**
+ * @summary Explicit founder resume requiring all development opt-ins
+ */
+export const ResumeOfficialInternalQueueResponse = zod.object({
+  "paused": zod.boolean(),
+  "provider_called": zod.literal(false)
+})
+
+
 export const runManualGeminiReviewBodyResponseMax = 6000;
 
 
@@ -5317,7 +5353,7 @@ export const GetCorporateFollowUpContinuationResponse = zod.object({
   "hash": zod.string().regex(getCorporateFollowUpContinuationResponseInternalReviewHashRegExp),
   "scope": zod.enum(['internal']),
   "decision": zod.enum(['CIO_REVIEW_REQUIRED']),
-  "queueState": zod.enum(['NOT_CONNECTED']),
+  "queueState": zod.enum(['NOT_CONNECTED', 'QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED', 'UNKNOWN_OUTCOME']),
   "evidence": zod.enum(['missing', 'reference_only', 'document_recorded']),
   "document": zod.enum(['pending', 'reference_recorded', 'not_applicable']),
   "deadline": zod.enum(['pending', 'candidate_unverified']),

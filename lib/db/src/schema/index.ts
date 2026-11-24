@@ -24,3 +24,4 @@ export * from "./logistics-automation";
 export * from "./logistics-pool";
 export * from "./gemini-workspace";
 export * from "./memory";
+export * from "./ai-queue";

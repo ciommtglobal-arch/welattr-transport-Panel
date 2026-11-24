@@ -539,6 +539,11 @@ export type OfficialInternalReviewIntentQueueState = typeof OfficialInternalRevi
 
 export const OfficialInternalReviewIntentQueueState = {
   NOT_CONNECTED: 'NOT_CONNECTED',
+  QUEUED: 'QUEUED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED',
+  UNKNOWN_OUTCOME: 'UNKNOWN_OUTCOME',
 } as const;
 
 export type OfficialInternalReviewIntentEvidence = typeof OfficialInternalReviewIntentEvidence[keyof typeof OfficialInternalReviewIntentEvidence];
@@ -601,6 +606,38 @@ export interface CorporateFollowUpContinuation {
   binding: boolean;
   isTest: boolean;
   internalReview?: OfficialInternalReviewIntent;
+}
+
+export interface OfficialQueueControl {
+  paused: boolean;
+  provider_called: false;
+}
+
+/**
+ * @nullable
+ */
+export type OfficialQueueStatusLastError = typeof OfficialQueueStatusLastError[keyof typeof OfficialQueueStatusLastError] | null;
+
+
+export const OfficialQueueStatusLastError = {
+  QUEUE_UNAVAILABLE: 'QUEUE_UNAVAILABLE',
+} as const;
+
+export interface OfficialQueueStatus {
+  paused: boolean;
+  running: boolean;
+  enabled: boolean;
+  available: boolean;
+  /** @nullable */
+  lastRun: string | null;
+  /** @nullable */
+  lastError: OfficialQueueStatusLastError;
+  provider_called: false;
+  queued?: number;
+  reviewReady?: number;
+  unknown?: number;
+  /** @nullable */
+  oldestPendingAt?: string | null;
 }
 
 export type OfficialInternalReviewOverviewSource = typeof OfficialInternalReviewOverviewSource[keyof typeof OfficialInternalReviewOverviewSource];

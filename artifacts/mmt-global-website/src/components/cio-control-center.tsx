@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, History, RefreshCw, ServerCog, ShieldQuestion } from "lucide-react";
 import type { OfficialInternalReviewOverview } from "@workspace/api-client-react";
+import { OfficialQueueControls } from "./official-queue-controls";
 
 type TaskCategory = "open" | "done" | "waiting";
 
@@ -124,10 +125,11 @@ export function CioControlCenter({ board, retry, reportConnection }: CioControlC
         {board.internalReview?.status === "READ_ONLY" && board.internalReview.openRecords !== undefined && board.internalReview.missingOriginal !== undefined
           ? `${board.internalReview.openRecords} açık kayıt, ${board.internalReview.missingOriginal} asıl belge bekliyor. Kaynak: resmî takip kayıtları (salt okunur).`
           : "Resmî takip kaynağı doğrulanamadı."}{" "}
-        İç görev kuyruğu bağlı değil; bu sayılar kuyruğa alınmış işleri göstermez.
-        {" "}Ortak geliştirme DB hedefi ve ai_tasks/ai_task_events şeması doğrulanmadı.
-        Kuyruk yazımı ve resmî kayıt worker bağlantısı kapalı; otomatik hatırlatma çalışmıyor.
+        Bu sayılar kaynak kayıt sayılarıdır; kuyruk veya çalışan worker kanıtı değildir.
+        {" "}İç worker varsayılan kapalıdır; açık geliştirme ve verified-pilot izinleri olmadan çalışmaz.
+        Kayıt bazındaki kuyruk durumu devam özetinde gösterilir.
       </p>}
+      {board.state === "ready" && <OfficialQueueControls />}
 
       {board.state === "loading" && (
         <div className="mt-5 grid gap-3" role="status" aria-label="Görev panosu yükleniyor" data-testid="status-board-loading">

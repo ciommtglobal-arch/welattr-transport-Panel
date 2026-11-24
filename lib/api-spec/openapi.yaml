@@ -3086,6 +3086,44 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/CorporateFollowUpVersion"}
+  /staff/corporate-follow-up/internal-queue/status:
+    get:
+      operationId: getOfficialInternalQueueStatus
+      summary: Founder-only development internal queue health, no task contents
+      responses:
+        "200":
+          description: Fail-closed queue status
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/OfficialQueueStatus"}
+        "401": {description: Unauthenticated}
+        "403": {description: Not founder}
+        "404": {description: Not development}
+  /staff/corporate-follow-up/internal-queue/pause:
+    post:
+      operationId: pauseOfficialInternalQueue
+      summary: Founder-only CIO stop, never enables a provider
+      responses:
+        "200":
+          description: Paused
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/OfficialQueueControl"}
+        "401": {description: Unauthenticated}
+        "403": {description: Not founder}
+  /staff/corporate-follow-up/internal-queue/resume:
+    post:
+      operationId: resumeOfficialInternalQueue
+      summary: Explicit founder resume requiring all development opt-ins
+      responses:
+        "200":
+          description: Resume accepted, not a completed task
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/OfficialQueueControl"}
+        "401": {description: Unauthenticated}
+        "403": {description: Not founder}
+        "503": {description: Queue gates closed}
   /staff/corporate-follow-up/gemini-review:
     post:
       operationId: runManualGeminiReview
@@ -5165,6 +5203,29 @@ components:
         binding: {type: boolean}
         isTest: {type: boolean}
         internalReview: {$ref: "#/components/schemas/OfficialInternalReviewIntent"}
+    OfficialQueueControl:
+      type: object
+      additionalProperties: false
+      required: [paused, provider_called]
+      properties:
+        paused: {type: boolean}
+        provider_called: {type: boolean, enum: [false]}
+    OfficialQueueStatus:
+      type: object
+      additionalProperties: false
+      required: [paused, running, enabled, available, lastRun, lastError, provider_called]
+      properties:
+        paused: {type: boolean}
+        running: {type: boolean}
+        enabled: {type: boolean}
+        available: {type: boolean}
+        lastRun: {type: [string, "null"]}
+        lastError: {type: [string, "null"], enum: [QUEUE_UNAVAILABLE, null]}
+        provider_called: {type: boolean, enum: [false]}
+        queued: {type: integer}
+        reviewReady: {type: integer}
+        unknown: {type: integer}
+        oldestPendingAt: {type: [string, "null"]}
     OfficialInternalReviewIntent:
       type: object
       additionalProperties: false
@@ -5176,7 +5237,7 @@ components:
         hash: {type: string, pattern: "^[a-f0-9]{64}$"}
         scope: {type: string, enum: [internal]}
         decision: {type: string, enum: [CIO_REVIEW_REQUIRED]}
-        queueState: {type: string, enum: [NOT_CONNECTED]}
+        queueState: {type: string, enum: [NOT_CONNECTED, QUEUED, PROCESSING, COMPLETED, FAILED, UNKNOWN_OUTCOME]}
         evidence: {type: string, enum: [missing, reference_only, document_recorded]}
         document: {type: string, enum: [pending, reference_recorded, not_applicable]}
         deadline: {type: string, enum: [pending, candidate_unverified]}

@@ -150,6 +150,26 @@ describe("kurucu takip erişimi ve kararlar", () => {
       .toEqual({ openRecords: 5, missingOriginal: 2 });
   });
 
+  it("keeps internal queue controls founder-only, same-origin, and safe-off", async () => {
+    const status = `${path}/internal-queue/status`;
+    const pause = `${path}/internal-queue/pause`;
+    const resume = `${path}/internal-queue/resume`;
+    auth.userId = null;
+    expect((await request(app).get(status)).status).toBe(401);
+    auth.userId = "not-the-founder";
+    expect((await request(app).post(pause).send({})).status).toBe(403);
+    auth.userId = "test-founder";
+    expect((await request(app).get(status)).body).toMatchObject({ enabled: false, paused: true, provider_called: false });
+    expect((await request(app).post(pause).send({})).status).toBe(403);
+    expect((await request(app).post(pause).set("X-MMT-Queue-Control", "1")
+      .set("Origin", "https://external.invalid").send({})).status).toBe(403);
+    expect((await request(app).post(pause).set("X-MMT-Queue-Control", "1").send({})).body)
+      .toEqual({ paused: true, provider_called: false });
+    expect((await request(app).post(resume).set("X-MMT-Queue-Control", "1").send({})).status).toBe(503);
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await request(app).get(status)).status).toBe(404);
+  });
+
   it("blocks summary reads before querying for an unverified session, environment, DB or ID", async () => {
     const route = `${path}/${id}/summary`;
     auth.userId = null;

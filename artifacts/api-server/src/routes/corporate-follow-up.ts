@@ -9,6 +9,8 @@ import { followUpDecision, followUpSave, isFollowUpDatabase, isFollowUpDevelopme
 import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
 import { manualReviewAction, manualGeminiReviewRepository } from "../lib/manualGeminiReview";
 import { officialReviewIntent } from "../lib/officialReviewIntent";
+import { officialReviewQueueState, officialReviewWorkerStatus,
+  pauseOfficialReviewWorker, resumeOfficialReviewWorker } from "../lib/officialReviewQueue";
 
 const path = "/staff/corporate-follow-up";
 export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowUpRepository, "internalReviewOverview"> = corporateFollowUpRepository,
@@ -47,6 +49,24 @@ export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowU
     return parsed.data.id;
   }
   router.get(path, run((_req, actor) => repo.list(actor)));
+  router.get(`${path}/internal-queue/status`, run((_req, actor) => officialReviewWorkerStatus(actor)));
+  router.use([`${path}/internal-queue/pause`, `${path}/internal-queue/resume`], (req, res, next) => {
+    try {
+      if (req.method !== "POST" || req.get("X-MMT-Queue-Control") !== "1" ||
+        (req.get("Origin") && new URL(req.get("Origin")!).host !== req.get("Host"))) {
+        res.sendStatus(403); return;
+      }
+    } catch { res.sendStatus(403); return; }
+    next();
+  });
+  router.post(`${path}/internal-queue/pause`, run(async () => {
+    pauseOfficialReviewWorker();
+    return { paused: true, provider_called: false };
+  }));
+  router.post(`${path}/internal-queue/resume`, run(async () => {
+    if (!resumeOfficialReviewWorker()) throw new DeskError(503, "İç worker kapalı. Açık geliştirme/pilot/worker izinleri gerekli.");
+    return { paused: false, provider_called: false };
+  }));
   router.use([`${path}/:id/summary`, `${path}/:id/continuation`], (_req, res, next) => {
     // Private views are not part of the app's general cross-origin policy.
     res.removeHeader("Access-Control-Allow-Origin");
@@ -59,9 +79,11 @@ export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowU
     const row = await repo.continuation(actor, parsed.data.id);
     if (!row) throw new DeskError(404, "Takip kaydı bulunamadı.");
     const { version, at, approval, status, noticePhase, evidenceState, nextStep, binding, isTest } = row;
+    const intent = officialReviewIntent(actor, row);
+    const queueState = intent && await officialReviewQueueState(actor, intent);
     return GetCorporateFollowUpContinuationResponse.parse({
       version, at: z.iso.datetime().parse(at), approval, status, noticePhase, evidenceState, nextStep, binding, isTest,
-      internalReview: officialReviewIntent(actor, row),
+      internalReview: intent && { ...intent, queueState: queueState ?? intent.queueState },
     });
   }));
   router.get(`${path}/:id/summary`, run(async (req, actor) => {

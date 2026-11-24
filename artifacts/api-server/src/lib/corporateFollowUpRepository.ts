@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { assertDeskDecision, assertDeskTransition, DeskError, deskHash } from "./communicationDeskPolicy";
+import { assertDeskDecision, assertDeskTransition, DeskError } from "./communicationDeskPolicy";
 import type { FollowUpDecision, FollowUpSave } from "./corporateFollowUpPolicy";
+import { enqueueOfficialReview, followUpContentHash } from "./officialReviewQueue";
 
 type Data = FollowUpSave["data"];
 export type FollowUpVersion = {
@@ -48,13 +49,7 @@ export function nextFollowUpVersion(actor: string, id: string, old: FollowUpVers
 
 // jsonb may reorder keys on disk; hash canonical field order at all boundaries.
 function hashData(data: Data) {
-  function canonical(value: unknown): unknown {
-    if (Array.isArray(value)) return value.map(canonical);
-    if (value === null || typeof value !== "object") return value;
-    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
-      .map(([key, child]) => [key, canonical(child)]));
-  }
-  return deskHash(canonical(data));
+  return followUpContentHash(data);
 }
 
 async function change(actor: string, id: string, input: Parameters<typeof nextFollowUpVersion>[3]) {
@@ -77,6 +72,7 @@ async function change(actor: string, id: string, input: Parameters<typeof nextFo
     const event = nextFollowUpVersion(actor, id, old, input);
     await tx.execute(sql`insert into public.founder_follow_up_versions
       (owner_clerk_user_id, record_id, version, event) values (${actor}, ${id}::uuid, ${event.version}, ${JSON.stringify(event)}::jsonb)`);
+    await enqueueOfficialReview(tx, actor, event);
     return event;
   });
 }

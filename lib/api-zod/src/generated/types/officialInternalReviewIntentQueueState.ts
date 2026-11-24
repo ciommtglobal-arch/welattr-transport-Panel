@@ -11,4 +11,9 @@ export type OfficialInternalReviewIntentQueueState = typeof OfficialInternalRevi
 
 export const OfficialInternalReviewIntentQueueState = {
   NOT_CONNECTED: 'NOT_CONNECTED',
+  QUEUED: 'QUEUED',
+  PROCESSING: 'PROCESSING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED',
+  UNKNOWN_OUTCOME: 'UNKNOWN_OUTCOME',
 } as const;

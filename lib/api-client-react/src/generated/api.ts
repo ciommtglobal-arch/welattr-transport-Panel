@@ -197,6 +197,8 @@ import type {
   NexusShopifyOrderInput,
   ObjectDownloadUrlRequest,
   ObjectDownloadUrlResponse,
+  OfficialQueueControl,
+  OfficialQueueStatus,
   OperationsDesk,
   OrphanUploadCleanupRequest,
   OrphanUploadCleanupResponse,
@@ -10468,6 +10470,231 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSaveCorporateFollowUpMutationOptions(options));
+    }
+
+export const getGetOfficialInternalQueueStatusUrl = () => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/internal-queue/status`
+}
+
+/**
+ * @summary Founder-only development internal queue health, no task contents
+ */
+export const getOfficialInternalQueueStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialQueueStatus> => {
+
+  return customFetch<OfficialQueueStatus>(getGetOfficialInternalQueueStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOfficialInternalQueueStatusQueryKey = () => {
+    return [
+    `/api/staff/corporate-follow-up/internal-queue/status`
+    ] as const;
+    }
+
+
+export const getGetOfficialInternalQueueStatusQueryOptions = <TData = Awaited<ReturnType<typeof getOfficialInternalQueueStatus>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOfficialInternalQueueStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOfficialInternalQueueStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOfficialInternalQueueStatus>>> = ({ signal }) => getOfficialInternalQueueStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOfficialInternalQueueStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOfficialInternalQueueStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getOfficialInternalQueueStatus>>>
+export type GetOfficialInternalQueueStatusQueryError = ErrorType<void>
+
+
+/**
+ * @summary Founder-only development internal queue health, no task contents
+ */
+
+export function useGetOfficialInternalQueueStatus<TData = Awaited<ReturnType<typeof getOfficialInternalQueueStatus>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOfficialInternalQueueStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOfficialInternalQueueStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPauseOfficialInternalQueueUrl = () => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/internal-queue/pause`
+}
+
+/**
+ * @summary Founder-only CIO stop, never enables a provider
+ */
+export const pauseOfficialInternalQueue = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialQueueControl> => {
+
+  return customFetch<OfficialQueueControl>(getPauseOfficialInternalQueueUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPauseOfficialInternalQueueMutationKey = () => ['pauseOfficialInternalQueue'] as const;
+
+export const getPauseOfficialInternalQueueMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pauseOfficialInternalQueue>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pauseOfficialInternalQueue>>, TError,void, TContext> => {
+
+const mutationKey = getPauseOfficialInternalQueueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pauseOfficialInternalQueue>>, void> = () => {
+
+
+          return  pauseOfficialInternalQueue(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PauseOfficialInternalQueueMutationResult = NonNullable<Awaited<ReturnType<typeof pauseOfficialInternalQueue>>>
+
+    export type PauseOfficialInternalQueueMutationError = ErrorType<void>
+
+
+    /**
+ * @summary Founder-only CIO stop, never enables a provider
+ */
+export const usePauseOfficialInternalQueue = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pauseOfficialInternalQueue>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof pauseOfficialInternalQueue>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPauseOfficialInternalQueueMutationOptions(options));
+    }
+
+export const getResumeOfficialInternalQueueUrl = () => {
+
+
+
+
+  return `/api/staff/corporate-follow-up/internal-queue/resume`
+}
+
+/**
+ * @summary Explicit founder resume requiring all development opt-ins
+ */
+export const resumeOfficialInternalQueue = async ( options?: Parameters<typeof customFetch>[1]): Promise<OfficialQueueControl> => {
+
+  return customFetch<OfficialQueueControl>(getResumeOfficialInternalQueueUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getResumeOfficialInternalQueueMutationKey = () => ['resumeOfficialInternalQueue'] as const;
+
+export const getResumeOfficialInternalQueueMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeOfficialInternalQueue>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resumeOfficialInternalQueue>>, TError,void, TContext> => {
+
+const mutationKey = getResumeOfficialInternalQueueMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resumeOfficialInternalQueue>>, void> = () => {
+
+
+          return  resumeOfficialInternalQueue(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResumeOfficialInternalQueueMutationResult = NonNullable<Awaited<ReturnType<typeof resumeOfficialInternalQueue>>>
+
+    export type ResumeOfficialInternalQueueMutationError = ErrorType<void>
+
+
+    /**
+ * @summary Explicit founder resume requiring all development opt-ins
+ */
+export const useResumeOfficialInternalQueue = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeOfficialInternalQueue>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resumeOfficialInternalQueue>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getResumeOfficialInternalQueueMutationOptions(options));
     }
 
 export const getRunManualGeminiReviewUrl = () => {
