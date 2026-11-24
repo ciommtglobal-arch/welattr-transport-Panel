@@ -34,3 +34,24 @@ export function officialReviewIntent(owner: string, input: unknown) {
     signatureRequired: row.binding, isTest: row.isTest,
   };
 }
+
+/**
+ * Preparation only: a future internal consumer must pass the current,
+ * server-authenticated owner and latest owner-filtered row under its transaction.
+ * A true result is NOT permission to enqueue or run: database, schema, CIO stop
+ * and write gates remain separate and closed. No I/O or provider calls here.
+ */
+export function matchesCurrentOfficialReview(owner: string, latestOwnedRow: unknown, queuedReference: unknown): boolean {
+  const reference = z.object({
+    key: z.uuid(),
+    recordId: z.uuid(),
+    version: z.number().int().positive(),
+    hash: z.string().regex(/^[a-f0-9]{64}$/),
+  }).strict().safeParse(queuedReference);
+  const current = officialReviewIntent(owner, latestOwnedRow);
+  return Boolean(reference.success && current &&
+    reference.data.key === current.key &&
+    reference.data.recordId === current.recordId &&
+    reference.data.version === current.version &&
+    reference.data.hash === current.hash);
+}

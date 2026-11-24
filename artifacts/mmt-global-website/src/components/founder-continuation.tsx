@@ -47,6 +47,8 @@ function ContinuationContent({ id, userId }: { id: string; userId: string }) {
     {row.binding && <p className="font-semibold">Dijital imza bekliyor. İç karar resmî işlem yetkisi vermez.</p>}
     {row.internalReview && <div data-testid={`internal-review-intent-${id}`} className="border-t border-[var(--line)] pt-2">
       <p className="font-semibold">İç inceleme adayı · CIO incelemesi gerekli</p>
+      <p role="status">Otomasyon engeli: ortak geliştirme DB hedefi ve kuyruk şeması doğrulanmadı.
+        Kuyruk yazımı ve resmî kayıt worker bağlantısı kapalı. Bu aday çalışan görev değildir.</p>
       <p>Kuyruğa alınmadı. {row.internalReview.document === "pending" && "Asıl belge bekleniyor. "}
         {row.internalReview.deadline === "candidate_unverified"
           ? "Kayıttaki tarih yalnız doğrulanmamış bir süre adayıdır."

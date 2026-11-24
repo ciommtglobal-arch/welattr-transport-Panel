@@ -125,6 +125,8 @@ export function CioControlCenter({ board, retry, reportConnection }: CioControlC
           ? `${board.internalReview.openRecords} açık kayıt, ${board.internalReview.missingOriginal} asıl belge bekliyor. Kaynak: resmî takip kayıtları (salt okunur).`
           : "Resmî takip kaynağı doğrulanamadı."}{" "}
         İç görev kuyruğu bağlı değil; bu sayılar kuyruğa alınmış işleri göstermez.
+        {" "}Ortak geliştirme DB hedefi ve ai_tasks/ai_task_events şeması doğrulanmadı.
+        Kuyruk yazımı ve resmî kayıt worker bağlantısı kapalı; otomatik hatırlatma çalışmıyor.
       </p>}
 
       {board.state === "loading" && (
