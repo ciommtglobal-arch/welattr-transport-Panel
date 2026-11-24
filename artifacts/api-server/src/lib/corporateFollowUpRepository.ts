@@ -84,7 +84,8 @@ async function change(actor: string, id: string, input: Parameters<typeof nextFo
 export const corporateFollowUpRepository = {
   async continuation(actor: string, id: string) {
     const result = await db.execute(sql`
-      select version, event->>'at' as at, event->>'approval' as approval,
+      select record_id::text as id, version, event->>'hash' as hash,
+        event->>'at' as at, event->>'approval' as approval,
         event#>>'{data,status}' as status, event#>>'{data,nextStep}' as "nextStep",
         case when jsonb_typeof(event#>'{data,notice}') = 'object'
           and jsonb_typeof(event#>'{data,notice,document}') is distinct from 'object' then 'document_pending'
@@ -95,10 +96,28 @@ export const corporateFollowUpRepository = {
             or jsonb_typeof(event#>'{data,notice,email}') = 'object' then 'reference_only'
           else 'missing' end as "evidenceState",
         coalesce(event#>>'{data,notice,operation}' = 'legally_binding', false) as binding,
-        event#>'{data,isTest}' as "isTest"
+        event#>'{data,isTest}' as "isTest",
+        case when jsonb_typeof(event#>'{data,notice}') = 'object' then
+          nullif(btrim(event#>>'{data,notice,document,deadlineCandidateOn}'), '') is not null
+        else nullif(btrim(event#>>'{data,dueDate}'), '') is not null
+          or nullif(btrim(event#>>'{data,objectionDeadline}'), '') is not null end as "hasDeadlineCandidate"
       from public.founder_follow_up_versions
       where owner_clerk_user_id = ${actor} and record_id = ${id}::uuid
       order by version desc limit 1`);
+    return result.rows[0];
+  },
+  async internalReviewOverview(actor: string) {
+    const result = await db.execute<{ openRecords: number; missingOriginal: number }>(sql`
+      with latest as (
+        select distinct on (record_id) event from public.founder_follow_up_versions
+        where owner_clerk_user_id = ${actor}
+        order by record_id, version desc
+      )
+      select count(*)::int as "openRecords",
+        count(*) filter (where jsonb_typeof(event#>'{data,notice}') = 'object'
+          and jsonb_typeof(event#>'{data,notice,document}') is distinct from 'object')::int as "missingOriginal"
+      from latest where event#>>'{data,status}' in ('pending','active','blocked')
+        and event#>>'{data,notice,phase}' is distinct from 'completed'`);
     return result.rows[0];
   },
   async summary(actor: string, id: string) {

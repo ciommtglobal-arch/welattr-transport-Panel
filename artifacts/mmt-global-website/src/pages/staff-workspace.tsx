@@ -296,7 +296,7 @@ function FounderProjectBoard({ userId, reportConnection }: {
       refetchOnMount: "always",
       gcTime: 0,
       retry: false,
-      select: ({ source, markdown }) => projectCioTaskBoard(source, markdown),
+      select: ({ source, markdown, internalReview }) => ({ ...projectCioTaskBoard(source, markdown), internalReview }),
     },
   });
   return (

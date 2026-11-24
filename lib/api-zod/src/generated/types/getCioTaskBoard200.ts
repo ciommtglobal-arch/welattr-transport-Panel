@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { OfficialInternalReviewOverview } from './officialInternalReviewOverview';
 
 export type GetCioTaskBoard200 = {
   source: string;
@@ -13,4 +14,5 @@ export type GetCioTaskBoard200 = {
      * @maxLength 262144
      */
   markdown: string;
+  internalReview?: OfficialInternalReviewOverview;
 };

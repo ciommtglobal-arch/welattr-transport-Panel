@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { GetCioTaskBoardResponse } from "@workspace/api-zod";
 import {
   db,
+  pool,
   staffProfilesTable,
   staffUsersTable,
   type StaffProfile,
@@ -12,6 +13,8 @@ import {
 import { and, asc, eq } from "drizzle-orm";
 import { requireOperationsStaff, requireStaff, requireUser } from "../lib/staffAuth";
 import { findLogisticsGrant } from "../lib/logisticsListingAuth";
+import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
+import { isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
 
 const router: IRouter = Router();
 
@@ -94,7 +97,17 @@ router.get("/staff/cio/task-board", async (req, res): Promise<void> => {
     } finally {
       await file.close();
     }
-    res.json(GetCioTaskBoardResponse.parse({ source, markdown }));
+    let internalReview: {
+      source: "founder_follow_up_versions"; queueState: "NOT_CONNECTED";
+      status: "UNVERIFIED" | "READ_ONLY"; openRecords?: number; missingOriginal?: number;
+    } = { source: "founder_follow_up_versions", queueState: "NOT_CONNECTED", status: "UNVERIFIED" };
+    if (isFollowUpDatabase(pool.options.connectionString)) {
+      try {
+        const overview = await corporateFollowUpRepository.internalReviewOverview(userId);
+        if (overview) internalReview = { ...internalReview, ...overview, status: "READ_ONLY" };
+      } catch { /* The Markdown source remains available when the database is not. */ }
+    }
+    res.json(GetCioTaskBoardResponse.parse({ source, markdown, internalReview }));
   } catch {
     if (!res.headersSent) res.status(503).json({ error: "Proje görev kaydı okunamadı." });
   }

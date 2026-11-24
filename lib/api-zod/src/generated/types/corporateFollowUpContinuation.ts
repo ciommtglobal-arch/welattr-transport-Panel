@@ -9,6 +9,7 @@ import type { CorporateFollowUpContinuationApproval } from './corporateFollowUpC
 import type { CorporateFollowUpContinuationEvidenceState } from './corporateFollowUpContinuationEvidenceState';
 import type { CorporateFollowUpContinuationNoticePhase } from './corporateFollowUpContinuationNoticePhase';
 import type { CorporateFollowUpContinuationStatus } from './corporateFollowUpContinuationStatus';
+import type { OfficialInternalReviewIntent } from './officialInternalReviewIntent';
 
 export interface CorporateFollowUpContinuation {
   /** @minimum 1 */
@@ -26,4 +27,5 @@ export interface CorporateFollowUpContinuation {
   nextStep: string;
   binding: boolean;
   isTest: boolean;
+  internalReview?: OfficialInternalReviewIntent;
 }

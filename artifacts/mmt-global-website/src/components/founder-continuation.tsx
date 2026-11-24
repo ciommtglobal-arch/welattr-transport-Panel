@@ -45,6 +45,13 @@ function ContinuationContent({ id, userId }: { id: string; userId: string }) {
       <div><dt className="inline font-semibold">İç karar: </dt><dd className="inline">{approvals[row.approval]}</dd></div>
     </dl>
     {row.binding && <p className="font-semibold">Dijital imza bekliyor. İç karar resmî işlem yetkisi vermez.</p>}
+    {row.internalReview && <div data-testid={`internal-review-intent-${id}`} className="border-t border-[var(--line)] pt-2">
+      <p className="font-semibold">İç inceleme adayı · CIO incelemesi gerekli</p>
+      <p>Kuyruğa alınmadı. {row.internalReview.document === "pending" && "Asıl belge bekleniyor. "}
+        {row.internalReview.deadline === "candidate_unverified"
+          ? "Kayıttaki tarih yalnız doğrulanmamış bir süre adayıdır."
+          : "Süre bilgisi bekliyor."}</p>
+    </div>}
     <button type="button" className="mmt-action-link justify-self-start" aria-expanded={showPacket}
       data-testid={`button-manual-handoff-${id}`} onClick={() => setShowPacket(value => !value)}>
       {showPacket ? "İnceleme metnini gizle" : "Maskelenmiş inceleme metnini göster"}

@@ -5297,6 +5297,8 @@ export const GetCorporateFollowUpContinuationParams = zod.object({
 export const getCorporateFollowUpContinuationResponseNextStepMax = 500;
 
 
+export const getCorporateFollowUpContinuationResponseInternalReviewHashRegExp = new RegExp('^[a-f0-9]{64}$');
+
 
 export const GetCorporateFollowUpContinuationResponse = zod.object({
   "version": zod.int().min(1),
@@ -5307,7 +5309,21 @@ export const GetCorporateFollowUpContinuationResponse = zod.object({
   "evidenceState": zod.enum(['missing', 'reference_only', 'document_recorded']),
   "nextStep": zod.string().min(1).max(getCorporateFollowUpContinuationResponseNextStepMax),
   "binding": zod.boolean(),
+  "isTest": zod.boolean(),
+  "internalReview": zod.object({
+  "key": zod.uuid(),
+  "recordId": zod.uuid(),
+  "version": zod.int().min(1),
+  "hash": zod.string().regex(getCorporateFollowUpContinuationResponseInternalReviewHashRegExp),
+  "scope": zod.enum(['internal']),
+  "decision": zod.enum(['CIO_REVIEW_REQUIRED']),
+  "queueState": zod.enum(['NOT_CONNECTED']),
+  "evidence": zod.enum(['missing', 'reference_only', 'document_recorded']),
+  "document": zod.enum(['pending', 'reference_recorded', 'not_applicable']),
+  "deadline": zod.enum(['pending', 'candidate_unverified']),
+  "signatureRequired": zod.boolean(),
   "isTest": zod.boolean()
+}).optional()
 })
 
 
@@ -5742,11 +5758,22 @@ export const GetStaffFounderMatchResponse = zod.object({
  */
 export const getCioTaskBoardResponseMarkdownMax = 262144;
 
+export const getCioTaskBoardResponseInternalReviewOpenRecordsMin = 0;
+
+export const getCioTaskBoardResponseInternalReviewMissingOriginalMin = 0;
+
 
 
 export const GetCioTaskBoardResponse = zod.object({
   "source": zod.string(),
-  "markdown": zod.string().min(1).max(getCioTaskBoardResponseMarkdownMax)
+  "markdown": zod.string().min(1).max(getCioTaskBoardResponseMarkdownMax),
+  "internalReview": zod.object({
+  "source": zod.enum(['founder_follow_up_versions']),
+  "status": zod.enum(['READ_ONLY', 'UNVERIFIED']),
+  "queueState": zod.enum(['NOT_CONNECTED']),
+  "openRecords": zod.int().min(getCioTaskBoardResponseInternalReviewOpenRecordsMin).optional(),
+  "missingOriginal": zod.int().min(getCioTaskBoardResponseInternalReviewMissingOriginalMin).optional()
+}).optional()
 })
 
 

@@ -8,9 +8,10 @@ import { DeskError } from "../lib/communicationDeskPolicy";
 import { followUpDecision, followUpSave, isFollowUpDatabase, isFollowUpDevelopment } from "../lib/corporateFollowUpPolicy";
 import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
 import { manualReviewAction, manualGeminiReviewRepository } from "../lib/manualGeminiReview";
+import { officialReviewIntent } from "../lib/officialReviewIntent";
 
 const path = "/staff/corporate-follow-up";
-export function createCorporateFollowUpRouter(repo = corporateFollowUpRepository,
+export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowUpRepository, "internalReviewOverview"> = corporateFollowUpRepository,
   databaseReady = () => isFollowUpDatabase(pool.options.connectionString), manualReviews = manualGeminiReviewRepository): IRouter {
   const router: IRouter = Router();
   router.use(path, (req, res, next) => {
@@ -60,6 +61,7 @@ export function createCorporateFollowUpRouter(repo = corporateFollowUpRepository
     const { version, at, approval, status, noticePhase, evidenceState, nextStep, binding, isTest } = row;
     return GetCorporateFollowUpContinuationResponse.parse({
       version, at: z.iso.datetime().parse(at), approval, status, noticePhase, evidenceState, nextStep, binding, isTest,
+      internalReview: officialReviewIntent(actor, row),
     });
   }));
   router.get(`${path}/:id/summary`, run(async (req, actor) => {

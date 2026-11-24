@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, History, RefreshCw, ServerCog, ShieldQuestion } from "lucide-react";
+import type { OfficialInternalReviewOverview } from "@workspace/api-client-react";
 
 type TaskCategory = "open" | "done" | "waiting";
 
@@ -24,6 +25,7 @@ export type CioControlCenterProps = {
     updatedAt?: string;
     tasks?: CioTask[];
     history?: string;
+    internalReview?: OfficialInternalReviewOverview;
   };
   retry: () => void;
   reportConnection: "loading" | "verified" | "unverified";
@@ -117,6 +119,13 @@ export function CioControlCenter({ board, retry, reportConnection }: CioControlC
       </div>
 
       <p className="mt-4 border-l-2 border-[var(--orange)] bg-[#e4e8e4] px-4 py-3 text-xs leading-6 text-[#5c6973]" role="status" data-testid="status-report-connection">{reportText}</p>
+      {board.state === "ready" && <p className="mt-3 text-sm" data-testid="status-official-internal-review">
+        <a href="#official-notices" className="mmt-action-link">Resmî takip</a>{" · "}
+        {board.internalReview?.status === "READ_ONLY" && board.internalReview.openRecords !== undefined && board.internalReview.missingOriginal !== undefined
+          ? `${board.internalReview.openRecords} açık kayıt, ${board.internalReview.missingOriginal} asıl belge bekliyor. Kaynak: resmî takip kayıtları (salt okunur).`
+          : "Resmî takip kaynağı doğrulanamadı."}{" "}
+        İç görev kuyruğu bağlı değil; bu sayılar kuyruğa alınmış işleri göstermez.
+      </p>}
 
       {board.state === "loading" && (
         <div className="mt-5 grid gap-3" role="status" aria-label="Görev panosu yükleniyor" data-testid="status-board-loading">

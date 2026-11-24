@@ -113,6 +113,43 @@ describe("kurucu takip erişimi ve kararlar", () => {
     expect(reviews.run).not.toHaveBeenCalled();
   });
 
+  it("projects an internal review candidate, never a queued job, from the latest owned notice", async () => {
+    const sqlDialect = new PgDialect();
+    execute.mockImplementation(async (query: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+      const { sql, params } = sqlDialect.sqlToQuery(query);
+      expect(sql).toMatch(/where owner_clerk_user_id = \$1 and record_id = \$2::uuid\s+order by version desc limit 1/);
+      expect(params).toEqual(["test-founder", id]);
+      return { rows: [{ id, hash: "a".repeat(64), version: 2, at: "2026-11-22T10:00:00.000Z",
+        approval: "pending_review", status: "pending", nextStep: "TEST", binding: true, isTest: true,
+        noticePhase: "document_pending", evidenceState: "reference_only", hasDeadlineCandidate: false,
+        document: "PRIVATE", dueDate: "PRIVATE", owner: "PRIVATE" }] };
+    });
+    const run = () => request(app).get(`${path}/${id}/continuation`).query({ owner: "other", version: 1 });
+    const response = await run();
+    expect(response.status).toBe(200);
+    expect(response.body.internalReview).toEqual({
+      key: expect.stringMatching(/^[0-9a-f-]{36}$/), recordId: id, version: 2, hash: "a".repeat(64),
+      scope: "internal", decision: "CIO_REVIEW_REQUIRED", queueState: "NOT_CONNECTED",
+      evidence: "reference_only", document: "pending", deadline: "pending", signatureRequired: true, isTest: true,
+    });
+    expect((await run()).body.internalReview.key).toBe(response.body.internalReview.key);
+    expect(JSON.stringify(response.body)).not.toContain("PRIVATE");
+    expect(repo.save).not.toHaveBeenCalled();
+  });
+
+  it("counts only the latest open records for the verified owner in the read-only summary", async () => {
+    const sqlDialect = new PgDialect();
+    execute.mockImplementationOnce(async (query: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+      const { sql, params } = sqlDialect.sqlToQuery(query);
+      expect(sql).toMatch(/select distinct on \(record_id\).*owner_clerk_user_id = \$1\s+order by record_id, version desc/s);
+      expect(sql).toContain("is distinct from 'completed'");
+      expect(params).toEqual(["test-founder"]);
+      return { rows: [{ openRecords: 5, missingOriginal: 2 }] };
+    });
+    expect(await corporateFollowUpRepository.internalReviewOverview("test-founder"))
+      .toEqual({ openRecords: 5, missingOriginal: 2 });
+  });
+
   it("blocks summary reads before querying for an unverified session, environment, DB or ID", async () => {
     const route = `${path}/${id}/summary`;
     auth.userId = null;

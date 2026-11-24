@@ -3236,6 +3236,7 @@ paths:
                 properties:
                   source: {type: string}
                   markdown: {type: string, minLength: 1, maxLength: 262144}
+                  internalReview: {$ref: "#/components/schemas/OfficialInternalReviewOverview"}
         "401":
           description: Authentication required
         "403":
@@ -5163,6 +5164,34 @@ components:
         nextStep: {type: string, minLength: 1, maxLength: 500}
         binding: {type: boolean}
         isTest: {type: boolean}
+        internalReview: {$ref: "#/components/schemas/OfficialInternalReviewIntent"}
+    OfficialInternalReviewIntent:
+      type: object
+      additionalProperties: false
+      required: [key, recordId, version, hash, scope, decision, queueState, evidence, document, deadline, signatureRequired, isTest]
+      properties:
+        key: {type: string, format: uuid}
+        recordId: {type: string, format: uuid}
+        version: {type: integer, minimum: 1}
+        hash: {type: string, pattern: "^[a-f0-9]{64}$"}
+        scope: {type: string, enum: [internal]}
+        decision: {type: string, enum: [CIO_REVIEW_REQUIRED]}
+        queueState: {type: string, enum: [NOT_CONNECTED]}
+        evidence: {type: string, enum: [missing, reference_only, document_recorded]}
+        document: {type: string, enum: [pending, reference_recorded, not_applicable]}
+        deadline: {type: string, enum: [pending, candidate_unverified]}
+        signatureRequired: {type: boolean}
+        isTest: {type: boolean}
+    OfficialInternalReviewOverview:
+      type: object
+      additionalProperties: false
+      required: [source, status, queueState]
+      properties:
+        source: {type: string, enum: [founder_follow_up_versions]}
+        status: {type: string, enum: [READ_ONLY, UNVERIFIED]}
+        queueState: {type: string, enum: [NOT_CONNECTED]}
+        openRecords: {type: integer, minimum: 0}
+        missingOriginal: {type: integer, minimum: 0}
     CorporateFollowUpVersion:
       type: object
       required: [id, version, hash, approval, actor, at, action, data]

@@ -520,6 +520,70 @@ export const CorporateFollowUpContinuationEvidenceState = {
   document_recorded: 'document_recorded',
 } as const;
 
+export type OfficialInternalReviewIntentScope = typeof OfficialInternalReviewIntentScope[keyof typeof OfficialInternalReviewIntentScope];
+
+
+export const OfficialInternalReviewIntentScope = {
+  internal: 'internal',
+} as const;
+
+export type OfficialInternalReviewIntentDecision = typeof OfficialInternalReviewIntentDecision[keyof typeof OfficialInternalReviewIntentDecision];
+
+
+export const OfficialInternalReviewIntentDecision = {
+  CIO_REVIEW_REQUIRED: 'CIO_REVIEW_REQUIRED',
+} as const;
+
+export type OfficialInternalReviewIntentQueueState = typeof OfficialInternalReviewIntentQueueState[keyof typeof OfficialInternalReviewIntentQueueState];
+
+
+export const OfficialInternalReviewIntentQueueState = {
+  NOT_CONNECTED: 'NOT_CONNECTED',
+} as const;
+
+export type OfficialInternalReviewIntentEvidence = typeof OfficialInternalReviewIntentEvidence[keyof typeof OfficialInternalReviewIntentEvidence];
+
+
+export const OfficialInternalReviewIntentEvidence = {
+  missing: 'missing',
+  reference_only: 'reference_only',
+  document_recorded: 'document_recorded',
+} as const;
+
+export type OfficialInternalReviewIntentDocument = typeof OfficialInternalReviewIntentDocument[keyof typeof OfficialInternalReviewIntentDocument];
+
+
+export const OfficialInternalReviewIntentDocument = {
+  pending: 'pending',
+  reference_recorded: 'reference_recorded',
+  not_applicable: 'not_applicable',
+} as const;
+
+export type OfficialInternalReviewIntentDeadline = typeof OfficialInternalReviewIntentDeadline[keyof typeof OfficialInternalReviewIntentDeadline];
+
+
+export const OfficialInternalReviewIntentDeadline = {
+  pending: 'pending',
+  candidate_unverified: 'candidate_unverified',
+} as const;
+
+export interface OfficialInternalReviewIntent {
+  key: string;
+  recordId: string;
+  /** @minimum 1 */
+  version: number;
+  /** @pattern ^[a-f0-9]{64}$ */
+  hash: string;
+  scope: OfficialInternalReviewIntentScope;
+  decision: OfficialInternalReviewIntentDecision;
+  queueState: OfficialInternalReviewIntentQueueState;
+  evidence: OfficialInternalReviewIntentEvidence;
+  document: OfficialInternalReviewIntentDocument;
+  deadline: OfficialInternalReviewIntentDeadline;
+  signatureRequired: boolean;
+  isTest: boolean;
+}
+
 export interface CorporateFollowUpContinuation {
   /** @minimum 1 */
   version: number;
@@ -536,6 +600,39 @@ export interface CorporateFollowUpContinuation {
   nextStep: string;
   binding: boolean;
   isTest: boolean;
+  internalReview?: OfficialInternalReviewIntent;
+}
+
+export type OfficialInternalReviewOverviewSource = typeof OfficialInternalReviewOverviewSource[keyof typeof OfficialInternalReviewOverviewSource];
+
+
+export const OfficialInternalReviewOverviewSource = {
+  founder_follow_up_versions: 'founder_follow_up_versions',
+} as const;
+
+export type OfficialInternalReviewOverviewStatus = typeof OfficialInternalReviewOverviewStatus[keyof typeof OfficialInternalReviewOverviewStatus];
+
+
+export const OfficialInternalReviewOverviewStatus = {
+  READ_ONLY: 'READ_ONLY',
+  UNVERIFIED: 'UNVERIFIED',
+} as const;
+
+export type OfficialInternalReviewOverviewQueueState = typeof OfficialInternalReviewOverviewQueueState[keyof typeof OfficialInternalReviewOverviewQueueState];
+
+
+export const OfficialInternalReviewOverviewQueueState = {
+  NOT_CONNECTED: 'NOT_CONNECTED',
+} as const;
+
+export interface OfficialInternalReviewOverview {
+  source: OfficialInternalReviewOverviewSource;
+  status: OfficialInternalReviewOverviewStatus;
+  queueState: OfficialInternalReviewOverviewQueueState;
+  /** @minimum 0 */
+  openRecords?: number;
+  /** @minimum 0 */
+  missingOriginal?: number;
 }
 
 export type CorporateFollowUpVersionApproval = typeof CorporateFollowUpVersionApproval[keyof typeof CorporateFollowUpVersionApproval];
@@ -5280,6 +5377,7 @@ export type GetCioTaskBoard200 = {
      * @maxLength 262144
      */
   markdown: string;
+  internalReview?: OfficialInternalReviewOverview;
 };
 
 export type GetLimitApplicationsParams = {
