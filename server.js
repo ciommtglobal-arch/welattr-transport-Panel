@@ -124,7 +124,7 @@ async function proxyClerkRequest(req, res, requestPath) {
   }
 
   // Clerk requires the proxy URL to match the app's public origin.
-  headers.set('x-forwarded-host', 'panel.mmtglobal.com.tr');
+  headers.set('x-forwarded-host', req.headers.host || 'panel.mmtglobal.com.tr');
   headers.set('x-forwarded-proto', 'https');
 
   try {
