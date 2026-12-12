@@ -54,5 +54,5 @@
 - [Standalone JSX tests](standalone-jsx-tests.md) — Independent tsx rendering does not inherit Vite’s JSX transform; distinguish test-runtime errors from app failures.
 - [Otomasyon bütçesi](logistics-automation-budget.md) — Kullanıcı lojistik otomasyonu için aylık 40 USD seviyesini kabul etti; uygulanmış harcama limiti değildir.
 - [Market ingestion scope](market-ingestion-boundary.md) — Consent-controlled structured ingestion first; installing a route does not activate a market source.
-- [Ortak AI masası yetkisi](shared-ai-desk-authority.md) — Model çağrıları yalnız açık kullanıcı seçimiyle; karşılaştırma ayrı eylem, CIO kararı bağımsızdır.
+- [Ortak AI masası yetkisi](shared-ai-desk-authority.md) — Kullanıcı teknik adımları üstlenmez; Replit kodlayıp doğrular, ChatGPT yalnız bağlı platformları koordine eder, CIO gerçek işlemleri onaylar.
 - [Resmî tebligat ve imza sınırı](official-notice-boundaries.md) — Bildirim asıl belge değildir; süre adayını ayır, bağlayıcı işlemde geçerli CIO imzası olmadan dur.
