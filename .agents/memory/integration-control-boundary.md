@@ -9,6 +9,12 @@ MMT Nexus ve Shopify kontrolleri bağlamında kullanıcı: “Kontrol bizde kala
 
 **How to apply:** Entegrasyonların otomatik dış işlem yetkisini varsayma; mevcut onay sınırlarını doğrula ve uygulanmamış kontrolleri uygulanmış gibi sunma.
 
+Kullanıcı MMT Connect çalışmalarının ChatGPT koordinasyonuyla mevcut proje üzerinden yürütülmesini; Render, GitHub, Gemini ve diğer entegrasyon adımlarında kendisine sorulmasını istedi.
+
+**Why:** Kullanıcı çalışmaları ChatGPT’nin koordinasyonunda ilerletmek, ancak karar ve erişim kontrolünü korumak istedi.
+
+**How to apply:** Önce mevcut bağlantıları ve açık işleri doğrula. Hesap erişimi, provider çağrısı, dış mesaj/veri aktarımı, GitHub push/PR, Render yayını veya üretim ayarı, secret değişikliği ya da ücret doğurabilecek bir işlemden önce kapsamı ve etkisini kullanıcıya açıkla ve o adım için onay al. Parola, OTP veya token’ı sohbetten isteme; bağlantı yoksa varmış gibi davranma.
+
 Kullanıcı MMT Global için ilk aşama önceliğini “ilk etapta gizlilik ve kurumsal” olarak belirtti.
 
 **Why:** Kullanıcı bu önceliği belirtti.
