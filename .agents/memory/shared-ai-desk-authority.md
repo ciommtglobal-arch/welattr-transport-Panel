@@ -9,6 +9,8 @@ Mehmet teknik uygulama adımlarını kendisinin yürütmek veya kodu anlamak zor
 
 Teknik onay, CIO onayı değildir. Ödeme, finansal taahhüt, hukuki/resmî işlem, dış mesaj, production DB değişikliği veya canlı deploy için son karar CIO'dadır ve gereken açık onay alınmadan işlem yapılmaz.
 
-**Why:** Kullanıcı teknik ayrıntıları anlamakta ve işleri platformlar arasında kendisi yürütmekte zorlandığını; talimatı üzerine uygulama, koordinasyon, hata giderme, kod doğrulama ve teknik son kontrolün yapılmasını istedi.
+Bu proje için kullanıcı ek ücret istemiyor. Yalnızca mevcut ve ücretsiz olduğu doğrulanmış araçlar kullanılmalı; ücret veya kullanım maliyeti belirsizse işlem başlamadan durulup engel açıklanmalı. Replit'in kendi kredi/kullanım limitleri Agent tarafından kaldırılamaz veya sınırsız kullanım garanti edilemez.
 
-**How to apply:** Kullanıcıya gereksiz kurulum/kod adımları verme; önce mevcut repo/ortamı ve gerçek bağlantıları doğrula, sonra yetkili kapsamda işi kendin tamamla. ChatGPT koordinasyonunu yalnız kullanılabilir entegrasyonlarla sınırla; Replit Agent teknik geçti/kaldı sonucunu sade biçimde raporlasın. Model kullanımı, teknik onay veya platform bağlantısı; ödeme, yayın, hukuki işlem ya da dış mesaj yetkisi oluşturmaz. Sessiz model yükseltmesi veya otomatik ücretli tekrar ekleme.
+**Why:** Kullanıcı teknik ayrıntıları anlamakta ve işleri platformlar arasında kendisi yürütmekte zorlandığını; talimatı üzerine uygulama, koordinasyon, hata giderme, kod doğrulama ve teknik son kontrolün yapılmasını istedi. Ayrıca mali sıkıntı nedeniyle ücret istemediğini açıkça belirtti.
+
+**How to apply:** Kullanıcıya gereksiz kurulum/kod adımları verme; önce mevcut repo/ortamı ve gerçek bağlantıları doğrula, sonra yetkili kapsamda işi kendin tamamla. ChatGPT koordinasyonunu yalnız kullanılabilir entegrasyonlarla sınırla; Replit Agent teknik geçti/kaldı sonucunu sade biçimde raporlasın. Yeni API, ücretli tarama/servis veya maliyeti belgelenmemiş işlem başlatma. Model kullanımı, teknik onay veya platform bağlantısı; ödeme, yayın, hukuki işlem ya da dış mesaj yetkisi oluşturmaz. Sessiz model yükseltmesi veya otomatik ücretli tekrar ekleme.
