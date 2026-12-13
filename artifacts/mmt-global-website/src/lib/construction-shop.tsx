@@ -76,7 +76,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
   const { query } = useConstructionCart();
   const count = query.data?.lines.reduce((s, l) => s + l.quantity, 0) ?? 0;
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col font-sans" dir={locale === "ar" ? "rtl" : "ltr"}>
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col font-sans" dir={locale === "ar" || locale === "ckb" ? "rtl" : "ltr"}>
       <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/90 pt-11 backdrop-blur">
         <div className="flex h-16 items-center px-4 md:px-8 max-w-screen-2xl mx-auto w-full gap-3">
           <Link href="/" className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-secondary/30 text-muted-foreground hover:text-foreground" aria-label={c.back} data-testid="link-store-back">

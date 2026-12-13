@@ -19,6 +19,7 @@ import {
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Link, Redirect } from "wouter";
 import { FounderMatchCheck, isStaffAccessDenied, StaffAccessUnavailable } from "./staff-workspace";
+import { LogisticsLanguageNotice } from "@/components/logistics-ops/language-notice";
 import "@/styles/mmt-corporate.css";
 
 type Fields = { title: string; fullName: string; organization: string; location: string; contact: string; description: string };
@@ -106,6 +107,7 @@ function Workspace({ scope, userId, canDraft, canManageGrants, canPublish, acces
           </nav>
           <UserButton />
         </header>
+        <LogisticsLanguageNotice />
         <div className="mmt-management-header">
           <div>
             <p className="mmt-kicker">Taslak çalışma alanı</p>

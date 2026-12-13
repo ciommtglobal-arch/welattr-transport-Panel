@@ -197,6 +197,9 @@
 /* Founder cockpit: dark, quiet, information-dense, and deliberately distinct
    from company workspaces. Scoped to the founder route only. */
 .mmt-founder {
+  --primary: 43 48% 58%;
+  --primary-foreground: 218 30% 11%;
+  --ring: 43 48% 58%;
   --navy: #101d2d;
   --ink: #ede9df;
   --paper: #172638;
@@ -348,20 +351,50 @@
 }
 .mmt-founder .founder-separation {
   margin-top: 18px;
-  border: 1px solid #5a513b;
-  background: #211f1a;
+  border: 1px solid #3d7379;
+  background: #152b32;
   padding: 16px 18px;
 }
 .mmt-founder .founder-separation h3 {
   margin: 0;
-  color: #ead9a8;
+  color: #b9e5e5;
   font: 700 14px "Manrope", sans-serif;
 }
 .mmt-founder .founder-separation p {
   margin: 6px 0 0;
-  color: #c0b9a7;
+  color: #b8cfd0;
   font-size: 12px;
   line-height: 1.6;
+}
+.mmt-founder .founder-separation h4 {
+  margin: 16px 0 8px;
+  color: #95d5d3;
+  font: 700 10px "Space Mono", monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.mmt-founder .founder-welattr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mmt-founder .founder-welattr-item {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #355c62;
+  background: #183238;
+}
+.mmt-founder .founder-welattr-item strong,
+.mmt-founder .founder-welattr-item small,
+.mmt-founder .founder-welattr-item span { display: block; }
+.mmt-founder .founder-welattr-item strong { color: #d8eeee; font-size: 11px; }
+.mmt-founder .founder-welattr-item small { margin-top: 5px; color: #aac3c4; font-size: 10px; line-height: 1.45; }
+.mmt-founder .founder-welattr-item span {
+  margin-top: 8px;
+  color: #8fc9c8;
+  font: 700 8px "Space Mono", monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
 }
 .mmt-founder :focus-visible { outline: 2px solid #d1b66e; outline-offset: 3px; }
 @media (max-width: 900px) {
@@ -370,6 +403,7 @@
 }
 @media (max-width: 580px) {
   .mmt-founder .founder-route-grid { grid-template-columns: 1fr; }
+  .mmt-founder .founder-welattr-grid { grid-template-columns: 1fr; }
   .mmt-founder .founder-section-heading { display: block; }
   .mmt-founder .founder-intro { margin-top: 25px; padding-top: 14px; }
   .mmt-founder .founder-route-card { min-height: 74px; }

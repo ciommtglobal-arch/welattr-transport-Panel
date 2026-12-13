@@ -171,3 +171,27 @@
 .bg-hero-image {
   /* We will use CSS variables or a pseudo-element for the hero background to keep it neat */
 }
+
+/* Internal logistics preview: shared operational flows, isolated from public theming. */
+.mmt-logistics-workspace {
+  --background: 218 28% 12%;
+  --foreground: 40 20% 96%;
+  --card: 216 24% 15%;
+  --card-foreground: 40 20% 96%;
+  --card-border: 215 20% 25%;
+  --popover: 216 24% 15%;
+  --popover-foreground: 40 20% 96%;
+  --popover-border: 215 20% 25%;
+  --primary: 43 48% 58%;
+  --primary-foreground: 218 30% 11%;
+  --secondary: 215 19% 22%;
+  --secondary-foreground: 40 20% 96%;
+  --muted-foreground: 215 14% 68%;
+  --accent: 215 19% 23%;
+  --accent-foreground: 40 20% 96%;
+  --border: 215 18% 26%;
+  --input: 215 18% 26%;
+  --ring: 43 48% 58%;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}

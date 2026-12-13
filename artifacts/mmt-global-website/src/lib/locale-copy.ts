@@ -1,7 +1,7 @@
 import additionalLocales from "./additional-locales.json";
 
 export type CoreLocale = "tr" | "en" | "ar" | "ru";
-export type Locale = CoreLocale | "ku" | "uk";
+export type Locale = CoreLocale | "ku" | "uk" | "ckb";
 
 const cache = new WeakMap<object, Partial<Record<"ku" | "uk", unknown>>>();
 
@@ -25,6 +25,9 @@ function translateCopy(value: unknown, locale: "ku" | "uk", key = ""): unknown {
 
 /** Preserve the existing four language packs and translate only additional locales. */
 export function getLocaleCopy<T>(copies: Record<CoreLocale, T>, locale: Locale): T {
+  // Sorani is rolling out by workspace; pages without a reviewed Sorani
+  // translation use English and the language selector displays that status.
+  if (locale === "ckb") return copies.en;
   if (locale !== "ku" && locale !== "uk") return copies[locale];
   const existing = cache.get(copies) ?? {};
   if (!(locale in existing)) {
@@ -37,6 +40,8 @@ export function getLocaleCopy<T>(copies: Record<CoreLocale, T>, locale: Locale):
 export function normalizeLocale(value: string | null): Locale {
   // UA is the requested display label; uk is the standard Ukrainian language code.
   if (value === "ua") return "uk";
+  if (value === "ckb" || value === "sorani") return "ckb";
+  if (value === "kmr" || value === "kurmanji") return "ku";
   return value === "en" || value === "ar" || value === "ru" ||
     value === "ku" || value === "uk" ? value : "tr";
 }

@@ -14,6 +14,7 @@ import {
   Pill, STATUS_FLOW, btnGhost, btnPrimary, carrierLabels, classifyError, inputCls, isExpired, statusLabels, statusTone,
 } from "@/components/logistics-ops/shared";
 import { CarrierForm, RequestForm } from "@/components/logistics-ops/forms";
+import { LogisticsLanguageNotice } from "@/components/logistics-ops/language-notice";
 import { CarrierCard, RequestDetail } from "@/components/logistics-ops/panels";
 
 const noAuthRetry = (count: number, error: unknown) => {
@@ -157,6 +158,8 @@ function Workspace({ data, fetching, updatedAt, refetch }: { data: LogisticsOper
         </button>
         </div>
       </div>
+
+      <LogisticsLanguageNotice />
 
       <section className="mt-5 grid grid-cols-2 gap-px border border-border bg-border md:grid-cols-5" aria-label="Kayıt özeti">
         {metrics.map((m) => (

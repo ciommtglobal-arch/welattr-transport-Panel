@@ -263,8 +263,8 @@ export default function CorporateHomePage() {
             </article>)}
           </div>
           <div className="mmt-more-links">
-            <Link href="/birimler" data-testid="link-corporate-departments">{locale === "ku" ? "Hemû beşan bibîne" : locale === "uk" ? "Переглянути всі підрозділи" : locale === "tr" ? "Tüm birimleri görüntüle" : locale === "en" ? "View all departments" : locale === "ar" ? "عرض جميع الأقسام" : "Все направления"}<ArrowRight size={14} /></Link>
-            <Link href="/b2b-agi/katil" data-testid="link-corporate-business-join">{locale === "ku" ? "Wek karsazî beşdar bibe" : locale === "uk" ? "Приєднатися як компанія" : locale === "tr" ? "İşletme olarak katıl" : locale === "en" ? "Join as a business" : locale === "ar" ? "انضم كشركة" : "Присоединиться как компания"}<ArrowRight size={14} /></Link>
+            <Link href="/birimler" data-testid="link-corporate-departments">{locale === "ku" ? "Hemû beşan bibîne" : locale === "uk" ? "Переглянути всі підрозділи" : locale === "ckb" ? "View all departments" : locale === "tr" ? "Tüm birimleri görüntüle" : locale === "en" ? "View all departments" : locale === "ar" ? "عرض جميع الأقسام" : "Все направления"}<ArrowRight size={14} /></Link>
+            <Link href="/b2b-agi/katil" data-testid="link-corporate-business-join">{locale === "ku" ? "Wek karsazî beşdar bibe" : locale === "uk" ? "Приєднатися як компанія" : locale === "ckb" ? "Join as a business" : locale === "tr" ? "İşletme olarak katıl" : locale === "en" ? "Join as a business" : locale === "ar" ? "انضم كشركة" : "Присоединиться как компания"}<ArrowRight size={14} /></Link>
           </div>
         </section>
         <section id="uluslararasi-ag" className="mmt-shell mmt-section">

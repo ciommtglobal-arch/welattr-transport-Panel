@@ -12,7 +12,7 @@ import {
   useGetStaffTrialTasks,
   useGetCioTaskBoard,
 } from "@workspace/api-client-react";
-import { ArrowUpRight, Bot, BriefcaseBusiness, Building2, ChevronLeft, ChevronRight, CircleHelp, FileSignature, FileText, MessagesSquare, Radio, RefreshCw, ShieldCheck, Truck, Wallet } from "lucide-react";
+import { ArrowUpRight, Bot, BriefcaseBusiness, Building2, ChevronLeft, ChevronRight, CircleHelp, FileSignature, FileText, Globe, Layers, MessagesSquare, Radio, RefreshCw, ShieldCheck, Truck, Wallet } from "lucide-react";
 import { Link, Redirect } from "wouter";
 import "@/styles/mmt-corporate.css";
 import { useI18n } from "@/lib/i18n";
@@ -125,7 +125,10 @@ export function FounderDashboard() {
 
   const routes = [
     { title: t("founder_logistics"), description: t("founder_logistics_desc"), href: "/staff/lojistik-operasyon", icon: Truck },
+    { title: t("founder_pool"), description: t("founder_pool_desc"), href: "/staff/lojistik-havuzu", icon: Layers },
     { title: t("founder_listings"), description: t("founder_listings_desc"), href: "/staff/lojistik-ilanlari", icon: BriefcaseBusiness },
+    { title: t("founder_customer_portal"), description: t("founder_customer_portal_desc"), href: "/lojistik", icon: Globe },
+    { title: t("founder_network"), description: t("founder_network_desc"), href: "/b2b-agi", icon: Globe },
     { title: t("founder_nexus"), description: t("founder_nexus_desc"), href: "/staff/nexus-denetim", icon: ShieldCheck },
     { title: t("founder_approvals"), description: t("founder_approvals_desc"), href: "/staff/b2b-dogrulamalar", icon: Building2 },
     { title: t("founder_construction"), description: t("founder_construction_desc"), href: "/staff/insaat-teklifleri", icon: FileText },
@@ -133,15 +136,29 @@ export function FounderDashboard() {
     { title: t("founder_ai"), description: t("founder_ai_desc"), href: "/staff/gemini", icon: Bot },
   ];
   const unavailable = [
-    { title: t("founder_company"), description: t("founder_company_desc"), icon: Building2 },
-    { title: t("founder_global_structure"), description: t("founder_global_structure_desc"), icon: BriefcaseBusiness },
-    { title: t("founder_trade"), description: t("founder_trade_desc"), icon: Building2 },
-    { title: t("founder_finance"), description: t("founder_finance_desc"), icon: Wallet },
-    { title: t("founder_contracts"), description: t("founder_contracts_desc"), icon: FileSignature },
-    { title: t("founder_investments"), description: t("founder_investments_desc"), icon: Wallet },
-    { title: t("founder_communications"), description: t("founder_communications_desc"), icon: MessagesSquare },
-    { title: t("founder_channels"), description: t("founder_channels_desc"), icon: Radio },
-    { title: t("founder_board"), description: t("founder_board_dev"), icon: CircleHelp },
+    { key: "company", title: t("founder_company"), description: t("founder_company_desc"), icon: Building2 },
+    { key: "global-structure", title: t("founder_global_structure"), description: t("founder_global_structure_desc"), icon: BriefcaseBusiness },
+    { key: "trade", title: t("founder_trade"), description: t("founder_trade_desc"), icon: Building2 },
+    { key: "finance", title: t("founder_finance"), description: t("founder_finance_desc"), icon: Wallet },
+    { key: "contracts", title: t("founder_contracts"), description: t("founder_contracts_desc"), icon: FileSignature },
+    { key: "investments", title: t("founder_investments"), description: t("founder_investments_desc"), icon: Wallet },
+    { key: "fleet", title: t("founder_fleet"), description: t("founder_fleet_desc"), icon: Truck },
+    { key: "store", title: t("founder_store"), description: t("founder_store_desc"), icon: BriefcaseBusiness },
+    { key: "technology", title: t("founder_technology"), description: t("founder_technology_desc"), icon: CircleHelp },
+    { key: "legal", title: t("founder_legal"), description: t("founder_legal_desc"), icon: FileSignature },
+    { key: "people", title: t("founder_people"), description: t("founder_people_desc"), icon: Building2 },
+    { key: "sustainability", title: t("founder_sustainability"), description: t("founder_sustainability_desc"), icon: CircleHelp },
+    { key: "communications", title: t("founder_communications"), description: t("founder_communications_desc"), icon: MessagesSquare },
+    { key: "channels", title: t("founder_channels"), description: t("founder_channels_desc"), icon: Radio },
+    { key: "approval-queue", title: t("founder_board"), description: t("founder_board_dev"), icon: CircleHelp },
+  ];
+  const welattrAreas = [
+    { key: "search", title: t("founder_welattr_search"), description: t("founder_welattr_search_desc") },
+    { key: "store", title: t("founder_welattr_store"), description: t("founder_unverified") },
+    { key: "workspace", title: t("founder_welattr_workspace"), description: t("founder_unverified") },
+    { key: "academy", title: t("founder_welattr_academy"), description: t("founder_unverified") },
+    { key: "ai", title: t("founder_welattr_ai"), description: t("founder_unverified") },
+    { key: "social", title: t("founder_welattr_social"), description: t("founder_welattr_social_desc") },
   ];
 
   return (
@@ -152,6 +169,7 @@ export function FounderDashboard() {
           <nav className="mmt-management-nav" aria-label={t("founder_nav")} data-testid="founder-navigation">
             <Link href="/staff/yonetim-paneli" aria-current="page" data-testid="link-founder-overview">{t("founder_overview")}</Link>
             <Link href="/staff/lojistik-operasyon" data-testid="link-founder-logistics">{t("founder_logistics")}</Link>
+            <Link href="/staff/lojistik-havuzu" data-testid="link-founder-logistics-pool">{t("founder_pool")}</Link>
             <Link href="/staff/b2b-dogrulamalar" data-testid="link-founder-verifications">{t("founder_approvals")}</Link>
             <Link href="/staff/medya-merkezi" data-testid="link-founder-media">{t("founder_media")}</Link>
             <Link href="/staff/gemini" data-testid="link-founder-gemini">{t("founder_ai")}</Link>
@@ -201,18 +219,28 @@ export function FounderDashboard() {
           </div>
           <p className="founder-group-label">{t("founder_unverified")}</p>
           <div className="founder-route-grid">
-            {unavailable.map(({ title, description, icon: Icon }) => (
-              <article className="founder-route-card founder-unavailable" key={title} data-testid={`status-founder-module-${title.toLocaleLowerCase().replaceAll(" ", "-")}`}>
+            {unavailable.map(({ key, title, description, icon: Icon }) => (
+              <article className="founder-route-card founder-unavailable" key={key} data-testid={`status-founder-module-${key}`}>
                 <Icon size={17} aria-hidden="true" />
                 <span><strong>{title}</strong><small>{description}</small><span className="founder-status">{t("founder_unverified")}</span></span>
                 <CircleHelp size={15} aria-hidden="true" />
               </article>
             ))}
           </div>
-          <article className="founder-separation" data-testid="status-welattr-separate">
+          <section className="founder-separation" data-testid="status-welattr-separate">
             <h3>{t("founder_welattr")}</h3>
             <p>{t("founder_welattr_desc")} <strong>{t("founder_unverified")}</strong></p>
-          </article>
+            <h4>{t("founder_welattr_nav")}</h4>
+            <div className="founder-welattr-grid" role="list">
+              {welattrAreas.map((area) => (
+                <article className="founder-welattr-item" role="listitem" key={area.key} data-testid={`status-welattr-area-${area.key}`}>
+                  <strong>{area.title}</strong>
+                  <small>{area.description}</small>
+                  <span>{t("founder_unverified")}</span>
+                </article>
+              ))}
+            </div>
+          </section>
         </section>
         {!import.meta.env.DEV && <FounderTaskReports key={userId} userId={userId} />}
         {import.meta.env.DEV && <FounderMatchCheck />}

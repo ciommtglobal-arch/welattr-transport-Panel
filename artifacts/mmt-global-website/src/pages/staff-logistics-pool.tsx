@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-client-react";
 import { AlertTriangle, ChevronLeft, ClipboardPaste, ClipboardPlus, GitMerge, Globe, Layers, Lock, RefreshCw, ShieldAlert, WifiOff } from "lucide-react";
 import { btnGhost, btnPrimary, classifyError, describeError, inputCls } from "@/components/logistics-ops/shared";
+import { LogisticsLanguageNotice } from "@/components/logistics-ops/language-notice";
 import { EntryRow, Freshness, MatchDetail, MatchListItem, SourcesPanel, roleLabels } from "@/components/logistics-pool/pool-panels";
 import { PasteAds } from "@/components/logistics-pool/paste-ads";
 import { FieldCapture } from "@/components/logistics-pool/field-capture";
@@ -176,6 +177,8 @@ function Workspace({ isFounder, data, poolKey, fetching, updatedAt, pollError, r
           <span>Son tarama <Freshness at={refreshState.at} /> · görünüm <Freshness at={updatedAt} />{fetching ? " · yenileniyor" : ""}</span>
         </div>
       </div>
+
+      <LogisticsLanguageNotice />
 
       <div className="mt-4 space-y-2">
         <p className="border-l-2 border-border bg-card px-3 py-2 text-xs leading-5 text-foreground/60" data-testid="text-schedule">

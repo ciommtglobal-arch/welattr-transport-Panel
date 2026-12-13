@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getLocaleCopy, normalizeLocale, type CoreLocale, type Locale } from "./locale-copy";
+import { founderSupplementalTranslations } from "./founder-supplemental-i18n";
 export type { Locale } from "./locale-copy";
 
 const localeStorageKey = "mmt-global-locale";
@@ -744,6 +745,60 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_nav: "Робочий простір засновника",
     founder_language: "Мова",
   },
+  ckb: {
+    founder_overview: "پوختە",
+    founder_title: "ناوەندی بەڕێوەبردنی هۆڵدینگی MMT GLOBAL",
+    founder_subtitle: "MMT Connect بۆ بەڕێوەبردنی دامەزراوەییە؛ WelatTR وەک ژینگەیەکی سەربەخۆ دەمێنێتەوە.",
+    founder_slogan: "From the Middle East to the World — Ortadoğu’dan Dünyaya.",
+    founder_cio: "CIO — Mehmet Alioğlu",
+    founder_context: "تەنها سەرچاوەکانی ئێستای ئەپ. ئەم پەڕەیە پێوانەی زیندوو یان ڕیزی کاری هاوبەش دروست ناکات.",
+    founder_access: "دەسەڵاتی CIO / دامەزرێنەر",
+    founder_operations: "کارە ئێستاکان",
+    founder_operations_desc: "ڕێڕەوەکانی ئێستای ستاف. هەر مۆدیولێک سنووری دەسەڵاتی خۆی دەپارێزێت؛ دۆخی داتای زیندوو جیاواز دەردەخرێت.",
+    founder_logistics: "کاروباری لۆجستیک",
+    founder_logistics_desc: "تۆماری داواکاری، بار، کۆمپانیای گواستنەوە، ئۆفەر و دۆخی ناردن لە ڕێڕەوی ئێستادا بە دەستی بەڕێوەدەبرێن.",
+    founder_listings: "ڕاگەیاندنەکانی لۆجستیک",
+    founder_listings_desc: "شوێنی کار بۆ ڕاگەیاندنەکانی لۆجستیک.",
+    founder_nexus: "پشکنینی MMT Nexus",
+    founder_nexus_desc: "پشکنینی تۆماری حجز و بەرژەوەندیی دارایی Nexus.",
+    founder_approvals: "پشتڕاستکردنەوەی کۆمپانیا",
+    founder_approvals_desc: "پێداچوونەوەی پشتڕاستکردنەوەی پرۆفایلی کۆمپانیا.",
+    founder_construction: "ئۆفەری بیناسازی",
+    founder_construction_desc: "شوێنی کاری ئۆفەری پڕۆژەکانی بیناسازی.",
+    founder_media: "ناوەندی میدیا",
+    founder_media_desc: "شوێنی کاری ناوەڕۆکی میدیای دامەزراوەیی.",
+    founder_ai: "هاوئاهەنگی AI",
+    founder_ai_desc: "ئامرازی Geminiی ئێستا بکەرەوە. هاوکاریی ChatGPT/Gemini یان پەیوەندیی دەرەکی لێرە پشتڕاست نەکراوەتەوە.",
+    founder_board: "مێزی پەسەندکردن و ئەرکی CIO",
+    founder_board_dev: "تەختەی ئەرک تەنها لە پەرەپێداندا بەردەستە و لە بەرهەمهێناندا کار ناکات. لێرە ڕیزی پەسەندکردنی کۆتایی نییە.",
+    founder_modules: "مۆدیولە پەیوەست‌نەکراوەکان",
+    founder_modules_desc: "بوونی ئەم ناونیشانانە بە مانای بوونی تۆمار یان کارکردنی زیندوو نییە.",
+    founder_company: "کۆمپانیا و ڕۆڵەکان",
+    founder_company_desc: "پێکهاتەی فرەکۆمپانیا، وڵات، دراو و ڕۆڵی هۆڵدینگ هێشتا پەیوەست نەکراوە.",
+    founder_finance: "دارایی",
+    founder_finance_desc: "شیکاری دارایی وەک ئامرازی بەرهەمهێنان پشتڕاست نەکراوەتەوە؛ هیچ داتایەکی دارایی لێرە پیشان نادرێت.",
+    founder_contracts: "گرێبەستەکان",
+    founder_contracts_desc: "سەرچاوەیەکی هاوبەشی گرێبەستەکانی هۆڵدینگ پەیوەست نییە؛ ئۆفەر و شوێنکەوتنی ئێستا سنووری جیاوازیان هەیە.",
+    founder_communications: "AI و پەیوەندی",
+    founder_communications_desc: "مێزی پەیوەندی لە بەرهەمهێناندا بەردەست نییە. بانگی دابینکەر یان ناردنی پەیام ناکرێت.",
+    founder_channels: "کەناڵەکان",
+    founder_channels_desc: "بەڵگەی پەیوەندی یان گەیاندنی کەناڵی دەرەکی لێرە نییە.",
+    founder_welattr: "WelatTR",
+    founder_welattr_desc: "ژینگەیەکی سەربەخۆ بۆ فێرکاری، بەرهەمهێنان، بازرگانی و کار؛ ڕێڕەو و دەسەڵاتی لێرە پشتڕاست نەکراوەتەوە.",
+    founder_global_structure: "پێکهاتەی نێودەوڵەتیی هۆڵدینگ",
+    founder_global_structure_desc: "پێکهاتەی زیندووی وڵات، کۆمپانیا، دراو و دەسەڵات هێشتا پەیوەست نەکراوە.",
+    founder_trade: "بازرگانی نێودەوڵەتی",
+    founder_trade_desc: "سەرچاوەیەکی هاوبەشی تۆماری بازرگانی پشتڕاست نەکراوەتەوە.",
+    founder_investments: "وەبەرهێنان و تێچووی دیجیتاڵ",
+    founder_investments_desc: "دفتەر یان سەرچاوەی تێچووی پشتڕاستکراو پەیوەست نییە؛ ژمارە پیشان نادرێت.",
+    founder_unverified: "پشتڕاست نەکراوەتەوە · پەیوەست نییە",
+    founder_scope: "تێبینی سنوور",
+    founder_scope_desc: "تەنها سێرڤەر دەسەڵاتی دامەزرێنەر پشتڕاست دەکاتەوە. ئەم پەڕەیە مۆڵەت، بڕیار یان کردارێکی نوێ نادات.",
+    founder_nav: "شوێنی کاری دامەزرێنەر",
+    founder_language: "زمان",
+    language: "زمان",
+    founder_sorani_note: "وەرگێڕانی سۆرانی بۆ ناوەندی CIO ئامادەیە؛ لە پەڕەکانی تر دەقی وەرنەگێڕدراو بە ئینگلیزی دەردەکەوێت.",
+  },
 };
 
 type I18nContextValue = {
@@ -765,7 +820,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+    document.documentElement.dir = locale === "ar" || locale === "ckb" ? "rtl" : "ltr";
     window.localStorage.setItem(localeStorageKey, locale);
   }, [locale]);
 
@@ -775,7 +830,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       return {
         locale,
         setLocale: setLocaleState,
-        t: (key: string, fallback?: string) => founderTranslations[locale][key] ?? copy[key] ?? fallback ?? key,
+        t: (key: string, fallback?: string) =>
+          founderTranslations[locale][key] ??
+          founderSupplementalTranslations[locale][key] ??
+          copy[key] ??
+          fallback ??
+          key,
       };
     },
     [locale],
@@ -793,6 +853,7 @@ export function useI18n() {
 export function LanguageSelector() {
   const { locale, setLocale, t } = useI18n();
   return (
+    <>
     <label className="fixed right-4 top-3 z-[70] flex items-center gap-2 border border-border/70 bg-background/90 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider shadow-sm backdrop-blur-md">
       <span className="sr-only">{t("language")}</span>
       <select
@@ -804,10 +865,17 @@ export function LanguageSelector() {
         <option value="tr">TR</option>
         <option value="en">EN</option>
         <option value="ar">AR</option>
-        <option value="ku">KU</option>
+        <option value="ku">KU · Kurmancî</option>
+        <option value="ckb">CKB · Soranî</option>
         <option value="ru">RU</option>
         <option value="uk">UA</option>
       </select>
     </label>
+    {locale === "ckb" ? (
+      <p role="status" className="fixed right-4 top-12 z-[69] max-w-56 border border-border bg-background/95 px-2 py-1.5 text-[10px] leading-4 text-muted-foreground shadow-sm">
+        {t("founder_sorani_note")}
+      </p>
+    ) : null}
+    </>
   );
 }
