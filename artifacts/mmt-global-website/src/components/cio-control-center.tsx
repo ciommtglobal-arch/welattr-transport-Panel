@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, History, RefreshCw, ServerCog, ShieldQuestion } from "lucide-react";
 import type { OfficialInternalReviewOverview } from "@workspace/api-client-react";
+import { getCioIntegrationInventory, maskSensitiveText, type ReportConnectionState } from "@/lib/cio-integration-monitoring";
 import { OfficialQueueControls } from "./official-queue-controls";
 
 type TaskCategory = "open" | "done" | "waiting";
@@ -34,7 +35,7 @@ export type CioControlCenterProps = {
 
 const NONE = "Kayıt yok";
 const has = (v?: string) => typeof v === "string" && v.trim().length > 0;
-const show = (v?: string) => (has(v) ? v!.trim() : NONE);
+const show = (v?: string) => maskSensitiveText(has(v) ? v!.trim() : NONE);
 
 const filters: Array<{ key: "all" | TaskCategory; label: string }> = [
   { key: "all", label: "Tümü" },
@@ -54,10 +55,69 @@ function Field({ label, value, testId }: { label: string; value?: string; testId
   const present = has(value);
   return (
     <div className="min-w-0">
-      <dt className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[.1em] text-[var(--muted)]">{label}</dt>
+      <dt className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[.1em] text-[var(--muted)]">{maskSensitiveText(label)}</dt>
       <dd data-testid={testId} className={`mt-1 whitespace-pre-wrap break-words text-sm leading-6 ${present ? "text-[var(--ink)]" : "italic text-[var(--muted)]"}`}>
         {show(value)}
       </dd>
+    </div>
+  );
+}
+
+const evidenceTone: Record<string, string> = {
+  development: "bg-[#e5e3f0] text-[#4a4870]",
+  response: "bg-[#e7ecea] text-[#4f6662]",
+  code: "bg-[#f4dfd0] text-[#a24721]",
+  reported: "bg-[#f4dfd0] text-[#a24721]",
+  manual: "bg-[#e5e3f0] text-[#4a4870]",
+  missing: "bg-[#f4dfd0] text-[#a24721]",
+};
+
+export function CioIntegrationMonitoring({ reportConnection }: { reportConnection: ReportConnectionState }) {
+  const items = getCioIntegrationInventory(reportConnection);
+
+  return (
+    <div className="mt-6 border-t border-[var(--line)] pt-5" aria-labelledby="cio-services-title" data-testid="section-cio-integrations">
+      <h3 id="cio-services-title" className="m-0 flex items-center gap-2 font-['Manrope',sans-serif] text-sm font-bold">
+        <ShieldQuestion size={16} className="text-[var(--orange)]" aria-hidden="true" />Hizmetler ve kanıt durumu
+      </h3>
+      <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
+        Yalnızca mevcut yerel kayıt ve rapor isteği kullanılır. Bu kartlar dış sisteme bağlanmaz; bir route, connector veya kullanıcı bildirimi canlı bağlantı kanıtı değildir. Ayrıntılarda yetki, veri kapsamı, maliyet belirsizliği ve güvenli sonraki adım bulunur.
+      </p>
+      <ul className="m-0 mt-3 grid list-none gap-2 p-0 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((item) => (
+          <li key={item.id} data-testid={`card-integration-${item.id}`} className="min-w-0 border border-[var(--line)] bg-[var(--paper)]">
+            <details>
+              <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 p-3 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="block text-[10px] text-[var(--muted)]">{maskSensitiveText(item.group)}</span>
+                  <strong className="mt-0.5 block break-words font-['Manrope',sans-serif] text-sm">{maskSensitiveText(item.name)}</strong>
+                </span>
+                <span className={`max-w-full break-words px-2 py-1 font-['Space_Mono',monospace] text-[9px] font-bold uppercase tracking-[.06em] ${evidenceTone[item.state]}`}>
+                  {maskSensitiveText(item.status)}
+                </span>
+              </summary>
+              <dl className="m-0 grid gap-3 border-t border-[var(--line)] p-3">
+                {([
+                  ["Kanıt türü", item.evidenceType],
+                  ["Kanıt / kaynak", item.evidenceSource],
+                  ["Yetki", item.permission],
+                  ["Veri kapsamı", item.dataScope],
+                  ["Maliyet riski", item.costRisk],
+                  ["Güvenli sonraki adım", item.nextStep],
+                ] as const).map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[.08em] text-[var(--muted)]">{label}</dt>
+                    <dd className="mt-1 break-words text-xs leading-5 text-[var(--ink)]">{maskSensitiveText(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs leading-5 text-[var(--muted)]" data-testid="text-free-mode-limitation">
+        Ücretsiz Agent modu, hesap kotası ve otomatik ücretlendirme ayarı bu uygulama içinden doğrulanamaz. Bu yüzden burada ek geliştirme çağrısı veya sıfır maliyet garantisi gösterilmez.
+      </p>
     </div>
   );
 }
@@ -81,23 +141,6 @@ export function CioControlCenter({ board, retry, reportConnection }: CioControlC
     () => tasks.filter((t) => t.category === "waiting" || (t.category !== "done" && has(t.risk))),
     [tasks],
   );
-
-  const services: Array<{ name: string; label: string; note: string; verified: boolean }> = [
-    { name: "ChatGPT", label: "Doğrulanmadı", note: "Bu uygulamadan entegrasyon kanıtı yok.", verified: false },
-    { name: "Gemini", label: "Doğrulanmadı", note: "Bu panelde dış entegrasyon kanıtı yok.", verified: false },
-    { name: "Replit", label: "Barındırma bağlamı", note: "Uygulama şu anda Replit üzerinde barındırılıyor. Agent çalışma zamanı entegrasyonu doğrulanmadı.", verified: false },
-    { name: "GitHub", label: "Doğrulanmadı", note: "Depo bağlantısı bu panelden doğrulanmadı.", verified: false },
-    { name: "Render", label: "Doğrulanmadı", note: "Dağıtım bağlantısı bu panelden doğrulanmadı.", verified: false },
-    {
-      name: "Neon",
-      label: "Doğrulanmadı",
-      note: reportConnection === "verified"
-        ? "Rapor API'si yanıt verdi; bu yalnızca mevcut uygulamanın rapor API'sini doğrular, Neon host veya branch'ini doğrulamaz."
-        : "Neon host ve branch bu panelden doğrulanmadı.",
-      verified: false,
-    },
-    { name: "Telegram", label: "Doğrulanmadı", note: "Bot veya kanal bağlantısı doğrulanmadı.", verified: false },
-  ];
 
   const reportText = reportConnection === "loading"
     ? "Rapor API'si kontrol ediliyor…"
@@ -170,7 +213,7 @@ export function CioControlCenter({ board, retry, reportConnection }: CioControlC
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="m-0 font-['Space_Mono',monospace] text-[10px] text-[var(--muted)]">#{t.id}</p>
-                          <h3 className="m-0 mt-1 break-words font-['Manrope',sans-serif] text-[15px] font-bold">{t.title}</h3>
+                      <h3 className="m-0 mt-1 break-words font-['Manrope',sans-serif] text-[15px] font-bold">{maskSensitiveText(t.title)}</h3>
                         </div>
                         <span className={`shrink-0 px-2 py-1 font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[.08em] ${categoryTone[t.category]}`}>{categoryLabel[t.category]}</span>
                       </div>
@@ -223,30 +266,14 @@ export function CioControlCenter({ board, retry, reportConnection }: CioControlC
             </button>
             {historyOpen && (
               has(board.history)
-                ? <pre data-testid="text-board-history" className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words border border-[var(--line)] bg-[var(--paper)] p-4 font-['Space_Mono',monospace] text-xs leading-6 text-[var(--ink)]">{board.history}</pre>
+                ? <pre data-testid="text-board-history" className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words border border-[var(--line)] bg-[var(--paper)] p-4 font-['Space_Mono',monospace] text-xs leading-6 text-[var(--ink)]">{maskSensitiveText(board.history ?? "")}</pre>
                 : <p className="mmt-empty-state mt-3 !min-h-0" data-testid="text-history-empty">{NONE}</p>
             )}
           </div>
         </>
       )}
 
-      <div className="mt-6 border-t border-[var(--line)] pt-5" aria-labelledby="cio-services-title">
-        <h3 id="cio-services-title" className="m-0 flex items-center gap-2 font-['Manrope',sans-serif] text-sm font-bold">
-          <ShieldQuestion size={16} className="text-[var(--orange)]" aria-hidden="true" />Hizmetler ve kanıt durumu
-        </h3>
-        <p className="mt-1 text-xs leading-5 text-[var(--muted)]">Bu panel dış hizmetlere çağrı yapmaz. Etiketler yalnızca mevcut kanıtı yansıtır.</p>
-        <ul className="m-0 mt-3 grid list-none gap-2 p-0 sm:grid-cols-2 xl:grid-cols-4">
-          {services.map((s) => (
-            <li key={s.name} data-testid={`card-service-${s.name.toLowerCase()}`} className="min-w-0 border border-[var(--line)] bg-[var(--paper)] p-3">
-              <div className="flex items-center justify-between gap-2">
-                <strong className="font-['Manrope',sans-serif] text-sm">{s.name}</strong>
-                <span className={`px-2 py-0.5 font-['Space_Mono',monospace] text-[9px] font-bold uppercase tracking-[.08em] ${s.name === "Replit" ? "bg-[#e7ecea] text-[#4f6662]" : "bg-[#f4dfd0] text-[#a24721]"}`}>{s.label}</span>
-              </div>
-              <p className="m-0 mt-2 break-words text-xs leading-5 text-[var(--muted)]">{s.note}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <CioIntegrationMonitoring reportConnection={reportConnection} />
     </section>
   );
 }

@@ -99,6 +99,18 @@ describe("development founder match check", () => {
     expect(response.body).not.toHaveProperty("status");
   });
 
+  it("keeps the CIO task board behind the same founder session and development boundary", async () => {
+    state.userId = null;
+    expect((await request(app).get("/staff/cio/task-board")).status).toBe(401);
+
+    state.userId = "ordinary-user";
+    expect((await request(app).get("/staff/cio/task-board")).status).toBe(403);
+
+    state.userId = "founder-user";
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await request(app).get("/staff/cio/task-board")).status).toBe(404);
+  });
+
   it.each([["production", undefined], ["test", undefined], ["development", ""], ["development", "1"]] as const)(
     "fails closed outside a non-deployed development runtime (%s, %s)",
     async (environment, deployment) => {
