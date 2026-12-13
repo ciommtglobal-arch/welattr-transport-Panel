@@ -7857,6 +7857,21 @@ export const CreateTenantFleetAssetResponse = zod.object({
 
 
 /**
+ * @summary List verified fleet tenants accessible to the signed-in member
+ */
+export const GetFleetTenantsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "tenantId": zod.int(),
+  "businessName": zod.string(),
+  "country": zod.string(),
+  "city": zod.string().nullable(),
+  "role": zod.enum(['owner', 'admin', 'manager'])
+})),
+  "truncated": zod.boolean()
+})
+
+
+/**
  * @summary Update a private fleet asset in its verified business tenant
  */
 

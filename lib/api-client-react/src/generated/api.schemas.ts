@@ -5,6 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type FleetTenantRole = typeof FleetTenantRole[keyof typeof FleetTenantRole];
+
+
+export const FleetTenantRole = {
+  owner: 'owner',
+  admin: 'admin',
+  manager: 'manager',
+} as const;
+
+export interface FleetTenant {
+  tenantId: number;
+  businessName: string;
+  country: string;
+  /** @nullable */
+  city: string | null;
+  role: FleetTenantRole;
+}
+
+export interface FleetTenantPage {
+  items: FleetTenant[];
+  truncated: boolean;
+}
+
 export type FleetAssetStatus = typeof FleetAssetStatus[keyof typeof FleetAssetStatus];
 
 

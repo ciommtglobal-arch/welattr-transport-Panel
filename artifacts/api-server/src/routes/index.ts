@@ -25,6 +25,7 @@ import staffProfilesRouter from "./staff-profiles";
 import { createCorporateFollowUpRouter } from "./corporate-follow-up";
 import { createGmailIntakeRouter } from "./gmail-intake";
 import b2bCompanyManagementRouter from "./b2b-company-management";
+import b2bFleetAssetsRouter from "./b2b-fleet-assets";
 import workflowRouter from "./workflow";
 import staffRewardsRouter from "./staff-rewards";
 import paymentsRouter from "./payments";
@@ -80,6 +81,7 @@ if (process.env.NODE_ENV !== "production") {
   router.use(staffTrialRouter);
 }
 router.use(b2bCompanyManagementRouter);
+router.use(b2bFleetAssetsRouter);
 router.use(companyInstructionsRouter);
 router.use(companyFundRecordsRouter);
 router.use(companyRecordExportsRouter);

@@ -95,6 +95,7 @@ import type {
   FleetAssetInput,
   FleetAssetPage,
   FleetAssetUpdate,
+  FleetTenantPage,
   GeminiInstructionInput,
   GeminiWorkspace,
   GeminiWorkspaceTurn,
@@ -15162,6 +15163,83 @@ export const useCreateTenantFleetAsset = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getCreateTenantFleetAssetMutationOptions(options));
     }
+
+export const getGetFleetTenantsUrl = () => {
+
+
+
+
+  return `/api/b2b/fleet/tenants`
+}
+
+/**
+ * @summary List verified fleet tenants accessible to the signed-in member
+ */
+export const getFleetTenants = async ( options?: Parameters<typeof customFetch>[1]): Promise<FleetTenantPage> => {
+
+  return customFetch<FleetTenantPage>(getGetFleetTenantsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFleetTenantsQueryKey = () => {
+    return [
+    `/api/b2b/fleet/tenants`
+    ] as const;
+    }
+
+
+export const getGetFleetTenantsQueryOptions = <TData = Awaited<ReturnType<typeof getFleetTenants>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFleetTenants>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFleetTenantsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFleetTenants>>> = ({ signal }) => getFleetTenants({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFleetTenants>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFleetTenantsQueryResult = NonNullable<Awaited<ReturnType<typeof getFleetTenants>>>
+export type GetFleetTenantsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List verified fleet tenants accessible to the signed-in member
+ */
+
+export function useGetFleetTenants<TData = Awaited<ReturnType<typeof getFleetTenants>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFleetTenants>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFleetTenantsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getUpdateTenantFleetAssetUrl = (tenantId: number,
     assetId: number,) => {

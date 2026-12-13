@@ -5062,6 +5062,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /b2b/fleet/tenants:
+    get:
+      operationId: getFleetTenants
+      tags: [b2b-fleet]
+      summary: List verified fleet tenants accessible to the signed-in member
+      responses:
+        "200":
+          description: Tenant memberships derived from the signed-in account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetTenantPage"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /b2b/business-profiles/{tenantId}/fleet-assets/{assetId}:
     patch:
       operationId: updateTenantFleetAsset
@@ -5118,6 +5136,26 @@ components:
       name: pageSize
       schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
   schemas:
+    FleetTenantRole:
+      type: string
+      enum: [owner, admin, manager]
+    FleetTenant:
+      type: object
+      required: [tenantId, businessName, country, city, role]
+      properties:
+        tenantId: { type: integer }
+        businessName: { type: string }
+        country: { type: string }
+        city: { type: [string, 'null'] }
+        role: { $ref: "#/components/schemas/FleetTenantRole" }
+    FleetTenantPage:
+      type: object
+      required: [items, truncated]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FleetTenant" }
+        truncated: { type: boolean }
     FleetAssetStatus:
       type: string
       enum: [active, maintenance, inactive]
