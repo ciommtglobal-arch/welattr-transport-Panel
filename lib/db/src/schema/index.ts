@@ -9,6 +9,7 @@ export * from "./media-deliveries";
 export * from "./logistics-operations";
 export * from "./staff-profiles";
 export * from "./b2b-company-management";
+export * from "./b2b-fleet-assets";
 export * from "./workflow";
 export * from "./staff-rewards";
 export * from "./construction-quotes";

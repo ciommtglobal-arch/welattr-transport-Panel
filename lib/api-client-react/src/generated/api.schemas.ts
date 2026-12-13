@@ -5,6 +5,134 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type FleetAssetStatus = typeof FleetAssetStatus[keyof typeof FleetAssetStatus];
+
+
+export const FleetAssetStatus = {
+  active: 'active',
+  maintenance: 'maintenance',
+  inactive: 'inactive',
+} as const;
+
+export interface FleetAssetInput {
+  /**
+     * @minLength 2
+     * @maxLength 32
+     */
+  assetCode: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  assetType: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  registrationReference?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  makeModel?: string | null;
+  /**
+     * @minLength 2
+     * @maxLength 3
+     * @nullable
+     */
+  registeredCountry?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  payloadCapacityKg?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  volumeCapacityM3?: number | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  notes?: string | null;
+}
+
+export interface FleetAssetUpdate {
+  /** @minimum 1 */
+  expectedVersion: number;
+  /**
+     * @minLength 2
+     * @maxLength 32
+     */
+  assetCode?: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  assetType?: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  registrationReference?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  makeModel?: string | null;
+  /**
+     * @minLength 2
+     * @maxLength 3
+     * @nullable
+     */
+  registeredCountry?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  payloadCapacityKg?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  volumeCapacityM3?: number | null;
+  status?: FleetAssetStatus;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  notes?: string | null;
+}
+
+export interface FleetAsset {
+  id: number;
+  tenantId: number;
+  assetCode: string;
+  assetType: string;
+  /** @nullable */
+  registrationReference: string | null;
+  /** @nullable */
+  makeModel: string | null;
+  /** @nullable */
+  registeredCountry: string | null;
+  /** @nullable */
+  payloadCapacityKg: number | null;
+  /** @nullable */
+  volumeCapacityM3: number | null;
+  status: FleetAssetStatus;
+  /** @nullable */
+  notes: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FleetAssetPage {
+  items: FleetAsset[];
+  truncated: boolean;
+}
+
 export type GmailIntakeRuleKind = typeof GmailIntakeRuleKind[keyof typeof GmailIntakeRuleKind];
 
 

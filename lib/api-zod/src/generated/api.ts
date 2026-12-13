@@ -7765,3 +7765,159 @@ export const MarkWorkflowNotificationReadResponse = zod.object({
 })
 
 
+/**
+ * @summary List fleet assets for a verified business tenant
+ */
+
+
+
+export const GetTenantFleetAssetsParams = zod.object({
+  "tenantId": zod.coerce.number().int().min(1)
+})
+
+export const GetTenantFleetAssetsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "tenantId": zod.int(),
+  "assetCode": zod.string(),
+  "assetType": zod.string(),
+  "registrationReference": zod.string().nullable(),
+  "makeModel": zod.string().nullable(),
+  "registeredCountry": zod.string().nullable(),
+  "payloadCapacityKg": zod.number().nullable(),
+  "volumeCapacityM3": zod.number().nullable(),
+  "status": zod.enum(['active', 'maintenance', 'inactive']),
+  "notes": zod.string().nullable(),
+  "version": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "truncated": zod.boolean()
+})
+
+
+/**
+ * @summary Add a private fleet asset to a verified business tenant
+ */
+
+
+
+export const CreateTenantFleetAssetParams = zod.object({
+  "tenantId": zod.coerce.number().int().min(1)
+})
+
+export const createTenantFleetAssetBodyAssetCodeMin = 2;
+export const createTenantFleetAssetBodyAssetCodeMax = 32;
+
+export const createTenantFleetAssetBodyAssetTypeMin = 2;
+export const createTenantFleetAssetBodyAssetTypeMax = 80;
+
+export const createTenantFleetAssetBodyRegistrationReferenceMax = 120;
+
+export const createTenantFleetAssetBodyMakeModelMax = 120;
+
+export const createTenantFleetAssetBodyRegisteredCountryMin = 2;
+export const createTenantFleetAssetBodyRegisteredCountryMax = 3;
+
+export const createTenantFleetAssetBodyPayloadCapacityKgMin = 0;
+
+export const createTenantFleetAssetBodyVolumeCapacityM3Min = 0;
+
+export const createTenantFleetAssetBodyNotesMax = 2000;
+
+
+
+export const CreateTenantFleetAssetBody = zod.object({
+  "assetCode": zod.string().min(createTenantFleetAssetBodyAssetCodeMin).max(createTenantFleetAssetBodyAssetCodeMax),
+  "assetType": zod.string().min(createTenantFleetAssetBodyAssetTypeMin).max(createTenantFleetAssetBodyAssetTypeMax),
+  "registrationReference": zod.string().max(createTenantFleetAssetBodyRegistrationReferenceMax).nullish(),
+  "makeModel": zod.string().max(createTenantFleetAssetBodyMakeModelMax).nullish(),
+  "registeredCountry": zod.string().min(createTenantFleetAssetBodyRegisteredCountryMin).max(createTenantFleetAssetBodyRegisteredCountryMax).nullish(),
+  "payloadCapacityKg": zod.number().min(createTenantFleetAssetBodyPayloadCapacityKgMin).nullish(),
+  "volumeCapacityM3": zod.number().min(createTenantFleetAssetBodyVolumeCapacityM3Min).nullish(),
+  "notes": zod.string().max(createTenantFleetAssetBodyNotesMax).nullish()
+})
+
+export const CreateTenantFleetAssetResponse = zod.object({
+  "id": zod.int(),
+  "tenantId": zod.int(),
+  "assetCode": zod.string(),
+  "assetType": zod.string(),
+  "registrationReference": zod.string().nullable(),
+  "makeModel": zod.string().nullable(),
+  "registeredCountry": zod.string().nullable(),
+  "payloadCapacityKg": zod.number().nullable(),
+  "volumeCapacityM3": zod.number().nullable(),
+  "status": zod.enum(['active', 'maintenance', 'inactive']),
+  "notes": zod.string().nullable(),
+  "version": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a private fleet asset in its verified business tenant
+ */
+
+
+
+
+export const UpdateTenantFleetAssetParams = zod.object({
+  "tenantId": zod.coerce.number().int().min(1),
+  "assetId": zod.coerce.number().int().min(1)
+})
+
+
+export const updateTenantFleetAssetBodyAssetCodeMin = 2;
+export const updateTenantFleetAssetBodyAssetCodeMax = 32;
+
+export const updateTenantFleetAssetBodyAssetTypeMin = 2;
+export const updateTenantFleetAssetBodyAssetTypeMax = 80;
+
+export const updateTenantFleetAssetBodyRegistrationReferenceMax = 120;
+
+export const updateTenantFleetAssetBodyMakeModelMax = 120;
+
+export const updateTenantFleetAssetBodyRegisteredCountryMin = 2;
+export const updateTenantFleetAssetBodyRegisteredCountryMax = 3;
+
+export const updateTenantFleetAssetBodyPayloadCapacityKgMin = 0;
+
+export const updateTenantFleetAssetBodyVolumeCapacityM3Min = 0;
+
+export const updateTenantFleetAssetBodyNotesMax = 2000;
+
+
+
+export const UpdateTenantFleetAssetBody = zod.object({
+  "expectedVersion": zod.int().min(1),
+  "assetCode": zod.string().min(updateTenantFleetAssetBodyAssetCodeMin).max(updateTenantFleetAssetBodyAssetCodeMax).optional(),
+  "assetType": zod.string().min(updateTenantFleetAssetBodyAssetTypeMin).max(updateTenantFleetAssetBodyAssetTypeMax).optional(),
+  "registrationReference": zod.string().max(updateTenantFleetAssetBodyRegistrationReferenceMax).nullish(),
+  "makeModel": zod.string().max(updateTenantFleetAssetBodyMakeModelMax).nullish(),
+  "registeredCountry": zod.string().min(updateTenantFleetAssetBodyRegisteredCountryMin).max(updateTenantFleetAssetBodyRegisteredCountryMax).nullish(),
+  "payloadCapacityKg": zod.number().min(updateTenantFleetAssetBodyPayloadCapacityKgMin).nullish(),
+  "volumeCapacityM3": zod.number().min(updateTenantFleetAssetBodyVolumeCapacityM3Min).nullish(),
+  "status": zod.enum(['active', 'maintenance', 'inactive']).optional(),
+  "notes": zod.string().max(updateTenantFleetAssetBodyNotesMax).nullish()
+})
+
+export const UpdateTenantFleetAssetResponse = zod.object({
+  "id": zod.int(),
+  "tenantId": zod.int(),
+  "assetCode": zod.string(),
+  "assetType": zod.string(),
+  "registrationReference": zod.string().nullable(),
+  "makeModel": zod.string().nullable(),
+  "registeredCountry": zod.string().nullable(),
+  "payloadCapacityKg": zod.number().nullable(),
+  "volumeCapacityM3": zod.number().nullable(),
+  "status": zod.enum(['active', 'maintenance', 'inactive']),
+  "notes": zod.string().nullable(),
+  "version": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+

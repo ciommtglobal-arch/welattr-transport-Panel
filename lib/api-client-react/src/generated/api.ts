@@ -91,6 +91,10 @@ import type {
   ErrorResponse,
   ExportCompanyRecordsParams,
   ExportKasaSummaryParams,
+  FleetAsset,
+  FleetAssetInput,
+  FleetAssetPage,
+  FleetAssetUpdate,
   GeminiInstructionInput,
   GeminiWorkspace,
   GeminiWorkspaceTurn,
@@ -14999,5 +15003,246 @@ export const useMarkWorkflowNotificationRead = <TError = ErrorType<ErrorResponse
         TContext
       > => {
       return useMutation(getMarkWorkflowNotificationReadMutationOptions(options));
+    }
+
+export const getGetTenantFleetAssetsUrl = (tenantId: number,) => {
+
+
+
+
+  return `/api/b2b/business-profiles/${tenantId}/fleet-assets`
+}
+
+/**
+ * @summary List fleet assets for a verified business tenant
+ */
+export const getTenantFleetAssets = async (tenantId: number, options?: Parameters<typeof customFetch>[1]): Promise<FleetAssetPage> => {
+
+  return customFetch<FleetAssetPage>(getGetTenantFleetAssetsUrl(tenantId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTenantFleetAssetsQueryKey = (tenantId: number,) => {
+    return [
+    `/api/b2b/business-profiles/${tenantId}/fleet-assets`
+    ] as const;
+    }
+
+
+export const getGetTenantFleetAssetsQueryOptions = <TData = Awaited<ReturnType<typeof getTenantFleetAssets>>, TError = ErrorType<ErrorResponse>>(tenantId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTenantFleetAssets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTenantFleetAssetsQueryKey(tenantId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTenantFleetAssets>>> = ({ signal }) => getTenantFleetAssets(tenantId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: tenantId !== null && tenantId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTenantFleetAssets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTenantFleetAssetsQueryResult = NonNullable<Awaited<ReturnType<typeof getTenantFleetAssets>>>
+export type GetTenantFleetAssetsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List fleet assets for a verified business tenant
+ */
+
+export function useGetTenantFleetAssets<TData = Awaited<ReturnType<typeof getTenantFleetAssets>>, TError = ErrorType<ErrorResponse>>(
+ tenantId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTenantFleetAssets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTenantFleetAssetsQueryOptions(tenantId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateTenantFleetAssetUrl = (tenantId: number,) => {
+
+
+
+
+  return `/api/b2b/business-profiles/${tenantId}/fleet-assets`
+}
+
+/**
+ * @summary Add a private fleet asset to a verified business tenant
+ */
+export const createTenantFleetAsset = async (tenantId: number,
+    fleetAssetInput: FleetAssetInput, options?: Parameters<typeof customFetch>[1]): Promise<FleetAsset> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<FleetAsset>(getCreateTenantFleetAssetUrl(tenantId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(fleetAssetInput)
+  }
+);}
+
+
+
+
+
+export const getCreateTenantFleetAssetMutationKey = () => ['createTenantFleetAsset'] as const;
+
+export const getCreateTenantFleetAssetMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTenantFleetAsset>>, TError,CreateTenantFleetAssetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTenantFleetAsset>>, TError,CreateTenantFleetAssetMutationVariables, TContext> => {
+
+const mutationKey = getCreateTenantFleetAssetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTenantFleetAsset>>, CreateTenantFleetAssetMutationVariables> = (props) => {
+          const {tenantId,data} = props ?? {};
+
+          return  createTenantFleetAsset(tenantId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTenantFleetAssetMutationResult = NonNullable<Awaited<ReturnType<typeof createTenantFleetAsset>>>
+    export type CreateTenantFleetAssetMutationBody = BodyType<FleetAssetInput>
+    export type CreateTenantFleetAssetMutationError = ErrorType<ErrorResponse>
+    export type CreateTenantFleetAssetMutationVariables = {tenantId: number;data: BodyType<FleetAssetInput>}
+
+    /**
+ * @summary Add a private fleet asset to a verified business tenant
+ */
+export const useCreateTenantFleetAsset = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTenantFleetAsset>>, TError,CreateTenantFleetAssetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createTenantFleetAsset>>,
+        TError,
+        CreateTenantFleetAssetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateTenantFleetAssetMutationOptions(options));
+    }
+
+export const getUpdateTenantFleetAssetUrl = (tenantId: number,
+    assetId: number,) => {
+
+
+
+
+  return `/api/b2b/business-profiles/${tenantId}/fleet-assets/${assetId}`
+}
+
+/**
+ * @summary Update a private fleet asset in its verified business tenant
+ */
+export const updateTenantFleetAsset = async (tenantId: number,
+    assetId: number,
+    fleetAssetUpdate: FleetAssetUpdate, options?: Parameters<typeof customFetch>[1]): Promise<FleetAsset> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customFetch<FleetAsset>(getUpdateTenantFleetAssetUrl(tenantId,assetId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(fleetAssetUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateTenantFleetAssetMutationKey = () => ['updateTenantFleetAsset'] as const;
+
+export const getUpdateTenantFleetAssetMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTenantFleetAsset>>, TError,UpdateTenantFleetAssetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTenantFleetAsset>>, TError,UpdateTenantFleetAssetMutationVariables, TContext> => {
+
+const mutationKey = getUpdateTenantFleetAssetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTenantFleetAsset>>, UpdateTenantFleetAssetMutationVariables> = (props) => {
+          const {tenantId,assetId,data} = props ?? {};
+
+          return  updateTenantFleetAsset(tenantId,assetId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTenantFleetAssetMutationResult = NonNullable<Awaited<ReturnType<typeof updateTenantFleetAsset>>>
+    export type UpdateTenantFleetAssetMutationBody = BodyType<FleetAssetUpdate>
+    export type UpdateTenantFleetAssetMutationError = ErrorType<ErrorResponse>
+    export type UpdateTenantFleetAssetMutationVariables = {tenantId: number;assetId: number;data: BodyType<FleetAssetUpdate>}
+
+    /**
+ * @summary Update a private fleet asset in its verified business tenant
+ */
+export const useUpdateTenantFleetAsset = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTenantFleetAsset>>, TError,UpdateTenantFleetAssetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateTenantFleetAsset>>,
+        TError,
+        UpdateTenantFleetAssetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateTenantFleetAssetMutationOptions(options));
     }
 

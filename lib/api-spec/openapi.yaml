@@ -4987,6 +4987,126 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /b2b/business-profiles/{tenantId}/fleet-assets:
+    get:
+      operationId: getTenantFleetAssets
+      tags: [b2b-fleet]
+      summary: List fleet assets for a verified business tenant
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Private fleet assets available to active tenant logistics members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetAssetPage"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Tenant or access not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createTenantFleetAsset
+      tags: [b2b-fleet]
+      summary: Add a private fleet asset to a verified business tenant
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FleetAssetInput"
+      responses:
+        "201":
+          description: Private fleet asset created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetAsset"
+        "400":
+          description: Invalid fleet asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Tenant or access not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Asset code already exists in this tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /b2b/business-profiles/{tenantId}/fleet-assets/{assetId}:
+    patch:
+      operationId: updateTenantFleetAsset
+      tags: [b2b-fleet]
+      summary: Update a private fleet asset in its verified business tenant
+      parameters:
+        - in: path
+          name: tenantId
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - in: path
+          name: assetId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FleetAssetUpdate"
+      responses:
+        "200":
+          description: Private fleet asset updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetAsset"
+        "400":
+          description: Invalid fleet asset update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Tenant, access, or asset not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   parameters:
     TrialPage:
@@ -4998,6 +5118,77 @@ components:
       name: pageSize
       schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
   schemas:
+    FleetAssetStatus:
+      type: string
+      enum: [active, maintenance, inactive]
+    FleetAssetInput:
+      type: object
+      additionalProperties: false
+      required: [assetCode, assetType]
+      properties:
+        assetCode: { type: string, minLength: 2, maxLength: 32 }
+        assetType: { type: string, minLength: 2, maxLength: 80 }
+        registrationReference: { type: [string, 'null'], maxLength: 120 }
+        makeModel: { type: [string, 'null'], maxLength: 120 }
+        registeredCountry: { type: [string, 'null'], minLength: 2, maxLength: 3 }
+        payloadCapacityKg: { type: [number, 'null'], minimum: 0 }
+        volumeCapacityM3: { type: [number, 'null'], minimum: 0 }
+        notes: { type: [string, 'null'], maxLength: 2000 }
+    FleetAssetUpdate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+        assetCode: { type: string, minLength: 2, maxLength: 32 }
+        assetType: { type: string, minLength: 2, maxLength: 80 }
+        registrationReference: { type: [string, 'null'], maxLength: 120 }
+        makeModel: { type: [string, 'null'], maxLength: 120 }
+        registeredCountry: { type: [string, 'null'], minLength: 2, maxLength: 3 }
+        payloadCapacityKg: { type: [number, 'null'], minimum: 0 }
+        volumeCapacityM3: { type: [number, 'null'], minimum: 0 }
+        status: { $ref: "#/components/schemas/FleetAssetStatus" }
+        notes: { type: [string, 'null'], maxLength: 2000 }
+    FleetAsset:
+      type: object
+      required:
+        - id
+        - tenantId
+        - assetCode
+        - assetType
+        - registrationReference
+        - makeModel
+        - registeredCountry
+        - payloadCapacityKg
+        - volumeCapacityM3
+        - status
+        - notes
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: integer }
+        tenantId: { type: integer }
+        assetCode: { type: string }
+        assetType: { type: string }
+        registrationReference: { type: [string, 'null'] }
+        makeModel: { type: [string, 'null'] }
+        registeredCountry: { type: [string, 'null'] }
+        payloadCapacityKg: { type: [number, 'null'] }
+        volumeCapacityM3: { type: [number, 'null'] }
+        status: { $ref: "#/components/schemas/FleetAssetStatus" }
+        notes: { type: [string, 'null'] }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    FleetAssetPage:
+      type: object
+      required: [items, truncated]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FleetAsset" }
+        truncated: { type: boolean }
     GmailIntakeRule:
       type: object
       required: [kind, value]
