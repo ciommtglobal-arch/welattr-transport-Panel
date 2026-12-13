@@ -11,8 +11,11 @@ from telegram import Update
 from telegram.error import TelegramError
 from telegram.ext import Application, CommandHandler, ContextTypes
 
+from pilot_report import DEFAULT_SUMMARY_PATH, get_pilot_report_text
+
 logger = logging.getLogger("mmt-telegram-pilot")
 PILOT_REFERENCE = "UKR-MERSİN-NARENCİYE-001"
+PILOT_REPORT_ENABLED_ENV = "TELEGRAM_PILOT_REPORT_ENABLED"
 
 
 class PilotConfig(Protocol):
@@ -20,17 +23,24 @@ class PilotConfig(Protocol):
     contact_admin_ids: frozenset[int]
 
 
-async def pilot_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+def _is_authorized_private_update(
+    update: Update, context: ContextTypes.DEFAULT_TYPE,
+) -> bool:
     chat = update.effective_chat
     user = update.effective_user
     message = update.effective_message
     allowed = context.bot_data.get("pilot_allowed_users", frozenset())
-    if (
-        chat is None or user is None or message is None
-        or chat.type != "private" or chat.id != user.id
-        or user.id not in allowed
-    ):
+    return bool(
+        chat is not None and user is not None and message is not None
+        and chat.type == "private" and chat.id == user.id
+        and user.id in allowed
+    )
+
+
+async def pilot_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not _is_authorized_private_update(update, context):
         return
+    message = update.effective_message
     await message.reply_text(
         "MMT GLOBAL — ÖZEL TEST PİLOTU\n\n"
         f"Dosya: {PILOT_REFERENCE}\n"
@@ -49,6 +59,18 @@ async def pilot_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     )
 
 
+async def pilot_report_command(
+    update: Update, context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    if not _is_authorized_private_update(update, context):
+        return
+    message = update.effective_message
+    enabled = os.getenv(PILOT_REPORT_ENABLED_ENV, "").strip().lower() == "true"
+    await message.reply_text(
+        get_pilot_report_text(enabled=enabled, path=DEFAULT_SUMMARY_PATH)
+    )
+
+
 async def safe_error(_update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     # Provider error strings can contain token-bearing request URLs.
     logger.warning("Pilot command failed (%s).", type(context.error).__name__)
@@ -62,6 +84,7 @@ def build_pilot_application(config: PilotConfig) -> Application:
     application = Application.builder().token(config.token).build()
     application.bot_data["pilot_allowed_users"] = config.contact_admin_ids
     application.add_handler(CommandHandler(["start", "help", "pilot"], pilot_command))
+    application.add_handler(CommandHandler("pilotrapor", pilot_report_command))
     application.add_error_handler(safe_error)
     return application
 

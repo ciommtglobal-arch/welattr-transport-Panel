@@ -6,10 +6,13 @@ from unittest.mock import AsyncMock, patch
 
 from telegram.ext import CommandHandler
 
+from pilot_report import REPORT_DISABLED
 from pilot_mode import (
+    DEFAULT_SUMMARY_PATH,
     PILOT_REFERENCE,
     build_pilot_application,
     pilot_command,
+    pilot_report_command,
     run_pilot,
     safe_error,
 )
@@ -59,9 +62,59 @@ class PilotTests(unittest.IsolatedAsyncioTestCase):
             application = build_pilot_application(TEST_CONFIG)
         handlers = [handler for group in application.handlers.values() for handler in group]
         self.assertTrue(all(isinstance(handler, CommandHandler) for handler in handlers))
-        self.assertEqual(len(handlers), 1)
-        self.assertEqual(handlers[0].commands, frozenset({"start", "help", "pilot"}))
+        self.assertEqual(len(handlers), 2)
+        commands = {handler.commands for handler in handlers}
+        self.assertEqual(
+            commands,
+            {
+                frozenset({"start", "help", "pilot"}),
+                frozenset({"pilotrapor"}),
+            },
+        )
         self.assertIsNone(application.post_init)
+
+    async def test_report_command_uses_the_same_private_allowlist_gate(self):
+        cases = (
+            event(user_id=71002),
+            event(chat_type="group"),
+            event(chat_id=71002),
+        )
+        for update in cases:
+            with patch("pilot_mode.get_pilot_report_text") as render:
+                await pilot_report_command(
+                    update,
+                    SimpleNamespace(bot_data={"pilot_allowed_users": frozenset({71001})}),
+                )
+            update.effective_message.reply_text.assert_not_awaited()
+            render.assert_not_called()
+
+    async def test_report_command_is_disabled_when_feature_flag_is_absent(self):
+        update = event()
+        context = SimpleNamespace(bot_data={"pilot_allowed_users": frozenset({71001})})
+        with patch.dict(os.environ, {}, clear=True):
+            await pilot_report_command(update, context)
+        update.effective_message.reply_text.assert_awaited_once_with(REPORT_DISABLED)
+
+    async def test_report_command_uses_summary_only_when_flag_is_enabled(self):
+        update = event()
+        context = SimpleNamespace(bot_data={"pilot_allowed_users": frozenset({71001})})
+        with (
+            patch.dict(os.environ, {"TELEGRAM_PILOT_REPORT_ENABLED": "true"}, clear=True),
+            patch("pilot_mode.get_pilot_report_text", return_value="dated local report") as render,
+        ):
+            await pilot_report_command(update, context)
+        render.assert_called_once_with(enabled=True, path=DEFAULT_SUMMARY_PATH)
+        update.effective_message.reply_text.assert_awaited_once_with("dated local report")
+
+    async def test_existing_pilot_response_is_unchanged(self):
+        update = event()
+        context = SimpleNamespace(bot_data={"pilot_allowed_users": frozenset({71001})})
+        await pilot_command(update, context)
+        text = update.effective_message.reply_text.await_args.args[0]
+        self.assertIn("MMT GLOBAL — ÖZEL TEST PİLOTU", text)
+        self.assertIn(PILOT_REFERENCE, text)
+        self.assertIn("veritabanını okumaz veya değiştirmez", text)
+        self.assertIn("/staff/test-lojistik", text)
 
     def test_no_recipients_fails_closed(self):
         with patch.dict(os.environ, {}, clear=True):

@@ -69,10 +69,29 @@ modunda çalıştırır. Ayrı bot, sunucu veya veritabanı oluşturulmaz.
   botun grup yayını/moderasyon davranışına geri döndürür; ayrı onay olmadan
   kapatmayın veya normal çalışma modunu etkinleştirmeyin.
 
+### Yerel pilot raporu
+
+- `/pilotrapor` yalnız aynı izinli özel sohbet kapısından sonra yanıt verir.
+- `TELEGRAM_PILOT_REPORT_ENABLED=true` verilmedikçe özellik kapalıdır.
+- Etkin olduğunda yalnız `pilot_report_summary.json` içindeki CIO inceleme
+  tarihi, geçerlilik sonu ve hassas olmayan maddeleri okur. Dosya yoksa, tarihi
+  gelecekteyse, süresi geçmişse, yinelenen/geçersiz veya hassas içerik taşıyorsa
+  özet gösterilmez.
+- `reviewed_by: "CIO"` alanı kriptografik imza değildir. Metin denetimi bilinen
+  e-posta, bağlantı, kullanıcı adı, uzun numara ve secret biçimlerini reddeder;
+  tüm hassas verileri otomatik saptadığını garanti etmez. Özeti CIO ayrıca
+  gözden geçirmeli ve hassas olmayan içerikle sınırlamalıdır.
+- Bu yerel özet canlı durum, Linear/Gmail/Gemini/Neon bağlantısı veya görev
+  kaydı doğrulaması değildir. Komut veritabanı okumaz ve kendiliğinden mesaj
+  göndermez; yanıt yalnız izinli kullanıcının komutuna verilir.
+- Özet dosyası varsayılan olarak eklenmez; CIO tarafından gözden geçirilmiş
+  içerik olmadığı için rapor kapalı ve özet yok durumunda kalır.
+
 İzole güvenlik testleri (gerçek Telegram isteği veya veri kaydı yok):
 
 ```bash
 python3 -m unittest discover -s telegram-bot -p 'test_pilot_mode.py' -v
+python3 -m unittest discover -s telegram-bot -p 'test_pilot_report.py' -v
 ```
 
 ## İlan şablonu
