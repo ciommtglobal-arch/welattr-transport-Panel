@@ -1,6 +1,6 @@
 # MMT Global | MMT Connect — görev panosu
 
-**Güncelleme:** 2026-11-23
+**Güncelleme:** 2026-12-13
 
 **Program durumu:** Devam ediyor; aşağıdaki planlama maddeleri ve tarihli çalışma geçmişi birlikte okunur.
 
@@ -199,3 +199,12 @@ Bu bölüm, proje geçmişi ve sohbetler arası devir için **tek güncel kayıt
 - **Onay durumu:** Yalnız salt-okunur yerel inceleme yapıldı. Bu kayıt hesap bağlantısı, provider çağrısı, dış veri aktarımı, push/PR, production ayarı veya deploy izni değildir. Ücretli işlem yapılmadı.
 - **Sonraki adım:** CIO, Render sahibi olarak yalnız ilgili web/API servislerinin depo, dal ve son commit SHA bilgisini kendi oturumunda doğrulasın; secret değerlerini paylaşmasın. Clerk instance/proxy eşleşmesi bu kanıtlar olmadan kapalı kalır.
 - **G01 yedek koruması:** CIO, `MMT-HOLDING-BACKUP.bundle` dosyasını yerinde tutup checkpoint’lerde kaydetmeme seçeneğini seçti. Yalnız kök dosya yolu `.gitignore` içine eklendi; dosya silinmedi, taşınmadı veya içeriği okunmadı. Bu kopya checkpoint dışındadır ve rollback sırasında kaybolabilir; ayrı kullanıcı kontrollü kopya henüz doğrulanmadı.
+
+### 2026-12-13 — #176/#177 yerel kabul kontrolleri
+
+- **Görev durumu:** #176 MMT Connect Entegrasyon İzleme görev kaydında Active; #177 Özel Pilot Rapor Komutu Merged. Bu durumlar GitHub `main` veya production yayın kanıtı değildir.
+- **#176 test kanıtı:** `pnpm --filter @workspace/mmt-global-website run typecheck` geçti. Mevcut API Vitest runner'ı ve MMT Global Vite config'iyle `src/lib/cio-integration-monitoring.test.ts` çalıştı: **1 dosya, 4 test geçti**. Önceki `staff-access.test.ts` sonucu **18/18** idi; bu turda tekrarlanmadı. Yeni kod değişikliği yapılmadı.
+- **#177 test kanıtı:** `cd telegram-bot && python3 -m unittest -v test_pilot_mode test_pilot_report` — **21 test geçti**. Bu testler yerel mock/temporary file kullanır; Telegram ağına gerçek mesaj göndermez. Özel allowlist, kapalı varsayılan bayrak, tarih/sensitiflik/duplicate-summary kuralları ve mevcut komut handler kaydı test edildi. `/start` ve `/help` ayrı ayrı Telegram update olarak dispatch edilmedi; ortak `start/help/pilot` handler kaydı ve mevcut `/pilot` yanıtı denetlendi.
+- **Mobil sınır:** 402×874 önizlemede `/staff/yonetim-paneli` oturumsuz giriş ekranı açıldı. Kurucu girişini aşma denenmedi; imzalı CIO panelinin mobil görünümü görsel olarak doğrulanmadı. Ekran görüntüsü sırasında Vite websocket uyarıları kaydedildi; gerçek panel görünümüne erişim sağlamadı.
+- **Özet ve yayın sınırı:** `telegram-bot/pilot_report_summary.json` bulunmadı; komut bu durumda özet olmadığını açıkça bildirir. Replit Free Mode/hesap maliyeti doğrulanmadı. Paket kurulumu, DB/secret değişikliği, gerçek mesaj, ödeme, push, merge veya deploy yapılmadı.
+- **Sonraki adım:** Yalnız gerçek CIO oturumunda mobil görünüm doğrulanabilir; bu kontroller task durumunu değiştirmedi ve #176 Active kalır.
