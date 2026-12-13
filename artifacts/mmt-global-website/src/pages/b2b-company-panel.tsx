@@ -1,6 +1,8 @@
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { useAuth, useClerk, useUser } from "@clerk/react";
 import { Link } from "wouter";
+import { useI18n } from "@/lib/i18n";
+import { getFleetCopy } from "@/lib/fleet-copy";
 import {
   ArrowLeft,
   AlertTriangle,
@@ -23,6 +25,7 @@ import {
   Send,
   Share2,
   ShieldCheck,
+  Truck,
   Users,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -160,6 +163,8 @@ function CompanyPanelContent({
   profile: B2BBusinessProfile;
   userId: string | null;
 }) {
+  const { locale } = useI18n();
+  const fleetCopy = getFleetCopy(locale);
   const queryClient = useQueryClient();
   const membersQuery = useGetMyB2BCompanyMembers();
   const requestsQuery = useGetMyB2BCompanyRequests();
@@ -252,6 +257,14 @@ function CompanyPanelContent({
             </span>
           </Link>
           <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/staff/lojistik-filo"
+              className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-foreground/55 hover:text-primary"
+              data-testid="link-company-fleet"
+            >
+              <Truck size={15} aria-hidden="true" />
+              {fleetCopy.title}
+            </Link>
             <Link
               href="/b2b-agi"
               className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-foreground/55 hover:text-primary"

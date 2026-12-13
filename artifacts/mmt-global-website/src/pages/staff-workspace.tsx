@@ -16,6 +16,7 @@ import { ArrowUpRight, Bot, BriefcaseBusiness, Building2, ChevronLeft, ChevronRi
 import { Link, Redirect } from "wouter";
 import "@/styles/mmt-corporate.css";
 import { useI18n } from "@/lib/i18n";
+import { getFleetCopy } from "@/lib/fleet-copy";
 import { maskSensitiveText } from "@/lib/cio-integration-monitoring";
 import { FounderTrialCandidates } from "@/pages/staff-trial";
 import { CorporateFollowUp } from "@/components/corporate-follow-up";
@@ -113,7 +114,7 @@ export function StaffWorkspaceRedirect() {
 
 export function FounderDashboard() {
   const { isLoaded, isSignedIn, userId } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const access = useGetStaffAccess({ query: { queryKey: [...getGetStaffAccessQueryKey(), userId], enabled: isLoaded && Boolean(isSignedIn && userId), refetchOnMount: "always" } });
   if (!isLoaded) return <AccessLoading />;
   if (!isSignedIn) return <Redirect to="/staff/giris" />;
@@ -123,8 +124,10 @@ export function FounderDashboard() {
   if (access.isError || !access.data) return <StaffAccessUnavailable retry={() => void access.refetch()} />;
   if (access.data.role !== "founder") return <AccessDenied founderCheck />;
 
+  const fleetCopy = getFleetCopy(locale);
   const routes = [
     { title: t("founder_logistics"), description: t("founder_logistics_desc"), href: "/staff/lojistik-operasyon", icon: Truck },
+    { title: t("founder_fleet"), description: fleetCopy.dashboardDescription, href: "/staff/lojistik-filo", icon: Truck },
     { title: t("founder_pool"), description: t("founder_pool_desc"), href: "/staff/lojistik-havuzu", icon: Layers },
     { title: t("founder_listings"), description: t("founder_listings_desc"), href: "/staff/lojistik-ilanlari", icon: BriefcaseBusiness },
     { title: t("founder_customer_portal"), description: t("founder_customer_portal_desc"), href: "/lojistik", icon: Globe },
@@ -142,7 +145,6 @@ export function FounderDashboard() {
     { key: "finance", title: t("founder_finance"), description: t("founder_finance_desc"), icon: Wallet },
     { key: "contracts", title: t("founder_contracts"), description: t("founder_contracts_desc"), icon: FileSignature },
     { key: "investments", title: t("founder_investments"), description: t("founder_investments_desc"), icon: Wallet },
-    { key: "fleet", title: t("founder_fleet"), description: t("founder_fleet_desc"), icon: Truck },
     { key: "store", title: t("founder_store"), description: t("founder_store_desc"), icon: BriefcaseBusiness },
     { key: "technology", title: t("founder_technology"), description: t("founder_technology_desc"), icon: CircleHelp },
     { key: "legal", title: t("founder_legal"), description: t("founder_legal_desc"), icon: FileSignature },

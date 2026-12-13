@@ -7,6 +7,7 @@ import { getLocaleCopy, normalizeLocale } from "../src/lib/locale-copy";
 import additionalLocales from "../src/lib/additional-locales.json";
 import { founderSupplementalTranslations } from "../src/lib/founder-supplemental-i18n";
 import { nexusCopy } from "../src/lib/nexus-copy";
+import { getFleetCopy } from "../src/lib/fleet-copy";
 
 const files = [
   "lib/i18n.tsx", "pages/corporate-home.tsx", "pages/home.tsx",
@@ -130,4 +131,18 @@ for (const locale of expectedLocales) {
   assert.ok(Object.values(nexusCopy[locale]).every((value) => value.trim()), `${locale}: nonempty Nexus copy`);
 }
 assert.ok(Object.values(nexusCopy.ckb).some((value) => /[\u0600-\u06FF]/.test(value)));
-console.log(`MMT locales: ${checkedCopies} translated-copy dictionaries; 391 KU/UA strings; 7 complete founder locale maps; placeholders and route preservation passed.`);
+const fleetCopyKeys = Object.keys(getFleetCopy("en")).sort();
+for (const locale of expectedLocales as Array<"tr" | "en" | "ar" | "ru" | "ku" | "uk" | "ckb">) {
+  const copy = getFleetCopy(locale);
+  assert.deepEqual(Object.keys(copy).sort(), fleetCopyKeys, `${locale}: fleet UI key coverage`);
+  assert.ok(Object.values(copy).every((value) => value.trim()), `${locale}: nonempty fleet UI copy`);
+}
+assert.ok(Object.values(getFleetCopy("ckb")).some((value) => /[\u0600-\u06FF]/.test(value)));
+assert.doesNotMatch(getFleetCopy("ku").title, /[\u0600-\u06FF]/);
+assert.match(appSource, /path="\/staff\/lojistik-filo"/);
+const fleetPageSource = readFileSync(fileURLToPath(new URL("../src/pages/staff-fleet-assets.tsx", import.meta.url)), "utf8");
+assert.match(fleetPageSource, /useGetFleetTenants/);
+assert.match(fleetPageSource, /useGetTenantFleetAssets/);
+assert.match(fleetPageSource, /useCreateTenantFleetAsset/);
+assert.match(fleetPageSource, /useUpdateTenantFleetAsset/);
+console.log(`MMT locales: ${checkedCopies} translated-copy dictionaries; 391 KU/UA strings; 7 complete founder/fleet locale maps; placeholders, RTL/LTR, and routes passed.`);

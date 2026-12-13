@@ -16,6 +16,8 @@ import {
 import { CarrierForm, RequestForm } from "@/components/logistics-ops/forms";
 import { LogisticsLanguageNotice } from "@/components/logistics-ops/language-notice";
 import { CarrierCard, RequestDetail } from "@/components/logistics-ops/panels";
+import { useI18n } from "@/lib/i18n";
+import { getFleetCopy } from "@/lib/fleet-copy";
 
 const noAuthRetry = (count: number, error: unknown) => {
   const kind = classifyError(error);
@@ -98,6 +100,8 @@ export default function StaffLogisticsOperations() {
 type Tab = "requests" | "carriers" | "capture";
 
 function Workspace({ data, fetching, updatedAt, refetch }: { data: LogisticsOperationsResponse; fetching: boolean; updatedAt: number; refetch: () => void }) {
+  const { locale } = useI18n();
+  const fleetCopy = getFleetCopy(locale);
   const [tab, setTab] = useState<Tab>("requests");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -152,6 +156,7 @@ function Workspace({ data, fetching, updatedAt, refetch }: { data: LogisticsOper
           <p className="mt-2 max-w-2xl text-sm text-foreground/55">Kendi müşterilerinizden aldığınız talepleri ve taşıyıcı başvurularını elle kaydedin, değerlendirin ve sevkiyatı adım adım izleyin.</p>
         </div>
         <div className="flex flex-wrap items-center gap-4 self-start md:self-auto">
+        <Link href="/staff/lojistik-filo" className="font-mono text-[10px] uppercase tracking-[0.14em] text-primary hover:underline" data-testid="link-logistics-fleet">{fleetCopy.title}</Link>
         <Link href="/staff/lojistik-havuzu" className="font-mono text-[10px] uppercase tracking-[0.14em] text-primary hover:underline" data-testid="link-logistics-pool">Fırsat havuzu ve eşleşmeler</Link>
         <button type="button" onClick={refetch} className="flex items-center gap-2 self-start font-mono text-[10px] uppercase tracking-[0.14em] text-foreground/45 hover:text-primary md:self-auto" data-testid="button-refresh">
           <RefreshCw size={12} className={fetching ? "animate-spin" : ""} />{fetching ? "Yenileniyor" : `Son güncelleme ${new Date(updatedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`}
