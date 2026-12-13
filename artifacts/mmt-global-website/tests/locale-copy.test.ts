@@ -6,6 +6,7 @@ import ts from "typescript";
 import { getLocaleCopy, normalizeLocale } from "../src/lib/locale-copy";
 import additionalLocales from "../src/lib/additional-locales.json";
 import { founderSupplementalTranslations } from "../src/lib/founder-supplemental-i18n";
+import { nexusCopy } from "../src/lib/nexus-copy";
 
 const files = [
   "lib/i18n.tsx", "pages/corporate-home.tsx", "pages/home.tsx",
@@ -101,6 +102,10 @@ assert.throws(() => getLocaleCopy({ en: { label: "UNTRANSLATED TEST LABEL" }, tr
 const expectedLocales = ["tr", "en", "ar", "ru", "ku", "uk", "ckb"];
 const appSource = readFileSync(fileURLToPath(new URL("../src/App.tsx", import.meta.url)), "utf8");
 assert.match(appSource, /locale === "ckb" \? clerkLocalizations\.en : clerkLocalizations\[locale\]/);
+const i18nSource = readFileSync(fileURLToPath(new URL("../src/lib/i18n.tsx", import.meta.url)), "utf8");
+assert.match(i18nSource, /document\.documentElement\.dir = locale === "ar" \|\| locale === "ckb" \? "rtl" : "ltr"/);
+const constructionShopSource = readFileSync(fileURLToPath(new URL("../src/lib/construction-shop.tsx", import.meta.url)), "utf8");
+assert.match(constructionShopSource, /locale === "ar" \|\| locale === "ckb" \? "rtl" : "ltr"/);
 const directFounderCopies = readLocaleMap("lib/i18n.tsx", "founderTranslations");
 assert.deepEqual([...directFounderCopies.keys()].sort(), [...expectedLocales].sort());
 const founderKeys = [...directFounderCopies.get("en")!.keys()].sort();
@@ -109,6 +114,8 @@ for (const locale of expectedLocales) {
   assert.deepEqual([...translations.keys()].sort(), founderKeys, `${locale}: founder UI key coverage`);
   assert.ok([...translations.values()].every((value) => value.trim()), `${locale}: nonempty founder UI copy`);
 }
+assert.ok([...directFounderCopies.get("ckb")!.values()].some((value) => /[\u0600-\u06FF]/.test(value)));
+assert.ok([...directFounderCopies.get("ckb")!.values()].every((value) => !value.includes("\uFFFD")));
 
 const supplementalKeys = Object.keys(founderSupplementalTranslations.en).sort();
 assert.deepEqual(Object.keys(founderSupplementalTranslations).sort(), [...expectedLocales].sort());
@@ -116,4 +123,11 @@ for (const locale of expectedLocales) {
   assert.deepEqual(Object.keys(founderSupplementalTranslations[locale]).sort(), supplementalKeys, `${locale}: supplemental UI key coverage`);
   assert.ok(Object.values(founderSupplementalTranslations[locale]).every((value) => value.trim()), `${locale}: nonempty supplemental UI copy`);
 }
+assert.ok(Object.values(founderSupplementalTranslations.ckb).some((value) => /[\u0600-\u06FF]/.test(value)));
+const nexusKeys = Object.keys(nexusCopy.en).sort();
+for (const locale of expectedLocales) {
+  assert.deepEqual(Object.keys(nexusCopy[locale]).sort(), nexusKeys, `${locale}: Nexus copy key coverage`);
+  assert.ok(Object.values(nexusCopy[locale]).every((value) => value.trim()), `${locale}: nonempty Nexus copy`);
+}
+assert.ok(Object.values(nexusCopy.ckb).some((value) => /[\u0600-\u06FF]/.test(value)));
 console.log(`MMT locales: ${checkedCopies} translated-copy dictionaries; 391 KU/UA strings; 7 complete founder locale maps; placeholders and route preservation passed.`);

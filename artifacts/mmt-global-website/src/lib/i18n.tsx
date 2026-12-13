@@ -488,6 +488,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_scope_desc: "Kurucu yetkisi yalnızca sunucu tarafından doğrulanır. Bu ekran yeni izin, karar veya işlem sağlamaz.",
     founder_nav: "Kurucu çalışma alanı",
     founder_language: "Dil",
+    founder_sorani_note: "Soranî çevirisi CIO merkezinde hazır; diğer sayfalardaki çevrilmemiş metinler İngilizce görünür.",
   },
   en: {
     founder_overview: "Overview",
@@ -540,6 +541,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_scope_desc: "Founder access is verified by the server only. This screen grants no new permission, decision, or action.",
     founder_nav: "Founder workspace",
     founder_language: "Language",
+    founder_sorani_note: "Sorani is available on the CIO center; untranslated text on other pages appears in English.",
   },
   ar: {
     founder_overview: "نظرة عامة",
@@ -592,6 +594,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_scope_desc: "يتحقق الخادم وحده من صلاحية المؤسس. لا تمنح هذه الشاشة صلاحية أو قراراً أو إجراءً جديداً.",
     founder_nav: "مساحة عمل المؤسس",
     founder_language: "اللغة",
+    founder_sorani_note: "ترجمة السوراني متاحة في مركز CIO؛ وتظهر النصوص غير المترجمة في الصفحات الأخرى بالإنجليزية.",
   },
   ru: {
     founder_overview: "Обзор",
@@ -644,6 +647,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_scope_desc: "Доступ основателя проверяется только сервером. Экран не предоставляет новых прав, решений или действий.",
     founder_nav: "Рабочее пространство основателя",
     founder_language: "Язык",
+    founder_sorani_note: "Сорани доступен в центре CIO; непереведённый текст на других страницах отображается на английском.",
   },
   ku: {
     founder_overview: "Dîtina giştî",
@@ -696,6 +700,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_scope_desc: "Gihîştina damezrîner tenê ji aliyê serverê ve tê piştrastkirin. Ev ekran destûr, biryar an çalakiyeke nû nade.",
     founder_nav: "Qada xebatê ya damezrîner",
     founder_language: "Ziman",
+    founder_sorani_note: "Wergera Soranî li navenda CIO amade ye; nivîsên nehatine wergerandin li rûpelên din bi English xuya dibin.",
   },
   uk: {
     founder_overview: "Огляд",
@@ -748,6 +753,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_scope_desc: "Доступ засновника перевіряє лише сервер. Екран не надає нових прав, рішень чи дій.",
     founder_nav: "Робочий простір засновника",
     founder_language: "Мова",
+    founder_sorani_note: "Сорані доступна в центрі CIO; неперекладений текст на інших сторінках відображається англійською.",
   },
   ckb: {
     founder_overview: "پوختە",
@@ -800,7 +806,6 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_scope_desc: "تەنها سێرڤەر دەسەڵاتی دامەزرێنەر پشتڕاست دەکاتەوە. ئەم پەڕەیە مۆڵەت، بڕیار یان کردارێکی نوێ نادات.",
     founder_nav: "شوێنی کاری دامەزرێنەر",
     founder_language: "زمان",
-    language: "زمان",
     founder_sorani_note: "وەرگێڕانی سۆرانی بۆ ناوەندی CIO ئامادەیە؛ لە پەڕەکانی تر دەقی وەرنەگێڕدراو بە ئینگلیزی دەردەکەوێت.",
   },
 };
