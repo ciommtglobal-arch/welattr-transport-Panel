@@ -56,3 +56,4 @@
 - [Market ingestion scope](market-ingestion-boundary.md) — Consent-controlled structured ingestion first; installing a route does not activate a market source.
 - [Ortak AI masası yetkisi](shared-ai-desk-authority.md) — Replit kodlayıp doğrular, ChatGPT bağlı platformları koordine eder; ücret belirsizse durulur ve CIO gerçek işlemleri onaylar.
 - [Resmî tebligat ve imza sınırı](official-notice-boundaries.md) — Bildirim asıl belge değildir; süre adayını ayır, bağlayıcı işlemde geçerli CIO imzası olmadan dur.
+- [MMT Global holding vision](mmt-global-holding-vision.md) — MMT Connect is the corporate holding center; WelatTR remains a separate education, production, trade, and employment ecosystem.

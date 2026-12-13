@@ -12,9 +12,11 @@ import {
   useGetStaffTrialTasks,
   useGetCioTaskBoard,
 } from "@workspace/api-client-react";
-import { ChevronLeft, ChevronRight, ClipboardCheck, FileText, MapPinned, RefreshCw, Truck, UsersRound } from "lucide-react";
+import { ArrowUpRight, Bot, BriefcaseBusiness, Building2, ChevronLeft, ChevronRight, CircleHelp, FileSignature, FileText, MessagesSquare, Radio, RefreshCw, ShieldCheck, Truck, Wallet } from "lucide-react";
 import { Link, Redirect } from "wouter";
 import "@/styles/mmt-corporate.css";
+import { useI18n } from "@/lib/i18n";
+import { maskSensitiveText } from "@/lib/cio-integration-monitoring";
 import { FounderTrialCandidates } from "@/pages/staff-trial";
 import { CorporateFollowUp } from "@/components/corporate-follow-up";
 import { GmailIntake } from "@/components/gmail-intake";
@@ -22,6 +24,7 @@ import { OfficialNotices } from "@/components/official-notices";
 import { ManagementFlow } from "@/components/mmt-management-flow";
 import { ManualGeminiReview } from "@/components/manual-gemini-review";
 import { CioControlCenter } from "@/components/cio-control-center";
+import { CioIntegrationMonitoring } from "@/components/cio-control-center";
 import { projectCioTaskBoard } from "@/lib/cio-task-board";
 
 function AccessLoading() {
@@ -108,53 +111,9 @@ export function StaffWorkspaceRedirect() {
   return <Redirect to={access.data.workspace} />;
 }
 
-const founderPanels = [
-  {
-    title: "Lojistik operasyon",
-    icon: Truck,
-    text: "Yük talepleri, taşıyıcı değerlendirmesi, teklifler ve sevkiyat takibi. Kayıtlar manueldir; mesaj, sözleşme veya ödeme işlemi yapılmaz.",
-    href: "/staff/lojistik-operasyon",
-    link: "Operasyon masasını aç",
-  },
-  {
-    title: "Çelik Kubbe / MMT Nexus",
-    icon: ClipboardCheck,
-    text: "Shopify kaynaklı rezervasyon ve finansman ilgi kayıtlarının denetimi. Canlı sipariş akışı, otomatik onay veya para aktarımı sunmaz.",
-    href: "/staff/nexus-denetim",
-    link: "Denetim masasını aç",
-  },
-  {
-    title: "Bekleyen kararlar ve onaylar",
-    icon: ClipboardCheck,
-    text: "Bu görünümde canlı onay verisi sunulmuyor. Kurucu kapsamındaki gerçek doğrulama araçlarını açın.",
-    href: "/staff/b2b-dogrulamalar",
-    link: "Firma doğrulamalarını aç",
-  },
-  {
-    title: "Devam eden ve geciken işler",
-    icon: FileText,
-    text: "Görev ilerleme raporları, kurucuya özel salt okunur uç noktadan sayfalanarak sunulur.",
-    href: "/staff/yonetim-paneli",
-    link: "Bu görünümde kal",
-  },
-  {
-    title: "Ekip ve bölgeler",
-    icon: UsersRound,
-    text: "Şirket paneli ve ekip atama verileri kurucu allowlist erişimiyle doğrulanmış değildir; burada canlı ekip veya bölge bilgisi bulunmaz.",
-    href: "/staff/yonetim-paneli",
-    link: "Bu görünümde kal",
-  },
-  {
-    title: "Son etkinlikler ve bildirimler",
-    icon: MapPinned,
-    text: "Bu bölüm henüz canlı etkinlik verisi göstermiyor; bildirim veya global kuyruk sunmuyor.",
-    href: "/staff/medya-merkezi",
-    link: "Medya Merkezi'ni aç",
-  },
-];
-
 export function FounderDashboard() {
   const { isLoaded, isSignedIn, userId } = useAuth();
+  const { t } = useI18n();
   const access = useGetStaffAccess({ query: { queryKey: [...getGetStaffAccessQueryKey(), userId], enabled: isLoaded && Boolean(isSignedIn && userId), refetchOnMount: "always" } });
   if (!isLoaded) return <AccessLoading />;
   if (!isSignedIn) return <Redirect to="/staff/giris" />;
@@ -164,57 +123,101 @@ export function FounderDashboard() {
   if (access.isError || !access.data) return <StaffAccessUnavailable retry={() => void access.refetch()} />;
   if (access.data.role !== "founder") return <AccessDenied founderCheck />;
 
+  const routes = [
+    { title: t("founder_logistics"), description: t("founder_logistics_desc"), href: "/staff/lojistik-operasyon", icon: Truck },
+    { title: t("founder_listings"), description: t("founder_listings_desc"), href: "/staff/lojistik-ilanlari", icon: BriefcaseBusiness },
+    { title: t("founder_nexus"), description: t("founder_nexus_desc"), href: "/staff/nexus-denetim", icon: ShieldCheck },
+    { title: t("founder_approvals"), description: t("founder_approvals_desc"), href: "/staff/b2b-dogrulamalar", icon: Building2 },
+    { title: t("founder_construction"), description: t("founder_construction_desc"), href: "/staff/insaat-teklifleri", icon: FileText },
+    { title: t("founder_media"), description: t("founder_media_desc"), href: "/staff/medya-merkezi", icon: Radio },
+    { title: t("founder_ai"), description: t("founder_ai_desc"), href: "/staff/gemini", icon: Bot },
+  ];
+  const unavailable = [
+    { title: t("founder_company"), description: t("founder_company_desc"), icon: Building2 },
+    { title: t("founder_global_structure"), description: t("founder_global_structure_desc"), icon: BriefcaseBusiness },
+    { title: t("founder_trade"), description: t("founder_trade_desc"), icon: Building2 },
+    { title: t("founder_finance"), description: t("founder_finance_desc"), icon: Wallet },
+    { title: t("founder_contracts"), description: t("founder_contracts_desc"), icon: FileSignature },
+    { title: t("founder_investments"), description: t("founder_investments_desc"), icon: Wallet },
+    { title: t("founder_communications"), description: t("founder_communications_desc"), icon: MessagesSquare },
+    { title: t("founder_channels"), description: t("founder_channels_desc"), icon: Radio },
+    { title: t("founder_board"), description: t("founder_board_dev"), icon: CircleHelp },
+  ];
+
   return (
-    <main className="mmt-management-page">
+    <main className="mmt-management-page mmt-founder" data-testid="founder-workspace">
       <div className="mmt-management-shell">
         <header className="mmt-management-topbar">
           <Link href="/" className="mmt-brand">MMT <span>GLOBAL</span></Link>
-          <nav className="mmt-management-nav" aria-label="Kurucu çalışma alanı">
-            <Link href="/staff/yonetim-paneli" aria-current="page">Genel bakış</Link>
-            {import.meta.env.DEV && <a href="#cio-kontrol-merkezi">CIO kontrol merkezi</a>}
-            <Link href="/staff/b2b-dogrulamalar">Firma doğrulaması</Link>
-            <Link href="/staff/medya-merkezi">Medya Merkezi</Link>
-            <Link href="/staff/insaat-teklifleri">İnşaat teklifleri</Link>
-            <Link href="/staff/lojistik-ilanlari">Lojistik İlanları</Link>
-            {import.meta.env.DEV && <a href="#official-notices" data-testid="link-official-notices">Resmî Tebligatlar</a>}
-            {import.meta.env.DEV && <a href="#yonetim-akisi" onClick={() => {
-              const panel = document.querySelector<HTMLDetailsElement>("#yonetim-akisi");
-              if (panel) panel.open = true;
-            }}>Yönetim Akışı</a>}
-            {import.meta.env.DEV ? <Link href="/staff/iletisim-masasi" data-testid="link-communication-desk">İletişim Masası (önizleme)</Link> : null}
-            {import.meta.env.DEV ? <Link href="/staff/iletisim-masasi/simulasyon" data-testid="link-three-agent-simulation">İletişim Masası · yerel üç ajan simülasyonu</Link> : null}
-            {import.meta.env.DEV ? <Link href="/staff/finance-analysis" data-testid="link-finance-analysis">Finans Analizi (kapalı pilot)</Link> : null}
+          <nav className="mmt-management-nav" aria-label={t("founder_nav")} data-testid="founder-navigation">
+            <Link href="/staff/yonetim-paneli" aria-current="page" data-testid="link-founder-overview">{t("founder_overview")}</Link>
+            <Link href="/staff/lojistik-operasyon" data-testid="link-founder-logistics">{t("founder_logistics")}</Link>
+            <Link href="/staff/b2b-dogrulamalar" data-testid="link-founder-verifications">{t("founder_approvals")}</Link>
+            <Link href="/staff/medya-merkezi" data-testid="link-founder-media">{t("founder_media")}</Link>
+            <Link href="/staff/gemini" data-testid="link-founder-gemini">{t("founder_ai")}</Link>
           </nav>
           <UserButton />
         </header>
-        <div className="mmt-management-header">
+        <section className="founder-intro" aria-labelledby="founder-title">
           <div>
-            <p className="mmt-kicker">Kurucu çalışma alanı</p>
-            <h1 className="mmt-management-title">{import.meta.env.DEV ? "MMT Connect · CIO Kontrol Merkezi" : "Yönetim görünümü"}</h1>
-            <p className="mmt-management-sub">{import.meta.env.DEV
-              ? "Proje görevleri, ortak devir kaydı ve mevcut firma raporları. Dış sistem bağlantıları kanıtlanmadıkça doğrulanmış gösterilmez."
-              : "Mevcut araçlara hızlı erişim. Bu özet canlı metrik veya küresel iş kuyruğu sunmaz."}</p>
+            <p className="mmt-kicker">{t("founder_access")}</p>
+            <h1 id="founder-title" className="mmt-management-title">{t("founder_title")}</h1>
+            <p className="mmt-management-sub">{t("founder_subtitle")}</p>
+            <div className="founder-brandline">
+              <p dir="auto" data-testid="text-founder-slogan">{t("founder_slogan")}</p>
+              <span dir="auto" data-testid="text-founder-cio">{t("founder_cio")}</span>
+            </div>
           </div>
-          <span className="mmt-user">Kurucu</span>
-        </div>
+          <div className="founder-ledger" data-testid="text-founder-cockpit-scope">
+            <strong>{t("founder_context")}</strong>
+            <span>{t("founder_scope_desc")}</span>
+          </div>
+        </section>
         {import.meta.env.DEV && <FounderTaskReports key={userId} userId={userId} />}
-        <section className="mt-5" aria-labelledby="founder-operations-title">
-          <h2 id="founder-operations-title" className="mb-3 text-xl font-semibold">Şirket operasyonları</h2>
-          <p className="mmt-management-sub mb-3">Bu ekranların işlemleri ve yetkileri birbirinden ayrıdır. Kartlar ortak kuyruk veya otomatik CIO kararı oluşturmaz.</p>
-          <div className="mmt-dashboard-grid">
-          {founderPanels.map(({ title, icon: Icon, text, href, link }) => (
-            <section className="mmt-panel" key={title}>
-              <h2><Icon size={18} aria-hidden="true" />{title}</h2>
-              <p className="mmt-empty-state">{text}</p>
-              <Link href={href} className="mmt-action-link">{link} <span aria-hidden="true">→</span></Link>
-            </section>
-          ))}
+        <section className="founder-section" id="operations" aria-labelledby="founder-operations-title">
+          <div className="founder-section-heading">
+            <div>
+              <h2 id="founder-operations-title">{t("founder_operations")}</h2>
+              <p>{t("founder_operations_desc")}</p>
+            </div>
+            <span className="mmt-user">{t("founder_access")}</span>
           </div>
+          <div className="founder-route-grid">
+            {routes.map(({ title, description, href, icon: Icon }) => (
+              <Link href={href} className="founder-route-card" key={href} data-testid={`link-founder-operation-${href.split("/").pop()}`}>
+                <Icon size={17} aria-hidden="true" />
+                <span><strong>{title}</strong><small>{description}</small></span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+        </section>
+        <section className="founder-section" aria-labelledby="founder-unavailable-title">
+          <div className="founder-section-heading">
+            <div>
+              <h2 id="founder-unavailable-title">{t("founder_modules")}</h2>
+              <p>{t("founder_modules_desc")}</p>
+            </div>
+          </div>
+          <p className="founder-group-label">{t("founder_unverified")}</p>
+          <div className="founder-route-grid">
+            {unavailable.map(({ title, description, icon: Icon }) => (
+              <article className="founder-route-card founder-unavailable" key={title} data-testid={`status-founder-module-${title.toLocaleLowerCase().replaceAll(" ", "-")}`}>
+                <Icon size={17} aria-hidden="true" />
+                <span><strong>{title}</strong><small>{description}</small><span className="founder-status">{t("founder_unverified")}</span></span>
+                <CircleHelp size={15} aria-hidden="true" />
+              </article>
+            ))}
+          </div>
+          <article className="founder-separation" data-testid="status-welattr-separate">
+            <h3>{t("founder_welattr")}</h3>
+            <p>{t("founder_welattr_desc")} <strong>{t("founder_unverified")}</strong></p>
+          </article>
         </section>
         {!import.meta.env.DEV && <FounderTaskReports key={userId} userId={userId} />}
         {import.meta.env.DEV && <FounderMatchCheck />}
         {import.meta.env.DEV ? <FounderTrialCandidates /> : null}
-        <p className="mmt-note">Erişim, mevcut personel rolü ve kapsamıyla sınırlıdır. Bu sayfa yeni yetki sağlamaz.</p>
+        <p className="mmt-note" data-testid="text-founder-scope-note">{t("founder_scope_desc")}</p>
       </div>
     </main>
   );
@@ -235,6 +238,7 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
 
   return (
     <>
+    {!import.meta.env.DEV && <CioIntegrationMonitoring reportConnection={reports.isPending ? "loading" : reports.isSuccess ? "verified" : "unverified"} />}
     {import.meta.env.DEV && <>
       <FounderProjectBoard userId={userId} reportConnection={reports.isPending ? "loading" : reports.isSuccess ? "verified" : "unverified"} />
       <ManagementFlow />
@@ -262,13 +266,12 @@ function FounderTaskReports({ userId }: { userId: string | null | undefined }) {
               <article key={report.id} className="min-w-0 border border-[var(--line)] bg-[var(--paper)] p-4">
                 <div className="flex flex-col justify-between gap-2 sm:flex-row">
                   <div className="min-w-0">
-                    <p className="mmt-kicker">{report.taskArea} · Firma #{report.businessProfileId}</p>
-                    <h3 className="mt-2 break-words font-semibold">{report.taskTitle}</h3>
+                    <p className="mmt-kicker">{maskSensitiveText(report.taskArea)}</p>
+                    <h3 className="mt-2 break-words font-semibold">{maskSensitiveText(report.taskTitle)}</h3>
                   </div>
-                  <span className="shrink-0 text-xs text-[var(--muted)]">Görev #{report.taskId}</span>
                 </div>
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--ink)]">{report.content}</p>
-                <p className="mt-3 text-xs text-[var(--muted)]">Üye #{report.authorMemberId} · {new Date(report.createdAt).toLocaleString("tr-TR")}</p>
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[var(--ink)]">{maskSensitiveText(report.content)}</p>
+                <p className="mt-3 text-xs text-[var(--muted)]">{new Date(report.createdAt).toLocaleString()}</p>
                 <ManualGeminiReview target={{ kind: "task", id: report.taskId }} />
               </article>
             ))}
