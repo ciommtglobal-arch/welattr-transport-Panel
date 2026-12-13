@@ -438,6 +438,7 @@ const translations: Record<CoreLocale, Record<string, string>> = {
 
 const founderTranslations: Record<Locale, Record<string, string>> = {
   tr: {
+    founder_overview: "Genel bakış",
     founder_title: "MMT GLOBAL Holding Yönetim Merkezi",
     founder_subtitle: "MMT Connect kurumsal yönetim alanı; WelatTR ayrı ekosistem olarak korunur.",
     founder_slogan: "From the Middle East to the World — Ortadoğu’dan Dünyaya.",
@@ -489,6 +490,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_language: "Dil",
   },
   en: {
+    founder_overview: "Overview",
     founder_title: "MMT GLOBAL Holding Management Center",
     founder_subtitle: "MMT Connect is the corporate management space; WelatTR remains a separate ecosystem.",
     founder_slogan: "From the Middle East to the World — Ortadoğu’dan Dünyaya.",
@@ -540,6 +542,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_language: "Language",
   },
   ar: {
+    founder_overview: "نظرة عامة",
     founder_title: "مركز إدارة مجموعة MMT GLOBAL",
     founder_subtitle: "MMT Connect مساحة الإدارة المؤسسية؛ وتبقى WelatTR منظومة مستقلة.",
     founder_slogan: "From the Middle East to the World — Ortadoğu’dan Dünyaya.",
@@ -591,6 +594,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_language: "اللغة",
   },
   ru: {
+    founder_overview: "Обзор",
     founder_title: "Центр управления холдингом MMT GLOBAL",
     founder_subtitle: "MMT Connect — пространство корпоративного управления; WelatTR остаётся отдельной экосистемой.",
     founder_slogan: "From the Middle East to the World — Ortadoğu’dan Dünyaya.",
@@ -642,7 +646,7 @@ const founderTranslations: Record<Locale, Record<string, string>> = {
     founder_language: "Язык",
   },
   ku: {
-    founder_overview: "Kurte",
+    founder_overview: "Dîtina giştî",
     founder_title: "Navenda rêveberiya holdingê ya MMT GLOBAL",
     founder_subtitle: "MMT Connect qada rêveberiya pargîdanî ye; WelatTR wekî ekosîstemeke cuda dimîne.",
     founder_slogan: "From the Middle East to the World — Ortadoğu’dan Dünyaya.",

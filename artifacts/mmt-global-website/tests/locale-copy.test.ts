@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { getLocaleCopy, normalizeLocale } from "../src/lib/locale-copy";
 import additionalLocales from "../src/lib/additional-locales.json";
+import { founderSupplementalTranslations } from "../src/lib/founder-supplemental-i18n";
 
 const files = [
   "lib/i18n.tsx", "pages/corporate-home.tsx", "pages/home.tsx",
@@ -13,11 +14,41 @@ const files = [
   "pages/construction-store.tsx", "lib/construction-shop.tsx",
 ];
 let checkedCopies = 0;
+function isDirectFounderLocaleMap(node: ts.ObjectLiteralExpression) {
+  return ts.isVariableDeclaration(node.parent) &&
+    ts.isIdentifier(node.parent.name) &&
+    node.parent.name.text === "founderTranslations";
+}
+
+function readLocaleMap(file: string, variableName: string) {
+  const source = readFileSync(fileURLToPath(new URL(`../src/${file}`, import.meta.url)), "utf8");
+  const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let initializer: ts.Expression | undefined;
+  function find(node: ts.Node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(ast) === variableName) initializer = node.initializer;
+    ts.forEachChild(node, find);
+  }
+  find(ast);
+  assert.ok(initializer && ts.isObjectLiteralExpression(initializer), `${file}: ${variableName} locale map exists`);
+  return new Map(initializer.properties.map((localeEntry) => {
+    assert.ok(ts.isPropertyAssignment(localeEntry) && ts.isObjectLiteralExpression(localeEntry.initializer));
+    const locale = localeEntry.name.getText(ast).replaceAll('"', "");
+    const entries = new Map(localeEntry.initializer.properties.map((property) => {
+      assert.ok(ts.isPropertyAssignment(property) && ts.isStringLiteral(property.initializer));
+      return [property.name.getText(ast).replaceAll('"', ""), property.initializer.text] as const;
+    }));
+    return [locale, entries] as const;
+  }));
+}
+
 for (const file of files) {
   const source = readFileSync(fileURLToPath(new URL(`../src/${file}`, import.meta.url)), "utf8");
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   function visit(node: ts.Node) {
     if (ts.isObjectLiteralExpression(node)) {
+      // Founder strings already have reviewed per-locale copies; they are not
+      // inputs to the generic English-to-Kurmancî/Ukrainian copy translator.
+      if (isDirectFounderLocaleMap(node)) return;
       const english = node.properties.find(
         (property): property is ts.PropertyAssignment =>
           ts.isPropertyAssignment(property) && property.name.getText(ast) === "en",
@@ -47,7 +78,7 @@ for (const file of files) {
 }
 assert.ok(checkedCopies >= 10, "All public locale dictionaries must be inspected");
 for (const [locale, dictionary] of Object.entries(additionalLocales)) {
-  assert.equal(Object.keys(dictionary).length, 390);
+  assert.equal(Object.keys(dictionary).length, 391);
   for (const [source, translated] of Object.entries(dictionary)) {
     assert.ok(translated.trim(), `${locale}: empty translation`);
     assert.deepEqual(
@@ -61,6 +92,28 @@ const targets = { en: { id: "gulf", href: "/lojistik", mail: "mailto:office@exam
 assert.deepEqual(getLocaleCopy(targets, "ku"), targets.en, "Translation must not modify identifiers, URLs or flags");
 assert.equal(normalizeLocale("ua"), "uk");
 assert.equal(normalizeLocale("ku"), "ku");
+assert.equal(normalizeLocale("sorani"), "ckb");
+assert.equal(normalizeLocale("ckb"), "ckb");
+assert.equal(getLocaleCopy(targets, "ckb"), targets.en, "untranslated Sorani pages use English copy");
 assert.equal(normalizeLocale("unknown"), "tr");
 assert.throws(() => getLocaleCopy({ en: { label: "UNTRANSLATED TEST LABEL" }, tr: {}, ar: {}, ru: {} }, "uk"), /Missing uk UI translation/);
-console.log(`MMT locales: ${checkedCopies} dictionaries, 390 KU/UA strings, placeholders, existing locales and route preservation passed.`);
+
+const expectedLocales = ["tr", "en", "ar", "ru", "ku", "uk", "ckb"];
+const appSource = readFileSync(fileURLToPath(new URL("../src/App.tsx", import.meta.url)), "utf8");
+assert.match(appSource, /locale === "ckb" \? clerkLocalizations\.en : clerkLocalizations\[locale\]/);
+const directFounderCopies = readLocaleMap("lib/i18n.tsx", "founderTranslations");
+assert.deepEqual([...directFounderCopies.keys()].sort(), [...expectedLocales].sort());
+const founderKeys = [...directFounderCopies.get("en")!.keys()].sort();
+for (const locale of expectedLocales) {
+  const translations = directFounderCopies.get(locale)!;
+  assert.deepEqual([...translations.keys()].sort(), founderKeys, `${locale}: founder UI key coverage`);
+  assert.ok([...translations.values()].every((value) => value.trim()), `${locale}: nonempty founder UI copy`);
+}
+
+const supplementalKeys = Object.keys(founderSupplementalTranslations.en).sort();
+assert.deepEqual(Object.keys(founderSupplementalTranslations).sort(), [...expectedLocales].sort());
+for (const locale of expectedLocales) {
+  assert.deepEqual(Object.keys(founderSupplementalTranslations[locale]).sort(), supplementalKeys, `${locale}: supplemental UI key coverage`);
+  assert.ok(Object.values(founderSupplementalTranslations[locale]).every((value) => value.trim()), `${locale}: nonempty supplemental UI copy`);
+}
+console.log(`MMT locales: ${checkedCopies} translated-copy dictionaries; 391 KU/UA strings; 7 complete founder locale maps; placeholders and route preservation passed.`);

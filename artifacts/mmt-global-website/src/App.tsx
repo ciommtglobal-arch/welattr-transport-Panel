@@ -153,7 +153,7 @@ const isStaffDomain = window.location.hostname.toLowerCase() === 'panel.mmtgloba
 type ClerkLocalization = NonNullable<
   ComponentProps<typeof ClerkProvider>["localization"]
 >;
-const clerkLocalizations: Record<Locale, ClerkLocalization> = {
+const clerkLocalizations: Record<Exclude<Locale, "ckb">, ClerkLocalization> = {
   tr: trTR as unknown as ClerkLocalization,
   en: enUS as unknown as ClerkLocalization,
   ar: arSA as unknown as ClerkLocalization,
@@ -163,6 +163,11 @@ const clerkLocalizations: Record<Locale, ClerkLocalization> = {
   // MMT Global's surrounding pages use the Kurmanji UI pack.
   ku: enUS as unknown as ClerkLocalization,
 };
+
+function clerkLocalizationFor(locale: Locale): ClerkLocalization {
+  // Clerk does not bundle Sorani; keep its auth UI on the supported English pack.
+  return locale === "ckb" ? clerkLocalizations.en : clerkLocalizations[locale];
+}
 
 if (!clerkPubKey) {
   throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
@@ -448,6 +453,7 @@ function RouteLoading() {
     ru: 'Загрузка…',
     ku: 'Tê barkirin…',
     uk: 'Завантаження…',
+    ckb: 'باردەکرێت…',
   };
   return (
     <main className="flex min-h-[50vh] items-center justify-center bg-background px-5 text-sm text-muted-foreground" role="status">
@@ -573,7 +579,7 @@ function ClerkApp() {
       <ClerkProvider
         publishableKey={clerkPubKey}
         proxyUrl={clerkProxyUrl}
-        localization={clerkLocalizations[locale]}
+        localization={clerkLocalizationFor(locale)}
         appearance={clerkAppearance}
         signInUrl={`${basePath}${isStaffDomain ? '/staff/giris' : '/sign-in'}`}
         signUpUrl={`${basePath}${isStaffDomain ? '/staff/kayit' : '/sign-up'}`}
