@@ -14,6 +14,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { requireOperationsStaff, requireStaff, requireUser } from "../lib/staffAuth";
 import { findLogisticsGrant } from "../lib/logisticsListingAuth";
 import { founderClerkUserId, isExplicitReplitDevelopment } from "../lib/founderIdentity";
+import { isDevelopmentDatabaseAccessLocked } from "../lib/developmentDataAccessPolicy";
 import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
 import { isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
 
@@ -29,6 +30,12 @@ router.get("/staff/access", async (req, res): Promise<void> => {
   if (!userId) return;
   if (founderMatch(userId) === "match") {
     res.json({ role: "founder", workspace: "/staff/yonetim-paneli" });
+    return;
+  }
+  if (isDevelopmentDatabaseAccessLocked()) {
+    res.status(503).json({
+      error: "Development staff and company records are locked until the Development database target is confirmed.",
+    });
     return;
   }
   const grant = await findLogisticsGrant(userId);

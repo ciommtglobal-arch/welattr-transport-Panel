@@ -193,6 +193,7 @@ function asset(id: number, tenantId: number) {
     assetCode: `TEST-${id}`,
     assetType: "TEST truck",
     registrationReference: "PRIVATE-TEST-REFERENCE",
+    registrationDocumentPath: "private-test-only://vehicle-registration",
     makeModel: null,
     registeredCountry: "TR",
     payloadCapacityKg: 1000,
@@ -296,6 +297,7 @@ describe("fleet tenant authorization", () => {
     expect(response.body.items[0]).toMatchObject({ id: 101, tenantId: 10 });
     expect(response.body.items[0]).not.toHaveProperty("createdByClerkUserId");
     expect(response.body.items[0]).not.toHaveProperty("registrationDocumentPath");
+    expect(JSON.stringify(response.body)).not.toContain("private-test-only://vehicle-registration");
     expect(response.headers["cache-control"]).toBe("private, no-store");
   });
 

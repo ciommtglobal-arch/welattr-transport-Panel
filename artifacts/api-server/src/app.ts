@@ -8,6 +8,7 @@ import kasaRouter from "./routes/kasa";
 import { logger } from "./lib/logger";
 import { createShopifyLogisticsRawParser } from "./lib/nexusLogisticsShopify";
 import { createMmtTestRawParser, requireMmtTestEnvironment } from "./lib/mmtTestIntegration";
+import { isDevelopmentApiRequestAllowed } from "./lib/developmentDataAccessPolicy";
 import {
   CLERK_PROXY_PATH,
   clerkProxyMiddleware,
@@ -55,6 +56,17 @@ app.use("/api/mmt/secure-sync", createShopifyLogisticsRawParser());
 app.use("/api/mmt/test-integration", requireMmtTestEnvironment, createMmtTestRawParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+app.use((req, res, next) => {
+  if (isDevelopmentApiRequestAllowed(req.method, req.path)) {
+    next();
+    return;
+  }
+
+  res.set("Cache-Control", "no-store").status(503).json({
+    error: "Development data access is locked until the project owner confirms the Development database target.",
+  });
+});
 
 app.use("/api", router);
 // Standalone Kasa browser calls preserve their artifact prefix.

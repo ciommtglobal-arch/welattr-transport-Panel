@@ -8,6 +8,7 @@ export type StoreDraftRole = "owner" | "admin" | "manager" | "member";
 export type StoreDraftScope = {
   userId: string;
   tenantId: number;
+  companyId: number;
   profileStatus: string;
   membershipStatus: string;
   role: StoreDraftRole;
@@ -16,7 +17,10 @@ export type StoreDraftScope = {
 
 export type StoreDraftRecord = {
   id: number;
+  /** Independent store workspace identity; never accepted from request bodies. */
   tenantId: number;
+  /** Owning verified business-profile identity from active membership. */
+  companyId: number;
   storeCode: string;
   name: string;
   status: "draft" | "active" | "suspended";
@@ -35,6 +39,8 @@ function hasVerifiedActiveScope(scope: StoreDraftScope | null): scope is StoreDr
       scope.userId.trim() &&
       Number.isSafeInteger(scope.tenantId) &&
       scope.tenantId > 0 &&
+      Number.isSafeInteger(scope.companyId) &&
+      scope.companyId > 0 &&
       scope.profileStatus === "verified" &&
       scope.membershipStatus === "active",
   );
@@ -50,7 +56,9 @@ export function canReadStoreDraft(
   scope: StoreDraftScope | null,
   record: StoreDraftRecord,
 ): boolean {
-  return hasVerifiedActiveScope(scope) && record.tenantId === scope.tenantId;
+  return hasVerifiedActiveScope(scope) &&
+    record.tenantId === scope.tenantId &&
+    record.companyId === scope.companyId;
 }
 
 export function canWriteStoreDraft(
@@ -77,6 +85,7 @@ export function createStoreDraft(
 
   return {
     tenantId: scope.tenantId,
+    companyId: scope.companyId,
     storeCode: storeCode.toUpperCase(),
     name,
     status: "draft",
