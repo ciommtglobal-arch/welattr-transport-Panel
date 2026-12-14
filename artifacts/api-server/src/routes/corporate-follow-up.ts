@@ -11,6 +11,7 @@ import { manualReviewAction, manualGeminiReviewRepository } from "../lib/manualG
 import { officialReviewIntent } from "../lib/officialReviewIntent";
 import { officialReviewQueueState, officialReviewWorkerStatus,
   pauseOfficialReviewWorker, resumeOfficialReviewWorker } from "../lib/officialReviewQueue";
+import { isFounderClerkUser } from "../lib/founderIdentity";
 
 const path = "/staff/corporate-follow-up";
 export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowUpRepository, "internalReviewOverview" | "requestInternalReview"> &
@@ -22,7 +23,7 @@ export function createCorporateFollowUpRouter(repo: Omit<typeof corporateFollowU
     if (!isFollowUpDevelopment(process.env)) { res.status(404).json({ error: "Bu çalışma alanı yalnız geliştirmede açıktır." }); return; }
     const { userId } = getAuth(req);
     if (!userId) { res.status(401).json({ error: "Oturum açmanız gerekiyor." }); return; }
-    if (userId !== process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()) {
+    if (!isFounderClerkUser(userId)) {
       res.status(403).json({ error: "Bu çalışma alanına yalnızca doğrulanmış kurucu hesabı erişebilir." }); return;
     }
     const fetchSite = req.get("sec-fetch-site");

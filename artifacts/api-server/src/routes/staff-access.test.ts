@@ -74,7 +74,9 @@ describe("development founder match check", () => {
     state.role = null;
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "configured-founder");
+    vi.stubEnv("REPLIT_DEV_DOMAIN", "mmt-test.replit.dev");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "shared-founder");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", "configured-founder");
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -84,7 +86,7 @@ describe("development founder match check", () => {
     ["  session-user  ", "match"],
     ["configured-founder", "mismatch"],
   ] as const)("returns only the comparison result for configuration %s", async (value, status) => {
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", value);
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", value);
     const response = await request(app).get(path).query({ userId: "configured-founder" });
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status });
@@ -97,6 +99,13 @@ describe("development founder match check", () => {
     const response = await request(app).get(path);
     expect(response.status).toBe(401);
     expect(response.body).not.toHaveProperty("status");
+  });
+
+  it("ignores the shared identity when Development has no private identity", async () => {
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", undefined);
+    state.userId = "shared-founder";
+    const response = await request(app).get("/staff/access");
+    expect(response.status).toBe(403);
   });
 
   it("keeps the CIO task board behind the same founder session and development boundary", async () => {
@@ -121,6 +130,13 @@ describe("development founder match check", () => {
       expect(response.text).toBe("");
     },
   );
+
+  it("fails closed when the Replit Development domain marker is missing", async () => {
+    vi.stubEnv("REPLIT_DEV_DOMAIN", undefined);
+    const response = await request(app).get(path);
+    expect(response.status).toBe(404);
+    expect(response.text).toBe("");
+  });
 
   it("does not grant access or handle write requests", async () => {
     expect((await request(app).post(path).send({ role: "founder" })).status).toBe(404);

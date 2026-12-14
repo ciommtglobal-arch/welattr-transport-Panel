@@ -45,7 +45,8 @@ describe("kurucu takip erişimi ve kararlar", () => {
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "test-founder");
+    vi.stubEnv("REPLIT_DEV_DOMAIN", "mmt-test.replit.dev");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", "test-founder");
     vi.clearAllMocks();
     ready.mockReturnValue(true); auth.userId = "test-founder"; current = undefined;
   });
@@ -281,9 +282,9 @@ describe("kurucu takip erişimi ve kararlar", () => {
     vi.stubEnv("NODE_ENV", "production");
     expect((await request(app).get(path)).status).toBe(404);
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", undefined);
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", undefined);
     expect((await request(app).get(path)).status).toBe(403);
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "test-founder");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", "test-founder");
     expect((await request(app).post(path).set("Sec-Fetch-Site", "cross-site").send({ data: base })).status).toBe(403);
     ready.mockReturnValue(false);
     expect((await request(app).post(path).send({ data: base })).status).toBe(503);

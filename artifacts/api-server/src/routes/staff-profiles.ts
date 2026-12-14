@@ -13,13 +13,14 @@ import {
 import { and, asc, eq } from "drizzle-orm";
 import { requireOperationsStaff, requireStaff, requireUser } from "../lib/staffAuth";
 import { findLogisticsGrant } from "../lib/logisticsListingAuth";
+import { founderClerkUserId, isExplicitReplitDevelopment } from "../lib/founderIdentity";
 import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
 import { isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
 
 const router: IRouter = Router();
 
 function founderMatch(userId: string) {
-  const founderId = process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim();
+  const founderId = founderClerkUserId();
   return !founderId ? "not_configured" : userId === founderId ? "match" : "mismatch";
 }
 
@@ -55,7 +56,7 @@ router.get("/staff/access", async (req, res): Promise<void> => {
 
 router.get("/staff/access/founder-check", (req, res): void => {
   res.set("Cache-Control", "no-store");
-  if (process.env.NODE_ENV !== "development" || process.env.REPLIT_DEPLOYMENT !== undefined) {
+  if (!isExplicitReplitDevelopment()) {
     res.status(404).end();
     return;
   }
@@ -66,7 +67,7 @@ router.get("/staff/access/founder-check", (req, res): void => {
 
 router.get("/staff/cio/task-board", async (req, res): Promise<void> => {
   res.set("Cache-Control", "private, no-store");
-  if (process.env.NODE_ENV !== "development" || process.env.REPLIT_DEPLOYMENT !== undefined) {
+  if (!isExplicitReplitDevelopment()) {
     res.sendStatus(404);
     return;
   }

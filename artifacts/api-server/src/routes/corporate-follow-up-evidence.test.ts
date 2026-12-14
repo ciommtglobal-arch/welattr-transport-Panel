@@ -34,8 +34,9 @@ app.use("/api", createCorporateFollowUpRouter(corporateFollowUpRepository, () =>
 beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+  vi.stubEnv("REPLIT_DEV_DOMAIN", "mmt-test.replit.dev");
   vi.stubEnv("RENDER", undefined);
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "test-founder");
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", "test-founder");
   vi.stubEnv("MMT_INTERNAL_REVIEW_QUEUE_ENABLED", "true");
   vi.stubEnv("MMT_INTERNAL_REVIEW_WORKER_ENABLED", undefined);
   vi.stubEnv("PILOT_MODE", "true");

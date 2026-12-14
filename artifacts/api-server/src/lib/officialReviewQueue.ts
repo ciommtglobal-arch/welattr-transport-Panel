@@ -5,6 +5,7 @@ import { isFollowUpDatabase } from "./corporateFollowUpPolicy";
 import { requireVerifiedPilot } from "./sharedWorkspace/pilotRepository";
 import { deskHash } from "./communicationDeskPolicy";
 import { officialReviewIntent, matchesCurrentOfficialReview } from "./officialReviewIntent";
+import { founderClerkUserId, isExplicitReplitDevelopment } from "./founderIdentity";
 import type { FollowUpVersion } from "./corporateFollowUpRepository";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -20,10 +21,10 @@ let lastRun: string | null = null;
 let lastError: "QUEUE_UNAVAILABLE" | null = null;
 
 export function officialQueueGate(worker = false): boolean {
-  if (process.env.NODE_ENV !== "development" || process.env.REPLIT_DEPLOYMENT !== undefined ||
+  if (!isExplicitReplitDevelopment() ||
     process.env.RENDER !== undefined || process.env.MMT_INTERNAL_REVIEW_QUEUE_ENABLED !== "true" ||
     !isFollowUpDatabase(pool.options.connectionString) ||
-    !process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim() ||
+    !founderClerkUserId() ||
     (worker && process.env.MMT_INTERNAL_REVIEW_WORKER_ENABLED !== "true")) return false;
   try { requireVerifiedPilot(); return true; } catch { return false; }
 }
@@ -91,7 +92,7 @@ export async function verifyOfficialQueueSchema(tx: Tx): Promise<void> {
 /** Called only inside the owner-locked save transaction, never by a GET. */
 export async function enqueueOfficialReview(tx: Tx, owner: string, event: FollowUpVersion) {
   if (!officialQueueGate()) return;
-  if (owner !== process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim() ||
+  if (owner !== founderClerkUserId() ||
     event.hash !== followUpContentHash(event.data)) throw new Error("QUEUE_SOURCE_UNVERIFIED");
   await verifyOfficialQueueSchema(tx);
   const intent = officialReviewIntent(owner, reviewSource(event));
@@ -123,7 +124,7 @@ export async function enqueueOfficialReview(tx: Tx, owner: string, event: Follow
 
 /** Read-only, owner-filtered projection, no context/result/document payloads. */
 export async function officialReviewQueueState(owner: string, intent: { key: string; version: number; hash: string }) {
-  if (!officialQueueGate() || owner !== process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()) return undefined;
+  if (!officialQueueGate() || owner !== founderClerkUserId()) return undefined;
   try {
     await verifyOfficialQueueSchema(db as unknown as Tx);
     const result = await db.execute<{ state: string }>(sql`select
@@ -155,9 +156,10 @@ export function resumeOfficialReviewWorker() {
 
 export async function tickOfficialReviewWorker() {
   if (paused || running || !officialQueueGate(true)) { pauseOfficialReviewWorker(); return; }
+  const owner = founderClerkUserId();
+  if (!owner) { pauseOfficialReviewWorker(); return; }
   running = true;
   const generation = epoch;
-  const owner = process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID!.trim();
   try {
     await db.transaction(async tx => {
       await tx.execute(sql`set local statement_timeout = '5s'`);
@@ -242,7 +244,7 @@ async function finish(tx: Tx, task: { task_id: string; attempt_count: number }, 
 export async function officialReviewWorkerStatus(owner: string) {
   const base = { paused, running, enabled: officialQueueGate(true), available: false,
     lastRun, lastError, provider_called: false as const };
-  if (!officialQueueGate() || owner !== process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()) return base;
+  if (!officialQueueGate() || owner !== founderClerkUserId()) return base;
   try {
     await verifyOfficialQueueSchema(db as unknown as Tx);
     const result = await db.execute<{ queued: number; reviewReady: number; unknown: number; oldestPendingAt: string | null }>(sql`

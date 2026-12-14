@@ -2,10 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { db, logisticsListingGrantsTable, staffUsersTable } from "@workspace/db";
 import type { Request, Response } from "express";
 import { requireUser } from "./staffAuth";
+import { isFounderClerkUser } from "./founderIdentity";
 
 export function isLogisticsFounder(userId: string) {
-  const founder = process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim();
-  return Boolean(founder && founder === userId);
+  return isFounderClerkUser(userId);
 }
 
 export function isMissingLogisticsSchema(error: unknown) {

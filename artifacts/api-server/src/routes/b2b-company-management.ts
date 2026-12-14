@@ -38,6 +38,7 @@ import {
 import { requireMyCompany } from "../lib/companyAuth";
 import { canViewCompanyMember, canViewCompanyTask } from "../lib/companyDelegation";
 import { requireUser } from "../lib/staffAuth";
+import { founderClerkUserId } from "../lib/founderIdentity";
 import { createWorkflowApproval, isWorkflowEntityApproved } from "./workflow";
 
 const router: IRouter = Router();
@@ -792,7 +793,7 @@ router.get(
   async (req, res): Promise<void> => {
     const userId = requireUser(req, res);
     if (!userId) return;
-    const founderId = process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim();
+    const founderId = founderClerkUserId();
     if (!founderId || userId !== founderId) {
       res.status(403).json({ error: "Kurucu personel erişimi gerekiyor." });
       return;

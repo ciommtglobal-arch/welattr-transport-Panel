@@ -4,6 +4,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { DeskError } from "../lib/communicationDeskPolicy";
 import { isFollowUpDatabase, isFollowUpDevelopment } from "../lib/corporateFollowUpPolicy";
+import { isFounderClerkUser } from "../lib/founderIdentity";
 import { beginGmailTracking, collectGmailPage, exchangeGmailCode, GMAIL_CALLBACK, gmailConfig, intakeRule,
   makeGmailConsent, matchesGmailState, previewGmailMessage, type GmailSession } from "../lib/gmailIntake";
 import { gmailIntakeRepository } from "../lib/gmailIntakeRepository";
@@ -59,7 +60,7 @@ export function createGmailIntakeRouter(repo = gmailIntakeRepository,
       try {
         const { userId, sessionId } = getAuth(req);
         if (!userId || !sessionId) throw new DeskError(401, "Kurucu oturumu gerekli.");
-        if (userId !== process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()) throw new DeskError(403, "Yalnız kurucu hesabı erişebilir.");
+        if (!isFounderClerkUser(userId)) throw new DeskError(403, "Yalnız kurucu hesabı erişebilir.");
         const config = gmailConfig(process.env);
         if (req.method === "POST" && (!req.is("application/json") ||
           (req.get("sec-fetch-site") && req.get("sec-fetch-site") !== "same-origin") ||

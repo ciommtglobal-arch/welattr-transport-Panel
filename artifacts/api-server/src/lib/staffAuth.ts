@@ -2,6 +2,7 @@ import { getAuth } from "@clerk/express";
 import { and, eq } from "drizzle-orm";
 import { db, staffUsersTable } from "@workspace/db";
 import { type Request, type Response } from "express";
+import { isFounderClerkUser } from "./founderIdentity";
 
 export function requireUser(req: Request, res: Response) {
   const { userId } = getAuth(req);
@@ -55,9 +56,7 @@ export async function requireB2BReviewer(req: Request, res: Response) {
     return { staff, userId, founderReviewer: false as const };
   }
 
-  if (
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim() === userId
-  ) {
+  if (isFounderClerkUser(userId)) {
     return { staff: null, userId, founderReviewer: true as const };
   }
 

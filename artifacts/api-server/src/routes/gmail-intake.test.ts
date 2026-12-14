@@ -16,7 +16,7 @@ const token = { access_token: "test-token", scope: GMAIL_SCOPE, token_type: "Bea
 
 beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development"); vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder");
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", "founder");
   vi.stubEnv("REPLIT_DEV_DOMAIN", new URL(origin).host);
   vi.stubEnv("GMAIL_INTAKE_CLIENT_ID", "test-oauth-id");
   vi.stubEnv("GMAIL_INTAKE_CLIENT_SECRET", "test-only");

@@ -1,6 +1,7 @@
 import { pool } from "@workspace/db";
 import { checkLogisticsSchema, probeLogisticsTelegram } from "./lib/logisticsLaunchReadiness";
 import { logisticsDraftMode } from "./lib/logisticsPoolDraftPolicy";
+import { founderClerkUserId } from "./lib/founderIdentity";
 
 async function main() {
   try {
@@ -12,7 +13,7 @@ async function main() {
       ? await probeLogisticsTelegram() : { status: "NOT_TESTED", sendingEnabled: false };
     console.log(JSON.stringify({
       schema, targetVerified, mode: logisticsDraftMode(),
-      founderIdentityConfigured: Boolean(process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()),
+      founderIdentityConfigured: Boolean(founderClerkUserId()),
       dedicatedRoleConfigured: process.env.MMT_LOGISTICS_POOL_WORKER_ROLE === "dedicated",
       telegram, productionFounderSession: "NOT_TESTED", workerUptime: "NOT_TESTED",
       sendsPerformed: false, approvalsPerformed: false, databaseWritesPerformed: false,

@@ -1,0 +1,55 @@
+/**
+ * Resolve the single trusted founder identity for the current server runtime.
+ *
+ * Development uses a separate server-side setting and is enabled only when
+ * Replit supplies its development domain and no published-deployment marker.
+ * Production deliberately keeps the existing shared setting unchanged.
+ */
+type FounderEnvironment = Partial<Pick<
+  NodeJS.ProcessEnv,
+  | "NODE_ENV"
+  | "REPLIT_DEV_DOMAIN"
+  | "REPLIT_DEPLOYMENT"
+  | "MMT_FOUNDER_REVIEWER_CLERK_USER_ID"
+  | "MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT"
+  | "MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST"
+>>;
+
+const clean = (value: string | undefined): string | null => {
+  const normalized = value?.trim();
+  return normalized || null;
+};
+
+export function isExplicitReplitDevelopment(env: FounderEnvironment = process.env): boolean {
+  const domain = env.REPLIT_DEV_DOMAIN?.trim().toLowerCase();
+  return env.NODE_ENV === "development" &&
+    env.REPLIT_DEPLOYMENT === undefined &&
+    Boolean(domain && /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+replit\.dev$/.test(domain));
+}
+
+export function founderClerkUserId(env: FounderEnvironment = process.env): string | null {
+  if (env.NODE_ENV === "development") {
+    if (!isExplicitReplitDevelopment(env)) return null;
+    return clean(env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT);
+  }
+
+  if (env.NODE_ENV === "production") {
+    return clean(env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID);
+  }
+
+  // Unit tests use mocked identities only; this branch is never a runtime
+  // Development or Production authorization path.
+  if (env.NODE_ENV === "test" && env.REPLIT_DEPLOYMENT === undefined) {
+    return clean(
+      env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST ??
+      env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID,
+    );
+  }
+
+  return null;
+}
+
+export function isFounderClerkUser(userId: string, env: FounderEnvironment = process.env): boolean {
+  const trustedFounderId = founderClerkUserId(env);
+  return Boolean(trustedFounderId && userId === trustedFounderId);
+}

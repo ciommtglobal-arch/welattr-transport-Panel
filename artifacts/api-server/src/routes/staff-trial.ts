@@ -1,4 +1,5 @@
 import { clerkClient, getAuth } from "@clerk/express";
+import { founderClerkUserId } from "../lib/founderIdentity";
 import {
   CreateStaffTrialCandidateBody,
   CreateStaffTrialCandidateResponse,
@@ -46,7 +47,7 @@ function currentUserId(req: Request) {
 }
 
 function founderId() {
-  return process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim() || null;
+  return founderClerkUserId();
 }
 
 function requireUser(req: Request, res: Response) {

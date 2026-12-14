@@ -38,12 +38,13 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+  vi.stubEnv("REPLIT_DEV_DOMAIN", "mmt-test.replit.dev");
   vi.stubEnv("RENDER", undefined);
   vi.stubEnv("PILOT_MODE", "true");
   vi.stubEnv("VERIFIED_PILOT", "true");
   vi.stubEnv("MMT_INTERNAL_REVIEW_QUEUE_ENABLED", "true");
   vi.stubEnv("MMT_INTERNAL_REVIEW_WORKER_ENABLED", "true");
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "test-founder");
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", "test-founder");
   fake.pool.options.connectionString = "postgresql://helium/heliumdb";
   calls.length = 0; schemaReady = true; latest = event(); tasks = []; readFault = undefined;
   fake.transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(fake));

@@ -16,6 +16,7 @@ import {
 } from "@workspace/db";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { requireStaff, requireUser } from "../lib/staffAuth";
+import { isFounderClerkUser } from "../lib/founderIdentity";
 import {
   ObjectNotFoundError,
   ObjectStorageService,
@@ -29,8 +30,7 @@ const PILOT_NOTICE = "MMT Global, uzman ekibiyle pilot çalışma ve altyapı do
 async function mediaActor(req: Parameters<typeof requireUser>[0], res: Parameters<typeof requireUser>[1]) {
   const userId = requireUser(req, res);
   if (!userId) return null;
-  const founder = Boolean(process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()) &&
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim() === userId;
+  const founder = isFounderClerkUser(userId);
   if (founder) return { userId, founder: true, staff: null };
   const authorized = await requireStaff(req, res);
   return authorized ? { userId, founder: false, staff: authorized.staff } : null;

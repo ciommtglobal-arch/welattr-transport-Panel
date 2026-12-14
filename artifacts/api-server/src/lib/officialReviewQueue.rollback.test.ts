@@ -44,7 +44,8 @@ it.skipIf(process.env.MMT_OFFICIAL_ROLLBACK_VERIFY !== "1")(
     const owner = `TEST-ROLLBACK-${randomUUID()}`;
     // These are isolated test-process substitutions, NOT Replit configuration.
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", owner);
+    vi.stubEnv("REPLIT_DEV_DOMAIN", "mmt-test.replit.dev");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT", owner);
     vi.stubEnv("PILOT_MODE", "true");
     vi.stubEnv("VERIFIED_PILOT", "true");
     vi.stubEnv("MMT_INTERNAL_REVIEW_QUEUE_ENABLED", "true");

@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { founderClerkUserId, isExplicitReplitDevelopment, isFounderClerkUser } from "./founderIdentity";
+
+describe("central founder identity environment selection", () => {
+  it("uses only the separate Development identity with explicit Replit Development markers", () => {
+    const env = {
+      NODE_ENV: "development",
+      REPLIT_DEV_DOMAIN: "workspace.sisko.replit.dev",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID: "shared-account",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "development-account",
+    };
+    expect(isExplicitReplitDevelopment(env)).toBe(true);
+    expect(founderClerkUserId(env)).toBe("development-account");
+    expect(isFounderClerkUser("development-account", env)).toBe(true);
+    expect(isFounderClerkUser("shared-account", env)).toBe(false);
+  });
+
+  it.each([
+    [{ NODE_ENV: "development", MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account" }],
+    [{ NODE_ENV: "development", REPLIT_DEV_DOMAIN: "not-replit.invalid", MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account" }],
+    [{ NODE_ENV: "development", REPLIT_DEV_DOMAIN: "workspace.replit.dev", REPLIT_DEPLOYMENT: "1", MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account" }],
+  ])("fails closed when the Replit Development runtime is not explicit: %o", (env) => {
+    expect(isExplicitReplitDevelopment(env)).toBe(false);
+    expect(founderClerkUserId(env)).toBeNull();
+  });
+
+  it("preserves the existing single Production identity and ignores the Development override", () => {
+    const env = {
+      NODE_ENV: "production",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID: "existing-production-account",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "development-account",
+    };
+    expect(founderClerkUserId(env)).toBe("existing-production-account");
+    expect(isFounderClerkUser("development-account", env)).toBe(false);
+  });
+
+  it("does not authorize an unknown runtime", () => {
+    expect(founderClerkUserId({
+      NODE_ENV: "staging",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID: "shared-account",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "development-account",
+    })).toBeNull();
+  });
+});

@@ -5,6 +5,7 @@ import { logisticsDraftMode, PRODUCTION_DRAFT_INTERVAL_MS } from "./lib/logistic
 import { runLogisticsPoolAiDraftWorkerOnce } from "./lib/logisticsPoolAiDraftWorker";
 import { refreshPool } from "./lib/logisticsPool";
 import { writeWorkerEvidence } from "./lib/logisticsWorkerEvidence";
+import { founderClerkUserId } from "./lib/founderIdentity";
 
 /** Standalone, no HTTP listener; no Telegram sender is imported or invoked. */
 async function main() {
@@ -27,7 +28,7 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    if (mode === "production_drafts" && !process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim()) {
+    if (mode === "production_drafts" && !founderClerkUserId()) {
       logger.error("Kurucu inceleme kimliği yapılandırılmamış; üretim taslak worker başlatılmadı.");
       process.exitCode = 2;
       return;

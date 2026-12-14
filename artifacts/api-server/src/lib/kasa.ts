@@ -1,4 +1,5 @@
 import type { KasaMember } from "@workspace/db";
+import { founderClerkUserId } from "./founderIdentity";
 
 export const KASA_TIMEZONE = "Europe/Istanbul";
 export const KASA_CURRENCIES = ["TRY", "EUR", "USD"] as const;
@@ -6,7 +7,7 @@ export const KASA_CURRENCIES = ["TRY", "EUR", "USD"] as const;
 export function ownerIdentity() {
   // Trusted server allowlist, explicit setup required; never first signup wins.
   return process.env.KASA_OWNER_CLERK_USER_ID?.trim() ||
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID?.trim() || null;
+    founderClerkUserId();
 }
 export function kasaUserView(user: KasaMember) {
   return { id: user.id, name: user.name, role: user.role, branchId: user.branchId, active: user.active };
