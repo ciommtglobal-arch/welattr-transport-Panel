@@ -39,10 +39,13 @@ describe("Development database access policy", () => {
     }, true)).toBe(false);
   });
 
-  it("allows only the two GET access checks while Development data APIs are locked", () => {
+  it("allows only explicit DB-free access checks and Gemini health ping while locked", () => {
     const env = { NODE_ENV: "development" };
     expect(isDevelopmentApiRequestAllowed("GET", "/api/staff/access/founder-check", env)).toBe(true);
     expect(isDevelopmentApiRequestAllowed("GET", "/api/staff/access", env)).toBe(true);
+    expect(isDevelopmentApiRequestAllowed("POST", "/api/staff/ai/gemini-health", env)).toBe(true);
+    expect(isDevelopmentApiRequestAllowed("GET", "/api/staff/ai/gemini-health", env)).toBe(false);
+    expect(isDevelopmentApiRequestAllowed("POST", "/api/staff/ai/other", env)).toBe(false);
     expect(isDevelopmentApiRequestAllowed("POST", "/api/staff/access", env)).toBe(false);
     expect(isDevelopmentApiRequestAllowed("GET", "/api/healthz", env)).toBe(false);
     expect(isDevelopmentApiRequestAllowed("GET", "/kasa/api/requests", env)).toBe(false);

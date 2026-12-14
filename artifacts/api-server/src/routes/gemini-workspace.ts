@@ -4,8 +4,54 @@ import { requireLogisticsFounder } from "../lib/logisticsWorkflowAuth";
 import {
   geminiWorkspaceEnabled, getGeminiWorkspace, GeminiWorkspaceError,
 } from "../lib/geminiWorkspace";
+import { pingGoogleAiStudioGemini } from "../lib/googleAiStudioGemini";
 
 const router: IRouter = Router();
+router.post("/staff/ai/gemini-health", async (req, res): Promise<void> => {
+  res.set("Cache-Control", "no-store");
+  if (!geminiWorkspaceEnabled()) {
+    res.status(404).json({ error: "Gemini sağlık kontrolü yalnız geliştirme önizlemesinde açıktır." });
+    return;
+  }
+
+  // Existing founder auth is DB-free; staff lookups would cross the current
+  // Development database fail-closed boundary.
+  const actor = requireLogisticsFounder(req, res);
+  if (!actor) return;
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    res.status(503).json({
+      configured: false,
+      error: "GEMINI_API_KEY is not configured.",
+    });
+    return;
+  }
+
+  const body = req.body;
+  const shouldPing = body !== null &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    Object.keys(body).length === 1 &&
+    body.ping === true;
+  if (!shouldPing) {
+    res.json({ configured: true, pinged: false });
+    return;
+  }
+
+  try {
+    const result = await pingGoogleAiStudioGemini();
+    res.json({ configured: true, pinged: true, ...result });
+  } catch {
+    req.log?.warn("Gemini sağlık kontrolü başarısız; sağlayıcı ayrıntıları ve anahtar loglanmadı.");
+    res.status(502).json({
+      configured: true,
+      pinged: true,
+      error: "Gemini health check failed.",
+    });
+  }
+});
+
 router.all("/gemini/workspace", async (req, res): Promise<void> => {
   res.set("Cache-Control", "no-store");
   if (!geminiWorkspaceEnabled()) {

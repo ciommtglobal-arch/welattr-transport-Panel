@@ -11,6 +11,9 @@ const NO_DATABASE_GET_ROUTES = new Set([
   "/api/staff/access",
   "/api/staff/access/founder-check",
 ]);
+const NO_DATABASE_POST_ROUTES = new Set([
+  "/api/staff/ai/gemini-health",
+]);
 
 function isApiRoute(path: string): boolean {
   return path === "/api" ||
@@ -39,7 +42,9 @@ export function isDevelopmentApiRequestAllowed(
   ownerConfirmedDevelopmentTarget = false,
 ): boolean {
   if (!isApiRoute(path) || isDevelopmentDatabaseAccessEnabled(env, ownerConfirmedDevelopmentTarget)) return true;
-  return method.toUpperCase() === "GET" && NO_DATABASE_GET_ROUTES.has(path);
+  const normalizedMethod = method.toUpperCase();
+  return (normalizedMethod === "GET" && NO_DATABASE_GET_ROUTES.has(path)) ||
+    (normalizedMethod === "POST" && NO_DATABASE_POST_ROUTES.has(path));
 }
 
 export function isDevelopmentDatabaseAccessLocked(
