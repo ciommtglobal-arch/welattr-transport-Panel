@@ -71,8 +71,8 @@ const url = "/api/logistics/test-pilot/readiness";
 
 beforeEach(() => {
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv("REPLIT_DEPLOYMENT", "");
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "test-founder");
+  vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "test-founder");
   state.userId = "test-founder";
   state.role = "operations";
   state.active = true;

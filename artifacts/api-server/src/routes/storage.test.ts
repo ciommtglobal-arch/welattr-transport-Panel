@@ -104,7 +104,7 @@ describe("secure document download URLs", () => {
     authState.documentSaved = true;
     authState.businessProfileSaved = false;
     authState.businessProfileOwner = null;
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "");
     getObjectEntityFile.mockReset();
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -203,7 +203,7 @@ describe("secure document download URLs", () => {
     authState.documentSaved = false;
     authState.businessProfileSaved = true;
     authState.businessProfileOwner = "founder-user";
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder-user");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "founder-user");
     getObjectEntityFile.mockResolvedValue(existingFile);
     fetchMock.mockResolvedValue(
       new Response(
@@ -230,7 +230,7 @@ describe("secure document download URLs", () => {
     authState.documentSaved = false;
     authState.businessProfileSaved = true;
     authState.businessProfileOwner = "another-founder";
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder-user");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "founder-user");
 
     const response = await request(app)
       .post("/storage/objects/request-download-url")
@@ -245,7 +245,7 @@ describe("secure document download URLs", () => {
     authState.userId = "founder-user";
     authState.active = null;
     authState.documentSaved = true;
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder-user");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "founder-user");
 
     const response = await request(app)
       .post("/storage/objects/request-download-url")

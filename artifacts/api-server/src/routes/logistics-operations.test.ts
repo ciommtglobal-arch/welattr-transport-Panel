@@ -59,7 +59,7 @@ function offer() {
 }
 beforeEach(() => {
   vi.clearAllMocks(); state.inserted.length = 0; state.userId = "owner"; state.role = "";
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "owner");
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "owner");
   state.approve.mockResolvedValue(offer());
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -149,7 +149,7 @@ describe("Logistics HTTP permissions and contracts", () => {
     expect((await request(app).get("/api/logistics/operations")).status).toBe(403);
   });
   it("fails closed when the founder allowlist is absent", async () => {
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "");
     state.role = "admin";
     expect((await request(app).post("/api/logistics/offers/1/approve")).status).toBe(403);
   });

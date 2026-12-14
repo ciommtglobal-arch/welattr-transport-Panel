@@ -97,7 +97,7 @@ function publish(action = "publish", token = nexusSnapshotToken(current())) {
 beforeEach(() => {
   state.user = "founder"; state.fail = false; state.rows = [record()]; state.writes = 0;
   state.locks = []; state.queue = Promise.resolve();
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder");
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "founder");
   vi.stubEnv("SHOPIFY_NEXUS_SHOP_DOMAIN", shop);
 });
 afterEach(() => vi.unstubAllEnvs());

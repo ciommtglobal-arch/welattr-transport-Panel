@@ -195,7 +195,7 @@ describe("staff trial authorization", () => {
         ],
       },
     ];
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = "trial-founder";
+    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST = "trial-founder";
   });
 
   it.each([

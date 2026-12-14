@@ -112,7 +112,7 @@ const grants = () => state.rows.logistics_listing_grants!;
 const users = () => state.rows.staff_users!;
 
 beforeEach(() => {
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder");
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "founder");
   state.userId = "drafter";
   state.rows = {
     staff_users: [{ id: 1, clerkUserId: "admin", role: "admin", active: 1 },

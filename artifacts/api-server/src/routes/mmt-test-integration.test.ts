@@ -115,10 +115,10 @@ function signed(path = "events", body: string | Buffer = payload, id = "TEST-eve
 
 beforeEach(() => {
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv("REPLIT_DEPLOYMENT", "");
+  vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
   vi.stubEnv("MMT_TEST_INTEGRATION_ENABLED", "true");
   vi.stubEnv("MMT_TEST_INTEGRATION_HMAC_SECRET", secret);
-  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "TEST-founder");
+  vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "TEST-founder");
   state.userId = "TEST-ops"; state.role = "operations"; state.active = 1;
   state.records = [{ id: 7, referenceCode: reference, isTest: true, requesterClerkUserId: "TEST-ops" }];
   state.shipments = []; state.messages = []; state.locks = [];

@@ -183,7 +183,7 @@ describe("B2B company task progress reports", () => {
     ];
     state.approved = true;
     state.inserted = [];
-    delete process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID;
+    delete process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST;
   });
 
   it.each(["owner", "manager"] as const)(
@@ -258,7 +258,7 @@ describe("B2B company task progress reports", () => {
 
   it("allows only the allowlisted founder to read a PII-limited cross-company page", async () => {
     state.userId = "founder-user";
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = "founder-user";
+    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST = "founder-user";
     const response = await request(app)
       .get("/b2b/staff/company-task-reports?page=1&pageSize=1")
       .expect(200);
@@ -277,7 +277,7 @@ describe("B2B company task progress reports", () => {
 
   it("denies cross-company report reads to a non-allowlisted identity", async () => {
     state.userId = "other-user";
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = "founder-user";
+    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST = "founder-user";
     await request(app).get("/b2b/staff/company-task-reports").expect(403);
   });
 });

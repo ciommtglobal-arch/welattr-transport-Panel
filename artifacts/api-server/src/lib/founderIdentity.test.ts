@@ -19,9 +19,47 @@ describe("central founder identity environment selection", () => {
     [{ NODE_ENV: "development", MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account" }],
     [{ NODE_ENV: "development", REPLIT_DEV_DOMAIN: "not-replit.invalid", MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account" }],
     [{ NODE_ENV: "development", REPLIT_DEV_DOMAIN: "workspace.replit.dev", REPLIT_DEPLOYMENT: "1", MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account" }],
+    [{ NODE_ENV: "development", REPLIT_DEV_DOMAIN: "workspace.replit.dev", REPLIT_DEPLOYMENT: "", MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account" }],
   ])("fails closed when the Replit Development runtime is not explicit: %o", (env) => {
     expect(isExplicitReplitDevelopment(env)).toBe(false);
     expect(founderClerkUserId(env)).toBeNull();
+  });
+
+  it.each([
+    "workspace.replit.dev.evil.example",
+    "workspace.evilreplit.dev",
+    "-bad.replit.dev",
+    "bad-.replit.dev",
+    "bad..replit.dev",
+    "bad_host.replit.dev",
+    " bad.replit.dev",
+    "bad.replit.dev ",
+    `${"a".repeat(64)}.replit.dev`,
+    `${["a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(63), "replit", "dev"].join(".")}`,
+  ])("rejects invalid or deceptive Development hostname %s", (hostname) => {
+    expect(isExplicitReplitDevelopment({
+      NODE_ENV: "development",
+      REPLIT_DEV_DOMAIN: hostname,
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "dev-account",
+    })).toBe(false);
+  });
+
+  it("requires an explicit test identity and never falls back to Shared", () => {
+    const sharedOnly = {
+      NODE_ENV: "test",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID: "shared-account",
+    };
+    expect(founderClerkUserId(sharedOnly)).toBeNull();
+    expect(isFounderClerkUser("shared-account", sharedOnly)).toBe(false);
+    expect(founderClerkUserId({
+      ...sharedOnly,
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST: "test-account",
+    })).toBe("test-account");
+    expect(founderClerkUserId({
+      ...sharedOnly,
+      REPLIT_DEPLOYMENT: "1",
+      MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST: "test-account",
+    })).toBeNull();
   });
 
   it("preserves the existing single Production identity and ignores the Development override", () => {

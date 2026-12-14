@@ -1,8 +1,9 @@
 /**
  * Resolve the single trusted founder identity for the current server runtime.
  *
- * Development uses a separate server-side setting and is enabled only when
- * Replit supplies its development domain and no published-deployment marker.
+ * Development uses a separate server-side setting and requires a syntactically
+ * valid Replit development-domain marker plus no published-deployment marker.
+ * The marker's syntax does not prove that Replit assigned the hostname.
  * Production deliberately keeps the existing shared setting unchanged.
  */
 type FounderEnvironment = Partial<Pick<
@@ -21,10 +22,11 @@ const clean = (value: string | undefined): string | null => {
 };
 
 export function isExplicitReplitDevelopment(env: FounderEnvironment = process.env): boolean {
-  const domain = env.REPLIT_DEV_DOMAIN?.trim().toLowerCase();
+  const domain = env.REPLIT_DEV_DOMAIN?.toLowerCase();
   return env.NODE_ENV === "development" &&
     env.REPLIT_DEPLOYMENT === undefined &&
-    Boolean(domain && /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+replit\.dev$/.test(domain));
+    Boolean(domain && domain.length <= 253 &&
+      /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+replit\.dev$/.test(domain));
 }
 
 export function founderClerkUserId(env: FounderEnvironment = process.env): string | null {
@@ -37,13 +39,10 @@ export function founderClerkUserId(env: FounderEnvironment = process.env): strin
     return clean(env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID);
   }
 
-  // Unit tests use mocked identities only; this branch is never a runtime
-  // Development or Production authorization path.
+  // Tests must provide their own explicit mock identity. Never fall back to
+  // the shared Production allowlist in the test or an unknown runtime.
   if (env.NODE_ENV === "test" && env.REPLIT_DEPLOYMENT === undefined) {
-    return clean(
-      env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST ??
-      env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID,
-    );
+    return clean(env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST);
   }
 
   return null;

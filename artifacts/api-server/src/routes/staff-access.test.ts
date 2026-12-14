@@ -32,7 +32,7 @@ describe("existing-account workspace routing", () => {
   beforeEach(() => {
     state.userId = "staff-user";
     state.role = "finance";
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "founder-user");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "founder-user");
   });
   afterEach(() => vi.unstubAllEnvs());
 

@@ -70,11 +70,11 @@ describe("pilot media publication safety", () => {
       createdAt: new Date(), updatedAt: new Date(), publishedAt: null,
       includesTeamMembers: 0, sourceUrl: null, objectPath: null,
     };
-    delete process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID;
+    delete process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST;
   });
 
   it("never sends an approved TEST item to Telegram, even for the founder", async () => {
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = "founder-user";
+    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST = "founder-user";
     state.userId = "founder-user";
     state.staffRole = null;
     const response = await request(app).post("/media/items/3/publish");
@@ -97,7 +97,7 @@ describe("pilot media publication safety", () => {
   });
 
   it("does not send an unapproved real item", async () => {
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = "founder-user";
+    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST = "founder-user";
     state.userId = "founder-user";
     state.staffRole = null;
     state.item = { id: 3, status: "draft", pilotType: "pilot_real", founderApprovedAt: null };
@@ -117,7 +117,7 @@ describe("pilot media publication safety", () => {
     expect(state.sends).toBe(0);
     const denied = await request(app).post("/media/items/3/confirm-publication");
     expect(denied.status).toBe(403);
-    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID = "founder-user";
+    process.env.MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST = "founder-user";
     state.userId = "founder-user";
     state.staffRole = null;
     const confirmed = await request(app).post("/media/items/3/confirm-publication");

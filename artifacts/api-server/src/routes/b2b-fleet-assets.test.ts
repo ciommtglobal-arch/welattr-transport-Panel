@@ -240,7 +240,7 @@ describe("fleet tenant authorization", () => {
   });
 
   it("does not treat the profile owner or founder allowlist as tenant membership", async () => {
-    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID", "tenant-user");
+    vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "tenant-user");
     state.profiles = [profile(10, "verified", "tenant-user")];
     state.memberships = [];
 
