@@ -7,6 +7,7 @@ import { shadcn } from '@clerk/themes';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { StaffSignInForm } from '@/components/staff-sign-in-form';
 import { getAuthNavigation } from '@/lib/auth-navigation';
+import { resolveClerkProxyConfig } from '@/lib/clerk-proxy-config';
 import {
   I18nProvider,
   LanguageSelector,
@@ -148,7 +149,12 @@ const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
   import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
 );
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const clerkProxyConfig = resolveClerkProxyConfig(
+  import.meta.env.VITE_CLERK_PROXY_URL,
+  window.location.origin,
+  import.meta.env.PROD,
+);
+const clerkProxyUrl = clerkProxyConfig.proxyUrl;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const isStaffDomain = window.location.hostname.toLowerCase() === 'panel.mmtglobal.com.tr';
 type ClerkLocalization = NonNullable<
@@ -485,6 +491,23 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 }
 
 function App() {
+  if (clerkProxyConfig.error) {
+    return (
+      <main
+        role="alert"
+        className="flex min-h-[100dvh] items-center justify-center bg-background px-4 text-foreground"
+      >
+        <section className="max-w-lg rounded-xl border bg-card p-6 text-center">
+          <h1 className="text-xl font-semibold">Clerk giriş bağlantısı doğrulanamadı</h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Giriş proxy adresi bu sitenin güvenli adresiyle eşleşmiyor veya yapılandırılmamış.
+            Üretim ve geliştirme Clerk ayarlarını karıştırmadan yayın yapılandırmasını kontrol edin.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <I18nProvider>
       <WouterRouter base={basePath}>

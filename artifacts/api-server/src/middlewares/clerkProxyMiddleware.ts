@@ -14,6 +14,43 @@ export function getClerkProxyHost(req: {
   return firstHop || req.headers.host?.trim() || undefined;
 }
 
+function firstHeaderValue(value: string | string[] | undefined): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw?.split(",")[0]?.trim() || undefined;
+}
+
+/**
+ * Construct the public proxy URL from the same forwarded host used by the
+ * server Clerk middleware. Reject malformed or non-HTTPS production origins
+ * instead of forwarding an invalid Clerk-Proxy-Url upstream.
+ */
+export function getClerkProxyUrl(req: {
+  headers: IncomingHttpHeaders;
+}): string | undefined {
+  const host = getClerkProxyHost(req);
+  if (!host || /[\s,/?#@\\]/.test(host)) return undefined;
+
+  const protocol = firstHeaderValue(req.headers["x-forwarded-proto"])?.toLowerCase() ?? "https";
+  if (protocol !== "https") return undefined;
+
+  try {
+    const origin = new URL(`${protocol}://${host}`);
+    if (
+      origin.protocol !== "https:" ||
+      origin.pathname !== "/" ||
+      origin.search ||
+      origin.hash ||
+      origin.username ||
+      origin.password
+    ) {
+      return undefined;
+    }
+    return `${origin.origin}${CLERK_PROXY_PATH}`;
+  } catch {
+    return undefined;
+  }
+}
+
 export function clerkProxyMiddleware(): RequestHandler {
   if (process.env.NODE_ENV !== "production") {
     return (_req, _res, next) => next();
@@ -21,10 +58,13 @@ export function clerkProxyMiddleware(): RequestHandler {
 
   const secretKey = process.env.CLERK_SECRET_KEY;
   if (!secretKey) {
-    return (_req, _res, next) => next();
+    return (_req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(503).json({ error: "Clerk proxy is not configured." });
+    };
   }
 
-  return createProxyMiddleware({
+  const proxy = createProxyMiddleware({
     target: CLERK_FAPI,
     changeOrigin: true,
     selfHandleResponse: true,
@@ -32,12 +72,12 @@ export function clerkProxyMiddleware(): RequestHandler {
       path.replace(new RegExp(`^${CLERK_PROXY_PATH}`), ""),
     on: {
       proxyReq: (proxyReq, req) => {
-        const protocol = req.headers["x-forwarded-proto"] || "https";
-        const host = getClerkProxyHost(req) || "";
-        proxyReq.setHeader(
-          "Clerk-Proxy-Url",
-          `${protocol}://${host}${CLERK_PROXY_PATH}`,
-        );
+        const proxyUrl = getClerkProxyUrl(req);
+        if (!proxyUrl) {
+          proxyReq.destroy(new Error("Invalid Clerk proxy origin."));
+          return;
+        }
+        proxyReq.setHeader("Clerk-Proxy-Url", proxyUrl);
         proxyReq.setHeader("Clerk-Secret-Key", secretKey);
 
         const xff = req.headers["x-forwarded-for"];
@@ -88,4 +128,13 @@ export function clerkProxyMiddleware(): RequestHandler {
       },
     },
   }) as RequestHandler;
+
+  return (req, res, next) => {
+    if (!getClerkProxyUrl(req)) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(503).json({ error: "Clerk proxy origin is not valid for this request." });
+      return;
+    }
+    proxy(req, res, next);
+  };
 }

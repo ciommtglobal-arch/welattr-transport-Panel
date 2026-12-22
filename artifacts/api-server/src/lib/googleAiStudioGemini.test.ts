@@ -16,7 +16,6 @@ vi.mock("@google/genai", () => ({
 
 import {
   GOOGLE_AI_STUDIO_GEMINI_DEFAULT_MODEL,
-  GoogleAiStudioGeminiError,
   pingGoogleAiStudioGemini,
 } from "./googleAiStudioGemini";
 
@@ -30,7 +29,7 @@ describe("Google AI Studio Gemini health ping (mocked SDK)", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("fails as unconfigured without constructing a client or making a request", async () => {
-    await expect(pingGoogleAiStudioGemini()).rejects.toMatchObject<Partial<GoogleAiStudioGeminiError>>({
+    await expect(pingGoogleAiStudioGemini()).rejects.toMatchObject({
       status: 503,
     });
     expect(mocks.construct).not.toHaveBeenCalled();
