@@ -437,6 +437,8 @@ export * from './serviceInvoicePaymentStatus';
 export * from './serviceInvoicePaymentView';
 export * from './serviceInvoicePaymentViewPaymentStatus';
 export * from './serviceInvoiceStatus';
+export * from './staffAccessErrorResponse';
+export * from './staffAccessErrorResponseDiagnosticReason';
 export * from './staffB2BCompanyTaskReport';
 export * from './staffB2BCompanyTaskReportPage';
 export * from './staffProfile';

@@ -4180,6 +4180,20 @@ export interface ErrorResponse {
   error: string;
 }
 
+export type StaffAccessErrorResponseDiagnosticReason = typeof StaffAccessErrorResponseDiagnosticReason[keyof typeof StaffAccessErrorResponseDiagnosticReason];
+
+
+export const StaffAccessErrorResponseDiagnosticReason = {
+  founder_allowlist_unconfigured: 'founder_allowlist_unconfigured',
+  development_database_access_locked: 'development_database_access_locked',
+  staff_access_denied: 'staff_access_denied',
+} as const;
+
+export interface StaffAccessErrorResponse {
+  error: string;
+  diagnosticReason: StaffAccessErrorResponseDiagnosticReason;
+}
+
 export type B2BListingRole = typeof B2BListingRole[keyof typeof B2BListingRole];
 
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { founderClerkUserId, isExplicitReplitDevelopment, isFounderClerkUser } from "./founderIdentity";
+import { evaluateFounderUserId } from "./founderAccess";
 
 describe("central founder identity environment selection", () => {
   it("uses only the separate Development identity with explicit Replit Development markers", () => {
@@ -78,5 +79,65 @@ describe("central founder identity environment selection", () => {
       MMT_FOUNDER_REVIEWER_CLERK_USER_ID: "shared-account",
       MMT_FOUNDER_REVIEWER_CLERK_USER_ID_DEVELOPMENT: "development-account",
     })).toBeNull();
+  });
+
+  it("evaluates a trimmed, comma-separated founder allowlist without exposing IDs", () => {
+    const env = {
+      NODE_ENV: "development",
+      REPLIT_DEV_DOMAIN: "workspace.sisko.replit.dev",
+      FOUNDER_CLERK_USER_IDS: " founder-one, founder-two ",
+    };
+    expect(evaluateFounderUserId(" founder-two ", env)).toEqual({
+      isFounder: true,
+      reason: "matched",
+      hasSessionUser: true,
+    });
+    expect(evaluateFounderUserId("ordinary-user", env)).toEqual({
+      isFounder: false,
+      reason: "not_in_allowlist",
+      hasSessionUser: true,
+    });
+  });
+
+  it("accepts the singular founder environment variable", () => {
+    expect(evaluateFounderUserId("single-founder", {
+      NODE_ENV: "production",
+      FOUNDER_CLERK_USER_ID: "single-founder",
+    })).toEqual({
+      isFounder: true,
+      reason: "matched",
+      hasSessionUser: true,
+    });
+  });
+
+  it("reports missing session and missing allowlist without returning identity values", () => {
+    expect(evaluateFounderUserId("   ", {
+      NODE_ENV: "development",
+      REPLIT_DEV_DOMAIN: "workspace.sisko.replit.dev",
+      FOUNDER_CLERK_USER_ID: "private-id",
+    })).toEqual({
+      isFounder: false,
+      reason: "missing_session",
+      hasSessionUser: false,
+    });
+    expect(evaluateFounderUserId("signed-in-user", {
+      NODE_ENV: "development",
+      REPLIT_DEV_DOMAIN: "workspace.sisko.replit.dev",
+    })).toEqual({
+      isFounder: false,
+      reason: "missing_env",
+      hasSessionUser: true,
+    });
+  });
+
+  it("does not accept the new allowlist in an ambiguous Development runtime", () => {
+    expect(evaluateFounderUserId("founder-user", {
+      NODE_ENV: "development",
+      FOUNDER_CLERK_USER_ID: "founder-user",
+    })).toEqual({
+      isFounder: false,
+      reason: "missing_env",
+      hasSessionUser: true,
+    });
   });
 });

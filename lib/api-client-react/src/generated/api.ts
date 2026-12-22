@@ -223,6 +223,7 @@ import type {
   ServiceInvoice,
   ServiceInvoiceInput,
   ServiceInvoicePaymentView,
+  StaffAccessErrorResponse,
   StaffB2BCompanyTaskReportPage,
   StaffProfile,
   StaffRewardPlan,
@@ -11191,7 +11192,7 @@ export const getGetStaffAccessQueryKey = () => {
     }
 
 
-export const getGetStaffAccessQueryOptions = <TData = Awaited<ReturnType<typeof getStaffAccess>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStaffAccess>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetStaffAccessQueryOptions = <TData = Awaited<ReturnType<typeof getStaffAccess>>, TError = ErrorType<ErrorResponse | StaffAccessErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStaffAccess>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -11210,14 +11211,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetStaffAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getStaffAccess>>>
-export type GetStaffAccessQueryError = ErrorType<ErrorResponse>
+export type GetStaffAccessQueryError = ErrorType<ErrorResponse | StaffAccessErrorResponse>
 
 
 /**
  * @summary Mevcut hesap için yetkili personel veya kurucu çalışma alanı
  */
 
-export function useGetStaffAccess<TData = Awaited<ReturnType<typeof getStaffAccess>>, TError = ErrorType<ErrorResponse>>(
+export function useGetStaffAccess<TData = Awaited<ReturnType<typeof getStaffAccess>>, TError = ErrorType<ErrorResponse | StaffAccessErrorResponse>>(
   options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStaffAccess>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {

@@ -11,9 +11,10 @@ import {
   type StaffProfile,
 } from "@workspace/db";
 import { and, asc, eq } from "drizzle-orm";
-import { requireOperationsStaff, requireStaff, requireUser } from "../lib/staffAuth";
+import { requireOperationsStaff, requireStaff, requireStaffWithDiagnostic, requireUser } from "../lib/staffAuth";
 import { findLogisticsGrant } from "../lib/logisticsListingAuth";
 import { founderClerkUserId, isExplicitReplitDevelopment } from "../lib/founderIdentity";
+import { evaluateFounderUserId } from "../lib/founderAccess";
 import { isDevelopmentDatabaseAccessLocked } from "../lib/developmentDataAccessPolicy";
 import { corporateFollowUpRepository } from "../lib/corporateFollowUpRepository";
 import { isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
@@ -21,20 +22,26 @@ import { isFollowUpDatabase } from "../lib/corporateFollowUpPolicy";
 const router: IRouter = Router();
 
 function founderMatch(userId: string) {
-  const founderId = founderClerkUserId();
-  return !founderId ? "not_configured" : userId === founderId ? "match" : "mismatch";
+  const result = evaluateFounderUserId(userId);
+  return result.reason === "missing_env"
+    ? "not_configured"
+    : result.isFounder ? "match" : "mismatch";
 }
 
 router.get("/staff/access", async (req, res): Promise<void> => {
   const userId = requireUser(req, res);
   if (!userId) return;
-  if (founderMatch(userId) === "match") {
+  const founderAccess = evaluateFounderUserId(userId);
+  if (founderAccess.isFounder) {
     res.json({ role: "founder", workspace: "/staff/yonetim-paneli" });
     return;
   }
   if (isDevelopmentDatabaseAccessLocked()) {
     res.status(503).json({
       error: "Development staff and company records are locked until the Development database target is confirmed.",
+      diagnosticReason: founderAccess.reason === "missing_env"
+        ? "founder_allowlist_unconfigured"
+        : "development_database_access_locked",
     });
     return;
   }
@@ -47,7 +54,7 @@ router.get("/staff/access", async (req, res): Promise<void> => {
       return;
     }
   }
-  const authorization = await requireStaff(req, res);
+  const authorization = await requireStaffWithDiagnostic(req, res, "staff_access_denied");
   if (!authorization) return;
   const workspaces = {
     admin: "/staff/calisma-alani",

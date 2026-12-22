@@ -3257,7 +3257,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StaffAccessErrorResponse"
+        "503":
+          description: Development database access is locked or founder access is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffAccessErrorResponse"
   /staff/access/founder-check:
     get:
       operationId: getStaffFounderMatch
@@ -8441,6 +8447,17 @@ components:
       properties:
         error:
           type: string
+    StaffAccessErrorResponse:
+      type: object
+      required: [error, diagnosticReason]
+      properties:
+        error: {type: string}
+        diagnosticReason:
+          type: string
+          enum:
+            - founder_allowlist_unconfigured
+            - development_database_access_locked
+            - staff_access_denied
     B2BListingRole:
       type: string
       enum: [producer, buyer, logistics, employer]

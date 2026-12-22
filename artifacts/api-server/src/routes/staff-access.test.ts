@@ -13,9 +13,21 @@ vi.mock("../lib/staffAuth", () => ({
     res.status(401).json({ error: "Sign in required" });
     return null;
   },
-  requireStaff: async (_req: unknown, res: { status: (status: number) => { json: (body: unknown) => void } }) => {
+  requireStaff: async (
+    _req: unknown,
+    res: { status: (status: number) => { json: (body: unknown) => void } },
+  ) => {
     if (state.role) return { staff: { role: state.role }, userId: state.userId };
     res.status(403).json({ error: "Staff required" });
+    return null;
+  },
+  requireStaffWithDiagnostic: async (
+    _req: unknown,
+    res: { status: (status: number) => { json: (body: unknown) => void } },
+    diagnosticReason: string,
+  ) => {
+    if (state.role) return { staff: { role: state.role }, userId: state.userId };
+    res.status(403).json({ error: "Staff required", diagnosticReason });
     return null;
   },
   requireOperationsStaff: vi.fn(),
@@ -58,6 +70,8 @@ describe("existing-account workspace routing", () => {
     state.role = null;
     const response = await request(app).get("/staff/access");
     expect(response.status).toBe(403);
+    expect(response.body.diagnosticReason).toBe("staff_access_denied");
+    expect(response.text).not.toContain(state.userId);
   });
 
   it("requires an existing session", async () => {
@@ -106,6 +120,8 @@ describe("development founder match check", () => {
     state.userId = "shared-founder";
     const response = await request(app).get("/staff/access");
     expect(response.status).toBe(503);
+    expect(response.body.diagnosticReason).toBe("founder_allowlist_unconfigured");
+    expect(response.text).not.toContain("shared-founder");
   });
 
   it("keeps the CIO task board behind the same founder session and development boundary", async () => {
@@ -141,6 +157,8 @@ describe("development founder match check", () => {
   it("does not grant access or handle write requests", async () => {
     expect((await request(app).post(path).send({ role: "founder" })).status).toBe(404);
     expect((await request(app).get(path)).body).toEqual({ status: "mismatch" });
-    expect((await request(app).get("/staff/access")).status).toBe(503);
+    const access = await request(app).get("/staff/access");
+    expect(access.status).toBe(503);
+    expect(access.body.diagnosticReason).toBe("development_database_access_locked");
   });
 });

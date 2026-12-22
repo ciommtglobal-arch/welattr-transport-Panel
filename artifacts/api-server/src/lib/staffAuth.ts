@@ -14,7 +14,11 @@ export function requireUser(req: Request, res: Response) {
   return userId;
 }
 
-export async function requireStaff(req: Request, res: Response) {
+async function requireStaffInternal(
+  req: Request,
+  res: Response,
+  diagnosticReason?: string,
+) {
   const userId = requireUser(req, res);
   if (!userId) return null;
 
@@ -30,11 +34,26 @@ export async function requireStaff(req: Request, res: Response) {
     .limit(1);
 
   if (!staff) {
-    res.status(403).json({ error: "Bu alan için personel yetkisi gerekiyor." });
+    res.status(403).json({
+      error: "Bu alan için personel yetkisi gerekiyor.",
+      ...(diagnosticReason ? { diagnosticReason } : {}),
+    });
     return null;
   }
 
   return { staff, userId };
+}
+
+export async function requireStaff(req: Request, res: Response) {
+  return requireStaffInternal(req, res);
+}
+
+export async function requireStaffWithDiagnostic(
+  req: Request,
+  res: Response,
+  diagnosticReason: string,
+) {
+  return requireStaffInternal(req, res, diagnosticReason);
 }
 
 export async function requireB2BReviewer(req: Request, res: Response) {
