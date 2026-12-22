@@ -541,26 +541,117 @@ function PanelAwareHome() {
 function AuthServiceLoading() {
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
-    const timeout = window.setTimeout(() => setTimedOut(true), 12000);
+    const timeout = window.setTimeout(() => {
+      reportClerkDiagnostic("CLERK_INIT_TIMEOUT");
+      setTimedOut(true);
+    }, 12000);
     return () => window.clearTimeout(timeout);
   }, []);
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-background px-5">
       <section className="max-w-sm space-y-5 border border-border bg-card p-8 text-center">
         <h1 className="text-2xl font-semibold">MMT Global — Giriş</h1>
-        <p role={timedOut ? 'alert' : 'status'} className="text-base leading-7">
-          {timedOut
-            ? 'Giriş servisi yüklenemedi. Bağlantınızı kontrol edip sayfayı yeniden açın.'
-            : 'Giriş servisi hazırlanıyor…'}
-        </p>
-        {timedOut && <button type="button" onClick={() => window.location.reload()}
-          className="w-full bg-primary px-5 py-3 font-semibold text-primary-foreground">
-          Yeniden yükle
-        </button>}
+        {timedOut ? (
+          <>
+            <p role="alert" className="text-base leading-7">
+              Giriş servisi yüklenemedi. Bir kez daha deneyin.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Hata kodu: <code>AUTH-CLERK-INIT</code>
+            </p>
+            <button type="button" onClick={() => window.location.reload()}
+              className="w-full bg-primary px-5 py-3 font-semibold text-primary-foreground">
+              Yeniden dene
+            </button>
+          </>
+        ) : (
+          <p role="status" className="text-base leading-7">Giriş servisi hazırlanıyor…</p>
+        )}
       </section>
     </main>
   );
 }
+
+type ClerkRequestKind = "proxy" | "fapi";
+const reportedClerkDiagnostics = new Set<string>();
+
+function reportClerkDiagnostic(code: string) {
+  if (reportedClerkDiagnostics.has(code)) return;
+  reportedClerkDiagnostics.add(code);
+  console.warn(`[CLERK_DIAG] ${code}`);
+}
+
+function resolveDiagnosticRequestUrl(input: RequestInfo | URL): URL | undefined {
+  try {
+    const raw = typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+    return new URL(raw, window.location.href);
+  } catch {
+    return undefined;
+  }
+}
+
+function isClerkProxyRequest(url: URL): boolean {
+  return url.origin === window.location.origin &&
+    (url.pathname === "/api/__clerk" || url.pathname.startsWith("/api/__clerk/"));
+}
+
+function isClerkFapiRequest(url: URL): boolean {
+  const hostname = url.hostname.toLowerCase();
+  return hostname.includes("clerk") || hostname.endsWith(".accounts.dev");
+}
+
+function clerkRequestKind(url: URL | undefined): ClerkRequestKind | undefined {
+  if (!url) return undefined;
+  if (isClerkProxyRequest(url)) return "proxy";
+  if (isClerkFapiRequest(url)) return "fapi";
+  return undefined;
+}
+
+function installClerkLoadDiagnostics() {
+  if (typeof window === "undefined") return;
+  const diagnosticWindow = window as Window & { __mmtClerkDiagnosticsInstalled?: boolean };
+  if (diagnosticWindow.__mmtClerkDiagnosticsInstalled) return;
+  diagnosticWindow.__mmtClerkDiagnosticsInstalled = true;
+
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const kind = clerkRequestKind(resolveDiagnosticRequestUrl(input));
+    try {
+      const response = await nativeFetch(input, init);
+      if (kind && !response.ok) {
+        reportClerkDiagnostic(`CLERK_${kind === "proxy" ? "PROXY" : "FAPI"}_HTTP_${response.status}`);
+      }
+      return response;
+    } catch (error) {
+      if (kind) {
+        reportClerkDiagnostic(`CLERK_${kind === "proxy" ? "PROXY" : "FAPI"}_NETWORK_ERROR`);
+      }
+      throw error;
+    }
+  };
+
+  window.addEventListener("error", (event) => {
+    if (event.target instanceof HTMLScriptElement) {
+      const url = resolveDiagnosticRequestUrl(event.target.src);
+      if (url && isClerkProxyRequest(url)) {
+        reportClerkDiagnostic("CLERK_PROXY_SCRIPT_LOAD_FAILED");
+      } else if (url && isClerkFapiRequest(url)) {
+        reportClerkDiagnostic("CLERK_SCRIPT_LOAD_FAILED");
+      }
+      return;
+    }
+
+    if (/clerk|frontend-api/i.test(event.message ?? "")) {
+      reportClerkDiagnostic("CLERK_SCRIPT_RUNTIME_ERROR");
+    }
+  }, true);
+}
+
+installClerkLoadDiagnostics();
 
 function ClerkIdentityQueryProvider({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
