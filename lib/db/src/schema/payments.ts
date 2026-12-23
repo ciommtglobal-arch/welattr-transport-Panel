@@ -102,10 +102,6 @@ export const paymentSessionsTable = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    // Production's payment_refunds FK is currently backed by this standalone
-    // unique index. Retain it alongside the named UNIQUE constraint so Publish
-    // does not try to drop an index that the FK still depends on.
-    uniqueIndex("payment_sessions_order_id_idx").on(table.orderId),
     uniqueIndex("payment_sessions_idempotency_key_idx").on(table.idempotencyKey),
     uniqueIndex("payment_sessions_one_pending_invoice_idx")
       .on(table.invoiceReference)
