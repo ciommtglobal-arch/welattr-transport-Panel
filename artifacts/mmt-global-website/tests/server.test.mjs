@@ -43,8 +43,17 @@ test('built assets are served as JavaScript, not the page fallback', async () =>
   assert.equal(await response.text(), 'window.testAsset = true;');
 });
 
-test('API, missing files, JSON requests and POST never return SPA HTML', async () => {
-  for (const route of ['/api/healthz', '/api/b2b', '/kasa/api/requests', '/assets/missing.js', '/missing.css', '/.hidden']) {
+test('API prefixes return JSON 404 instead of SPA HTML, even when HTML is accepted', async () => {
+  for (const route of ['/api', '/api/healthz', '/api/b2b', '/kasa/api', '/kasa/api/healthz', '/kasa/api/requests']) {
+    const response = await fetch(origin + route, { headers: { Accept: 'text/html' } });
+    assert.equal(response.status, 404, route);
+    assert.match(response.headers.get('content-type'), /application\/json/);
+    assert.deepEqual(await response.json(), { error: 'API requests must use the API service.' });
+  }
+});
+
+test('missing files, JSON requests and POST never return SPA HTML', async () => {
+  for (const route of ['/assets/missing.js', '/missing.css', '/.hidden']) {
     const response = await fetch(origin + route);
     assert.equal(response.status, 404, route);
     assert.notEqual(await response.text(), html);

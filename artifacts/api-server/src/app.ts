@@ -1,5 +1,4 @@
 import express, { type Express } from "express";
-import cors from "cors";
 import pinoHttp from "pino-http";
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
@@ -9,6 +8,11 @@ import { logger } from "./lib/logger";
 import { createShopifyLogisticsRawParser } from "./lib/nexusLogisticsShopify";
 import { createMmtTestRawParser, requireMmtTestEnvironment } from "./lib/mmtTestIntegration";
 import { isDevelopmentApiRequestAllowed } from "./lib/developmentDataAccessPolicy";
+import { apiPrefixNotFound } from "./lib/apiPrefixNotFound";
+import {
+  createCorsOriginMiddleware,
+  resolveCorsAllowedOrigins,
+} from "./lib/corsOriginPolicy";
 import {
   CLERK_PROXY_PATH,
   clerkProxyMiddleware,
@@ -36,8 +40,8 @@ app.use(
     },
   }),
 );
+app.use(createCorsOriginMiddleware(resolveCorsAllowedOrigins()));
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
-app.use(cors({ credentials: true, origin: true }));
 app.use(
   clerkMiddleware((req) => ({
     publishableKey: publishableKeyFromHost(
@@ -71,5 +75,6 @@ app.use((req, res, next) => {
 app.use("/api", router);
 // Standalone Kasa browser calls preserve their artifact prefix.
 app.use("/kasa/api", kasaRouter);
+app.use(["/api", "/kasa/api"], apiPrefixNotFound);
 
 export default app;

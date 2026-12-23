@@ -28,6 +28,7 @@ describe("public API health checks", () => {
     const response = await request(app).get("/api/health");
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: "healthy", code: 200 });
+    expect(response.headers["content-type"]).toMatch(/application\/json/);
     expect(response.headers["cache-control"]).toBe("no-store");
     expect(query).toHaveBeenCalledWith("SELECT 1");
   });
@@ -36,6 +37,7 @@ describe("public API health checks", () => {
     const response = await request(app).get(path);
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: "ok" });
+    expect(response.headers["content-type"]).toMatch(/application\/json/);
     expect(response.headers["cache-control"]).toBe("no-store");
     expect(query).toHaveBeenCalledWith("SELECT 1");
   });
