@@ -14,11 +14,13 @@ describe("payment order key schema", () => {
     );
   });
 
-  it("does not redeclare the legacy FK-backed production index", () => {
+  it("retains the legacy FK-backed production index so Publish will not drop it", () => {
     const indexes = getTableConfig(paymentSessionsTable).indexes;
-    expect(indexes.map(index => index.config.name)).not.toContain(
-      "payment_sessions_order_id_idx",
+    const legacyIndex = indexes.find(
+      index => index.config.name === "payment_sessions_order_id_idx",
     );
+    expect(legacyIndex).toBeDefined();
+    expect(legacyIndex!.config.unique).toBe(true);
   });
 
   it("preserves the refund relationship and restrict deletion behavior", () => {
