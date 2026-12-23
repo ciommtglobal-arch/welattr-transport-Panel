@@ -12,6 +12,17 @@ assert.equal(staff.returnPath, '/staff/yonlendir');
 assert.equal(staff.standardSignInUrl, '/staff/giris/standart');
 assert.equal(staff.signUpUrl, '/staff/kayit');
 
+const operationsStaff = getAuthNavigation('staff', '?returnTo=%2Fstaff%2Foperasyon-masasi');
+assert.equal(operationsStaff.returnPath, '/staff/operasyon-masasi');
+assert.equal(
+  operationsStaff.standardSignInUrl,
+  '/staff/giris/standart?returnTo=%2Fstaff%2Foperasyon-masasi',
+);
+assert.equal(
+  getAuthNavigation('staff', '?returnTo=https%3A%2F%2Fevil.invalid').returnPath,
+  '/staff/yonlendir',
+);
+
 const companyViaStaff = getAuthNavigation('staff', '?panel=connect');
 assert.equal(companyViaStaff.returnPath, '/b2b-agi/panel');
 assert.equal(companyViaStaff.standardSignInUrl, '/staff/giris/standart?panel=connect');

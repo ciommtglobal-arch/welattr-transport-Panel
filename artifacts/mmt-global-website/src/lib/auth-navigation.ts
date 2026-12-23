@@ -14,6 +14,12 @@ export function getAuthNavigation(
   const params = new URLSearchParams();
   if (entryScope === 'staff' && scope === 'company') params.set('panel', 'connect');
   if (invite) params.set('invite', invite);
+  const staffReturnPath = query.get('returnTo') === '/staff/operasyon-masasi'
+    ? '/staff/operasyon-masasi'
+    : '/staff/yonlendir';
+  if (entryScope === 'staff' && scope === 'staff' && staffReturnPath !== '/staff/yonlendir') {
+    params.set('returnTo', staffReturnPath);
+  }
   const suffix = params.size ? `?${params}` : '';
   const signInPath = entryScope === 'company' ? '/sign-in' : '/staff/giris';
   const signupParams = new URLSearchParams();
@@ -24,7 +30,7 @@ export function getAuthNavigation(
     scope,
     returnPath: scope === 'company'
       ? `/b2b-agi/panel${invite ? `?invite=${encodeURIComponent(invite)}` : ''}`
-      : '/staff/yonlendir',
+      : staffReturnPath,
     signInUrl: `${signInPath}${suffix}`,
     standardSignInUrl: `${signInPath}/standart${suffix}`,
     signUpUrl: scope === 'company' ? `/sign-up${signupSuffix}` : '/staff/kayit',

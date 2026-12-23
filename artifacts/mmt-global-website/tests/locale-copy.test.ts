@@ -79,8 +79,17 @@ for (const file of files) {
   visit(ast);
 }
 assert.ok(checkedCopies >= 10, "All public locale dictionaries must be inspected");
+const corporateHomeSource = readFileSync(
+  fileURLToPath(new URL("../src/pages/corporate-home.tsx", import.meta.url)),
+  "utf8",
+);
+assert.equal(
+  [...corporateHomeSource.matchAll(/title: "Cizre \/ Şırnak"/g)].length,
+  4,
+  "The corporate summary location must be consistent in all core locales",
+);
 for (const [locale, dictionary] of Object.entries(additionalLocales)) {
-  assert.equal(Object.keys(dictionary).length, 391);
+  assert.equal(Object.keys(dictionary).length, 393);
   for (const [source, translated] of Object.entries(dictionary)) {
     assert.ok(translated.trim(), `${locale}: empty translation`);
     assert.deepEqual(
@@ -145,4 +154,4 @@ assert.match(fleetPageSource, /useGetFleetTenants/);
 assert.match(fleetPageSource, /useGetTenantFleetAssets/);
 assert.match(fleetPageSource, /useCreateTenantFleetAsset/);
 assert.match(fleetPageSource, /useUpdateTenantFleetAsset/);
-console.log(`MMT locales: ${checkedCopies} translated-copy dictionaries; 391 KU/UA strings; 7 complete founder/fleet locale maps; placeholders, RTL/LTR, and routes passed.`);
+console.log(`MMT locales: ${checkedCopies} translated-copy dictionaries; 393 KU/UA strings; 7 complete founder/fleet locale maps; placeholders, RTL/LTR, and routes passed.`);

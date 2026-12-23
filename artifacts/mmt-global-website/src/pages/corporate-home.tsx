@@ -58,7 +58,7 @@ const copy: Record<CoreLocale, Copy> = {
       { title: "Medya ve Tanıtım", text: "Kurumsal içerik ve medya araçları mevcuttur; onaylanmış bir duyuru veya yayınlanabilir pilot kaydı bulunmuyor.", status: "Dijital araç", ready: true, href: "/staff/yonlendir", link: "Çalışma alanı girişi" },
     ],
     regions: [
-      { title: "Türkiye", text: "Merkezden yürütülen çalışma ve iş ortağı koordinasyonu için ana bölge." },
+      { title: "Cizre / Şırnak", text: "MMT Global'in kurumsal çalışma ve koordinasyon odağı." },
       { title: "Ukrayna", text: "Uluslararası ağ kapsamında değerlendirilen bölgesel çalışma odağı." },
       { title: "Dubai / BAE", text: "Ticaret ve lojistik bağlantıları için hazırlık kapsamında incelenen bölge." },
       { title: "Irak", text: "Bölgesel ticaret ve operasyon ihtiyaçları için değerlendirme odağı." },
@@ -100,7 +100,7 @@ const copy: Record<CoreLocale, Copy> = {
       { title: "Media and Promotion", text: "Corporate content and media tools are available; there is no approved announcement or publishable pilot record.", status: "Digital tools", ready: true, href: "/staff/yonlendir", link: "Enter workspace" },
     ],
     regions: [
-      { title: "Türkiye", text: "Primary region for centrally coordinated work and partner coordination." },
+      { title: "Cizre / Şırnak", text: "Corporate work and coordination focus for MMT Global." },
       { title: "Ukraine", text: "A regional focus being assessed as part of the international network." },
       { title: "Dubai / UAE", text: "Being explored in preparation for trade and logistics connections." },
       { title: "Iraq", text: "A focus for assessing regional trade and operational needs." },
@@ -142,7 +142,7 @@ const copy: Record<CoreLocale, Copy> = {
       { title: "الإعلام والترويج", text: "تتوفر أدوات للمحتوى المؤسسي والإعلام؛ ولا توجد إعلانات معتمدة أو سجلات تجارب قابلة للنشر.", status: "أدوات رقمية", ready: true, href: "/staff/yonlendir", link: "دخول مساحة العمل" },
     ],
     regions: [
-      { title: "تركيا", text: "المنطقة الرئيسية للعمل المنسق مركزياً والتنسيق مع الشركاء." },
+      { title: "Cizre / Şırnak", text: "مركز العمل المؤسسي والتنسيق لشركة MMT Global." },
       { title: "أوكرانيا", text: "محور إقليمي قيد التقييم ضمن الشبكة الدولية." },
       { title: "دبي / الإمارات", text: "منطقة قيد الدراسة استعداداً لروابط التجارة والخدمات اللوجستية." },
       { title: "العراق", text: "محور لتقييم احتياجات التجارة والعمليات الإقليمية." },
@@ -184,7 +184,7 @@ const copy: Record<CoreLocale, Copy> = {
       { title: "Медиа и продвижение", text: "Доступны инструменты корпоративного контента и медиа; утверждённых объявлений и готовых к публикации пилотных записей нет.", status: "Цифровые инструменты", ready: true, href: "/staff/yonlendir", link: "Войти в рабочее пространство" },
     ],
     regions: [
-      { title: "Турция", text: "Основной регион централизованной работы и координации с партнёрами." },
+      { title: "Cizre / Şırnak", text: "Корпоративный фокус работы и координации MMT Global." },
       { title: "Украина", text: "Региональное направление, оцениваемое в рамках международной сети." },
       { title: "Дубай / ОАЭ", text: "Регион изучается в рамках подготовки торговых и логистических связей." },
       { title: "Ирак", text: "Фокус оценки региональных торговых и операционных потребностей." },

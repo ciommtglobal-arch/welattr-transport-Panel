@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { BriefcaseBusiness, CircleAlert, ClipboardList, Loader2, ShieldCheck, Truck, Users } from "lucide-react";
-import { SignInButton, UserButton, useAuth } from "@clerk/react";
+import { UserButton, useAuth } from "@clerk/react";
 import { Link } from "wouter";
 import {
   getGetStaffTrialTasksQueryKey,
@@ -73,11 +73,12 @@ function SignedOutState() {
           TEST lojistik çalışma alanı (geliştirme)
         </Link>
       )}
-      <SignInButton mode="modal">
-        <button className="mt-8 bg-primary px-7 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white">
-          Personel girişi
-        </button>
-      </SignInButton>
+      <Link
+        href="/staff/giris?returnTo=%2Fstaff%2Foperasyon-masasi"
+        className="mt-8 bg-primary px-7 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white"
+      >
+        Personel girişi
+      </Link>
     </section>
   );
 }
