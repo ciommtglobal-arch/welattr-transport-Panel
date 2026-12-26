@@ -59,6 +59,27 @@ describe("CORS origin policy", () => {
     expect(malformed.has("https://workspace.replit.dev.attacker.invalid")).toBe(false);
   });
 
+  it("adds only exact configured Development/Test origins and rejects wildcard or malformed values", () => {
+    const configured = resolveCorsAllowedOrigins({
+      NODE_ENV: "test",
+      CORS_ALLOWED_ORIGINS: "https://staging.mmtglobal.example,http://localhost:5173",
+    });
+    expect(configured.has("https://staging.mmtglobal.example")).toBe(true);
+    expect(configured.has("http://localhost:5173")).toBe(true);
+    expect(() => resolveCorsAllowedOrigins({
+      NODE_ENV: "test",
+      CORS_ALLOWED_ORIGINS: "*",
+    })).toThrow("Invalid CORS origin configuration.");
+    expect(() => resolveCorsAllowedOrigins({
+      NODE_ENV: "production",
+      CORS_ALLOWED_ORIGINS: "https://staging.mmtglobal.example",
+    })).not.toThrow();
+    expect(resolveCorsAllowedOrigins({
+      NODE_ENV: "production",
+      CORS_ALLOWED_ORIGINS: "https://staging.mmtglobal.example",
+    }).has("https://staging.mmtglobal.example")).toBe(false);
+  });
+
   it("rejects an unknown origin before reaching the route", async () => {
     const { app, route } = testApp(parseCorsAllowedOrigins(panelOrigin));
     const response = await request(app)

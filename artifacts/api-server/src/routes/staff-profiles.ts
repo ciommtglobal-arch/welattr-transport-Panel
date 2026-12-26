@@ -168,9 +168,7 @@ router.get("/staff/operations-desk", async (req, res): Promise<void> => {
   res.json({
     deskCode: "MMT-OPS-DESK-001",
     deskTitle: "Genel Operasyon ve Koordinasyon Masası",
-    assignedTo: "Abdurrahman Bey",
     role: authorization.staff.role,
-    accountEmail: authorization.staff.email,
     responsibilities: [
       "Lojistik ve saha operasyonlarını günlük olarak takip etmek",
       "Ekiplerden durum, risk ve sonraki adım bilgilerini toplamak",

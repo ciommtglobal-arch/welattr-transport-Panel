@@ -4,7 +4,7 @@ const assertDeskWriteGate = vi.hoisted(() => vi.fn());
 vi.mock("./geminiWorkspace", () => ({ GEMINI_WORKSPACE_MODEL: "existing-gemini", generateGeminiWorkspaceText: gemini }));
 vi.mock("./communicationDeskWriteGate", () => ({ assertDeskWriteGate }));
 import {
-  callDeskProvider, deskAiModels, ensureDeskCredentials, DESK_PROVIDER_TIMEOUT_MS,
+  callDeskProvider, callDeskProviderDraft, deskAiModels, ensureDeskCredentials, DESK_PROVIDER_TIMEOUT_MS,
   MAX_SAFE_PROVIDER_RETRIES, META_API_BASE_URL, META_DEFAULT_MODEL,
 } from "./deskAiProviders";
 import {
@@ -35,6 +35,22 @@ describe("one-shot desk provider transports (no real HTTP)", () => {
     expect(assertDeskWriteGate).toHaveBeenCalledOnce();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(gemini).not.toHaveBeenCalled();
+  });
+  it("supports a one-shot OpenAI draft response without crossing the persistence gate", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: "unit-response",
+        status: "completed",
+        output: [{ type: "message", content: [{ type: "output_text", text: "Draft only" }] }],
+      }),
+    });
+    const result = await callDeskProviderDraft("openai", "safe prompt", "unit-model");
+    expect(result.status).toBe("completed");
+    expect(result.text).toBe("Draft only");
+    expect(assertDeskWriteGate).not.toHaveBeenCalled();
+    const requestBody = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(requestBody).toMatchObject({ store: false, tools: [] });
   });
   it("uses the requested default and does not upgrade/fallback", () => {
     expect(deskAiModels().openai).toBe("gpt-6.1-sol");

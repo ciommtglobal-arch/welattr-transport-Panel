@@ -235,6 +235,21 @@ async function callDeskProviderOnce(provider: DeskProvider, prompt: string, mode
   }
 }
 
+/**
+ * Run one provider attempt for a draft-only HTTP response.
+ * This intentionally does not pass the communication-desk persistence gate:
+ * it has no DB write, dispatch, approval, or retry side effect.
+ */
+export async function callDeskProviderDraft(
+  provider: "openai",
+  prompt: string,
+  model: string = deskAiModels().openai,
+): Promise<DeskProviderResult> {
+  ensureDeskCredentials([provider]);
+  const { result } = await callDeskProviderOnce(provider, prompt, model);
+  return result;
+}
+
 /** Retries only explicit provider rate-limit rejections; network/timeouts and other failures are ambiguous or permanent. */
 export async function callDeskProvider(provider: DeskProvider, prompt: string, model: string, sleep: Sleep = defaultSleep): Promise<DeskProviderResult> {
   assertDeskWriteGate();

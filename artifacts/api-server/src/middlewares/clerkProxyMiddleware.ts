@@ -1,17 +1,38 @@
 import type { IncomingHttpHeaders } from "http";
 import type { RequestHandler } from "express";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import { resolveCorsAllowedOrigins } from "../lib/corsOriginPolicy";
 
 const CLERK_FAPI = "https://frontend-api.clerk.dev";
 export const CLERK_PROXY_PATH = "/api/__clerk";
 
 export function getClerkProxyHost(req: {
   headers: IncomingHttpHeaders;
-}): string | undefined {
+}, allowedOrigins: ReadonlySet<string> = resolveCorsAllowedOrigins()): string | undefined {
   const forwarded = req.headers["x-forwarded-host"];
   const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  const firstHop = raw?.split(",")[0]?.trim();
-  return firstHop || req.headers.host?.trim() || undefined;
+  const host = raw === undefined
+    ? req.headers.host?.trim()
+    : raw.split(",")[0]?.trim();
+  if (!host || /[\s,/?#@\\]/.test(host)) return undefined;
+
+  try {
+    const origin = new URL(`https://${host}`);
+    if (
+      origin.protocol !== "https:" ||
+      origin.pathname !== "/" ||
+      origin.search ||
+      origin.hash ||
+      origin.username ||
+      origin.password ||
+      !allowedOrigins.has(origin.origin)
+    ) {
+      return undefined;
+    }
+    return origin.host;
+  } catch {
+    return undefined;
+  }
 }
 
 function firstHeaderValue(value: string | string[] | undefined): string | undefined {
@@ -26,11 +47,11 @@ function firstHeaderValue(value: string | string[] | undefined): string | undefi
  */
 export function getClerkProxyUrl(req: {
   headers: IncomingHttpHeaders;
-}): string | undefined {
-  const host = getClerkProxyHost(req);
+}, allowedOrigins: ReadonlySet<string> = resolveCorsAllowedOrigins()): string | undefined {
+  const host = getClerkProxyHost(req, allowedOrigins);
   if (!host || /[\s,/?#@\\]/.test(host)) return undefined;
 
-  const protocol = firstHeaderValue(req.headers["x-forwarded-proto"])?.toLowerCase() ?? "https";
+  const protocol = firstHeaderValue(req.headers["x-forwarded-proto"])?.toLowerCase();
   if (protocol !== "https") return undefined;
 
   try {
@@ -41,7 +62,8 @@ export function getClerkProxyUrl(req: {
       origin.search ||
       origin.hash ||
       origin.username ||
-      origin.password
+      origin.password ||
+      !allowedOrigins.has(origin.origin)
     ) {
       return undefined;
     }

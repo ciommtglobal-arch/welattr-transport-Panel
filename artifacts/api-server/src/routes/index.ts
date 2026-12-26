@@ -37,12 +37,16 @@ import companyRecordExportsRouter from "./company-record-exports";
 import whatsappLogisticsWebhookRouter from "./whatsapp-logistics-webhook";
 import nexusShopifyRouter from "./nexus-shopify";
 import shopifyLogisticsRouter from "./shopify-logistics";
+import aiChatRouter from "./ai-chat";
+import metaWhatsappInternalWebhookRouter from "./metaWhatsappInternalWebhook";
 
 import marketIngestionRouter from "./market-ingestion";
 import telegramMarketWebhookRouter from "./telegram-market-webhook";
 import emailMarketWebhookRouter from "./email-market-webhook";
 
 const router: IRouter = Router();
+router.use(aiChatRouter);
+router.use(metaWhatsappInternalWebhookRouter);
 router.use(marketIngestionRouter);
 router.use(emailMarketWebhookRouter);
 router.use(telegramMarketWebhookRouter);

@@ -9,6 +9,7 @@ import { createShopifyLogisticsRawParser } from "./lib/nexusLogisticsShopify";
 import { createMmtTestRawParser, requireMmtTestEnvironment } from "./lib/mmtTestIntegration";
 import { isDevelopmentApiRequestAllowed } from "./lib/developmentDataAccessPolicy";
 import { apiPrefixNotFound } from "./lib/apiPrefixNotFound";
+import { apiAccessBoundary } from "./middlewares/apiAccessBoundary";
 import {
   createCorsOriginMiddleware,
   resolveCorsAllowedOrigins,
@@ -50,8 +51,13 @@ app.use(
     ),
   })),
 );
+app.use(apiAccessBoundary);
 app.use(
   "/api/webhook/whatsapp",
+  express.raw({ type: "application/json", limit: "256kb" }),
+);
+app.use(
+  "/api/meta/whatsapp/webhook",
   express.raw({ type: "application/json", limit: "256kb" }),
 );
 app.use("/api/webhook/shopify/nexus", express.raw({ type: "application/json", limit: "1mb" }));

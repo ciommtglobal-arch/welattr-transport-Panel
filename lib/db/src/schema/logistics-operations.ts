@@ -84,7 +84,8 @@ export const logisticsRequestsTable = pgTable(
     notes: text("notes"),
     capturedByClerkUserId: text("captured_by_clerk_user_id"),
     contactUseConfirmed: boolean("contact_use_confirmed").notNull().default(false),
-    isTest: boolean("is_test").notNull().default(false),
+    isTest: boolean("is_test").notNull().default(true),
+    recordClassification: text("record_classification").notNull().default("unknown"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -123,7 +124,8 @@ export const logisticsCarriersTable = pgTable(
     status: logisticsCarrierStatusEnum("status").notNull().default("pending"),
     capturedByClerkUserId: text("captured_by_clerk_user_id"),
     contactUseConfirmed: boolean("contact_use_confirmed").notNull().default(false),
-    isTest: boolean("is_test").notNull().default(false),
+    isTest: boolean("is_test").notNull().default(true),
+    recordClassification: text("record_classification").notNull().default("unknown"),
     reviewedByClerkUserId: text("reviewed_by_clerk_user_id"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -206,7 +208,8 @@ export const logisticsOffersTable = pgTable(
     approvedByClerkUserId: text("approved_by_clerk_user_id"),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
-    isTest: boolean("is_test").notNull().default(false),
+    isTest: boolean("is_test").notNull().default(true),
+    recordClassification: text("record_classification").notNull().default("unknown"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -233,7 +236,8 @@ export const logisticsCommunicationsTable = pgTable(
     direction: logisticsCommunicationDirectionEnum("direction").notNull(),
     message: text("message").notNull(),
     createdByClerkUserId: text("created_by_clerk_user_id").notNull(),
-    isTest: boolean("is_test").notNull().default(false),
+    isTest: boolean("is_test").notNull().default(true),
+    recordClassification: text("record_classification").notNull().default("unknown"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -251,6 +255,7 @@ export const insertLogisticsRequestSchema = createInsertSchema(
   referenceCode: true,
   requesterClerkUserId: true,
   isTest: true,
+  recordClassification: true,
   createdAt: true,
   updatedAt: true,
 });
@@ -263,6 +268,7 @@ export const insertLogisticsCarrierSchema = createInsertSchema(
   applicantClerkUserId: true,
   status: true,
   isTest: true,
+  recordClassification: true,
   reviewedByClerkUserId: true,
   reviewedAt: true,
   createdAt: true,

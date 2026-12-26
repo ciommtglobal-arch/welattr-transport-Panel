@@ -51,6 +51,8 @@ describe("Clerk proxy origin and configuration", () => {
     { headers: { host: "panel.mmtglobal.com.tr/path" } },
     { headers: { host: "panel.mmtglobal.com.tr", "x-forwarded-proto": "http" } },
     { headers: { host: "bad host" } },
+    { headers: { host: "panel.mmtglobal.com.tr", "x-forwarded-host": "attacker.example", "x-forwarded-proto": "https" } },
+    { headers: { host: "attacker.example", "x-forwarded-proto": "https" } },
   ])("rejects missing or malformed public proxy origins", (req) => {
     expect(getClerkProxyUrl(req)).toBeUndefined();
   });

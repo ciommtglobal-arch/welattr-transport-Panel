@@ -4,12 +4,18 @@ import { isExplicitReplitDevelopment } from "./founderIdentity";
 
 type CorsEnvironment = Partial<Pick<
   NodeJS.ProcessEnv,
-  "NODE_ENV" | "REPLIT_DEV_DOMAIN" | "REPLIT_DEPLOYMENT"
+  | "NODE_ENV"
+  | "REPLIT_DEV_DOMAIN"
+  | "REPLIT_DEPLOYMENT"
+  | "CORS_ALLOWED_ORIGINS"
 >>;
 
 const VERIFIED_PRODUCTION_ORIGINS = "https://panel.mmtglobal.com.tr";
 
-export function parseCorsAllowedOrigins(value: string | undefined): ReadonlySet<string> {
+export function parseCorsAllowedOrigins(
+  value: string | undefined,
+  options: { allowHttpLoopback?: boolean } = {},
+): ReadonlySet<string> {
   const origins = new Set<string>();
 
   for (const candidate of (value ?? "").split(",")) {
@@ -23,8 +29,13 @@ export function parseCorsAllowedOrigins(value: string | undefined): ReadonlySet<
       throw new Error("Invalid CORS origin configuration.");
     }
 
+    const isHttps = parsed.protocol === "https:";
+    const isAllowedLoopback =
+      options.allowHttpLoopback === true &&
+      parsed.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
     if (
-      parsed.protocol !== "https:" ||
+      (!isHttps && !isAllowedLoopback) ||
       parsed.origin !== origin ||
       parsed.username ||
       parsed.password ||
@@ -47,6 +58,14 @@ export function resolveCorsAllowedOrigins(
 
   if (isExplicitReplitDevelopment(env) && env.REPLIT_DEV_DOMAIN) {
     origins.add(`https://${env.REPLIT_DEV_DOMAIN.toLowerCase()}`);
+  }
+
+  if (env.NODE_ENV === "development" || env.NODE_ENV === "test") {
+    for (const origin of parseCorsAllowedOrigins(env.CORS_ALLOWED_ORIGINS, {
+      allowHttpLoopback: true,
+    })) {
+      origins.add(origin);
+    }
   }
 
   return origins;
