@@ -5,6 +5,15 @@ const state = vi.hoisted(() => ({
   userId: "owner", role: "" as string,
   approve: vi.fn(), review: vi.fn(), decide: vi.fn(), sent: vi.fn(), save: vi.fn(), shipment: vi.fn(),
   ensureAutomation: vi.fn(), inserted: [] as Record<string, unknown>[],
+  rows: { requests: [] as any[], carriers: [] as any[], shipments: [] as any[], offers: [] as any[], communications: [] as any[], staff: [] as any[] },
+  tables: {
+    requests: { id: { field: "id" }, isTest: { field: "isTest" }, recordClassification: { field: "recordClassification" }, createdAt: { field: "createdAt" } },
+    carriers: { id: { field: "id" }, isTest: { field: "isTest" }, recordClassification: { field: "recordClassification" }, createdAt: { field: "createdAt" } },
+    shipments: { id: { field: "id" }, requestId: { field: "requestId" }, status: { field: "status" }, updatedAt: { field: "updatedAt" } },
+    offers: { id: { field: "id" }, requestId: { field: "requestId" }, isTest: { field: "isTest" }, recordClassification: { field: "recordClassification" }, createdAt: { field: "createdAt" } },
+    communications: { id: { field: "id" }, requestId: { field: "requestId" }, isTest: { field: "isTest" }, recordClassification: { field: "recordClassification" }, createdAt: { field: "createdAt" } },
+    staff: { id: { field: "id" }, clerkUserId: { field: "clerkUserId" }, email: { field: "email" }, role: { field: "role" }, active: { field: "active" } },
+  },
 }));
 vi.mock("@clerk/express", () => ({ getAuth: () => ({ userId: state.userId || null }) }));
 vi.mock("../lib/staffAuth", () => ({
@@ -19,16 +28,44 @@ vi.mock("../lib/staffAuth", () => ({
 }));
 vi.mock("@workspace/db", () => ({
   db: {
-    select: () => ({ from: () => ({
-      where: () => ({ orderBy: async () => [], limit: async () => [] }),
-      orderBy: async () => [],
-    }) }),
+    select: () => {
+      let table: unknown;
+      let condition: any;
+      const matches = (row: Record<string, unknown>, clause: any): boolean => {
+        if (!clause) return true;
+        if (clause.kind === "eq") return row[clause.field] === clause.value;
+        if (clause.kind === "and") return clause.clauses.every((part: any) => matches(row, part));
+        return true;
+      };
+      const rowsFor = () => {
+        const rows = table === state.tables.requests ? state.rows.requests
+          : table === state.tables.carriers ? state.rows.carriers
+          : table === state.tables.shipments ? state.rows.shipments
+          : table === state.tables.offers ? state.rows.offers
+          : table === state.tables.communications ? state.rows.communications
+          : table === state.tables.staff ? state.rows.staff : [];
+        return rows.filter((row) => matches(row, condition));
+      };
+      const query: any = {
+        from: (selected: unknown) => { table = selected; return query; },
+        where: (next: any) => { condition = next; return query; },
+        orderBy: async () => rowsFor(),
+        limit: async () => rowsFor(),
+      };
+      return query;
+    },
     transaction: (fn: any) => fn({ insert: (table: unknown) => insertMock(table) }),
     insert: (table: unknown) => insertMock(table),
   },
-  staffUsersTable: {}, logisticsListingGrantsTable: {},
-  logisticsRequestsTable: {}, logisticsCarriersTable: {}, logisticsOffersTable: {},
-  logisticsShipmentsTable: {}, logisticsCommunicationsTable: {},
+  staffUsersTable: state.tables.staff, logisticsListingGrantsTable: {},
+  logisticsRequestsTable: state.tables.requests, logisticsCarriersTable: state.tables.carriers,
+  logisticsOffersTable: state.tables.offers, logisticsShipmentsTable: state.tables.shipments,
+  logisticsCommunicationsTable: state.tables.communications,
+}));
+vi.mock("drizzle-orm", () => ({
+  and: (...clauses: any[]) => ({ kind: "and", clauses: clauses.filter(Boolean) }),
+  eq: (column: { field: string }, value: unknown) => ({ kind: "eq", field: column.field, value }),
+  desc: (column: unknown) => column,
 }));
 function insertMock(_table: unknown) {
   return { values: (data: Record<string, unknown>) => {
@@ -49,7 +86,12 @@ vi.mock("../lib/logisticsWorkflow", () => ({
 }));
 import router from "./logistics-operations";
 import { LogisticsWorkflowError } from "../lib/logisticsWorkflow";
-const app = express(); app.use(express.json()); app.use("/api", router);
+const app = express(); app.use(express.json());
+app.use((req, _res, next) => {
+  req.log = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), trace: vi.fn(), fatal: vi.fn() } as any;
+  next();
+});
+app.use("/api", router);
 const version = { expectedUpdatedAt: "2026-10-01T12:00:00.000Z" };
 function offer() {
   return { id: 1, requestId: 1, carrierId: 1, carrierCostAmount: 2700, customerPriceAmount: 3000, currency: "USD",
@@ -59,6 +101,7 @@ function offer() {
 }
 beforeEach(() => {
   vi.clearAllMocks(); state.inserted.length = 0; state.userId = "owner"; state.role = "";
+  state.rows = { requests: [], carriers: [], shipments: [], offers: [], communications: [], staff: [] };
   vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "owner");
   state.approve.mockResolvedValue(offer());
 });
@@ -88,6 +131,25 @@ describe("Logistics HTTP permissions and contracts", () => {
     const response = await request(app).post("/api/logistics/field-intake").send({ type: "load" });
     expect(response.status).toBe(403);
   });
+  it("forces public request and carrier submissions into manual/test classification", async () => {
+    const requestResponse = await request(app).post("/api/logistics/requests").send({
+      requesterName: "TEST requester", organization: "TEST organization",
+      email: "request@example.invalid", phone: "+1 202-555-0100", origin: "Mersin",
+      destination: "Adana", cargoType: "TEST citrus", weightKg: 100, volumeM3: 1,
+      transportMode: "road", loadingDate: "2027-01-01", isTest: false,
+    });
+    expect(requestResponse.status).toBe(201);
+    expect(state.inserted[0]).toMatchObject({ isTest: true, recordClassification: "manual" });
+
+    state.inserted.length = 0;
+    const carrierResponse = await request(app).post("/api/logistics/carriers").send({
+      companyName: "TEST carrier", contactName: "TEST contact", email: "carrier@example.invalid",
+      phone: "+1 202-555-0110", serviceRoutes: "Mersin → Adana", transportMode: "road",
+      capacity: "24 ton", availability: "weekdays", isTest: false,
+    });
+    expect(carrierResponse.status).toBe(201);
+    expect(state.inserted[0]).toMatchObject({ isTest: true, recordClassification: "manual" });
+  });
   it("records an opt-in load under the field worker, without claiming the worker is the customer", async () => {
     const response = await request(app).post("/api/logistics/field-intake").send({
       type: "load",region: "Mersin",requesterName: "TEST contact",organization: "TEST only",
@@ -98,7 +160,7 @@ describe("Logistics HTTP permissions and contracts", () => {
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({recordType:"load",status:"new_request"});
     expect(response.body.referenceCode).toMatch(/^LOAD-2026-/);
-    expect(state.inserted[0]).toMatchObject({requesterClerkUserId:null,capturedByClerkUserId:"owner",contactUseConfirmed:true,isTest:false,volumeM3:0});
+    expect(state.inserted[0]).toMatchObject({requesterClerkUserId:null,capturedByClerkUserId:"owner",contactUseConfirmed:true,isTest:true,recordClassification:"manual",volumeM3:0});
     expect(state.ensureAutomation).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({referenceCode:expect.stringMatching(/^LOAD-/)}),{userId:"owner",isFounder:true});
   });
   it("keeps field-found empty vehicles in founder review and rejects missing contact consent", async () => {
@@ -113,7 +175,7 @@ describe("Logistics HTTP permissions and contracts", () => {
     });
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({recordType:"empty_truck",status:"pending"});
-    expect(state.inserted[0]).toMatchObject({capturedByClerkUserId:"owner",applicantClerkUserId:null,contactUseConfirmed:true,isTest:false,status:"pending",serviceRoutes:"Mardin → Mersin"});
+    expect(state.inserted[0]).toMatchObject({capturedByClerkUserId:"owner",applicantClerkUserId:null,contactUseConfirmed:true,isTest:true,recordClassification:"manual",status:"pending",serviceRoutes:"Mardin → Mersin"});
   });
   it("accepts a Mersin carrier candidate but requires a nonblank source and permission explanation", async () => {
     const candidate = {
@@ -126,6 +188,59 @@ describe("Logistics HTTP permissions and contracts", () => {
     await request(app).post("/api/logistics/field-intake").send(candidate).expect(201);
     expect(state.inserted[0]).toMatchObject({serviceRoutes:"Mersin → Adana",status:"pending",capturedByClerkUserId:"owner"});
     expect(state.review).not.toHaveBeenCalled();
+  });
+  it("lists only explicitly verified real records and leaves legacy/manual rows untouched", async () => {
+    const now = new Date("2026-12-26T00:00:00.000Z");
+    const requestRow = (id: number, referenceCode: string, recordClassification: string, isTest: boolean) => ({
+      id, referenceCode, requesterName: "Test Contact", organization: null, email: "test@example.invalid",
+      phone: "+1 202-555-0100", origin: "Mersin", destination: "Adana", cargoType: "Citrus",
+      weightKg: 100, volumeM3: 1, transportMode: "road", loadingDate: now, notes: null,
+      status: "new_request", isTest, recordClassification, createdAt: now, updatedAt: now,
+    });
+    const carrierRow = (id: number, referenceCode: string, recordClassification: string, isTest: boolean) => ({
+      id, referenceCode, companyName: "Test Carrier", contactName: "Test Contact",
+      email: "carrier@example.invalid", phone: "+1 202-555-0110", serviceRoutes: "Mersin → Adana",
+      transportMode: "road", capacity: "24 ton", availability: "2027-01-01", notes: null,
+      status: "approved", isTest, recordClassification, reviewedAt: null, createdAt: now, updatedAt: now,
+    });
+    state.rows.requests = [
+      requestRow(1, "UNKNOWN-1", "unknown", false),
+      requestRow(2, "MANUAL-2", "manual", false),
+      requestRow(3, "TEST-3", "verified_real", true),
+      requestRow(4, "REAL-4", "verified_real", false),
+    ];
+    state.rows.carriers = [
+      carrierRow(1, "UNKNOWN-C", "unknown", false),
+      carrierRow(2, "REAL-C", "verified_real", false),
+    ];
+    state.rows.shipments = [1, 2, 3, 4].map((requestId) => ({
+      id: requestId, requestId, referenceCode: `SHIP-${requestId}`, status: "new_request",
+      assignedStaffClerkUserId: null, plannedLoadingAt: null, actualLoadingAt: null,
+      plannedDeliveryAt: null, actualDeliveryAt: null, internalNote: null,
+      createdAt: now, updatedAt: now,
+    }));
+    state.rows.offers = [1, 4].map((requestId) => ({
+      id: requestId, requestId, carrierId: 2, carrierCostAmount: 100, customerPriceAmount: 120,
+      currency: "USD", includedServices: "Transport", validUntil: new Date("2027-01-01T00:00:00.000Z"),
+      status: "pending_approval", createdByClerkUserId: "owner", approvedByClerkUserId: null,
+      approvedAt: null, sentAt: null, isTest: requestId === 1, recordClassification: requestId === 1 ? "unknown" : "verified_real",
+      createdAt: now, updatedAt: now,
+    }));
+    state.rows.communications = [1, 4].map((requestId) => ({
+      id: requestId, requestId, channel: "note", direction: "internal", message: "Test note",
+      createdByClerkUserId: "owner", isTest: requestId === 1, recordClassification: requestId === 1 ? "unknown" : "verified_real",
+      createdAt: now,
+    }));
+    const beforeCounts = Object.fromEntries(Object.entries(state.rows).map(([key, rows]) => [key, rows.length]));
+
+    const response = await request(app).get("/api/logistics/operations");
+    expect(response.status).toBe(200);
+    expect(response.body.requests.map((row: { referenceCode: string }) => row.referenceCode)).toEqual(["REAL-4"]);
+    expect(response.body.carriers.map((row: { referenceCode: string }) => row.referenceCode)).toEqual(["REAL-C"]);
+    expect(response.body.shipments.map((row: { requestId: number }) => row.requestId)).toEqual([4]);
+    expect(response.body.offers.map((row: { requestId: number }) => row.requestId)).toEqual([4]);
+    expect(response.body.communications.map((row: { requestId: number }) => row.requestId)).toEqual([4]);
+    expect(Object.fromEntries(Object.entries(state.rows).map(([key, rows]) => [key, rows.length]))).toEqual(beforeCounts);
   });
   it.each(["admin", "finance", "reviewer", "sales", "media", "leader", "assistant"])(
     "denies %s private logistics reads and coordination mutations", async role => {

@@ -28,6 +28,36 @@ function founderMatch(userId: string) {
     : result.isFounder ? "match" : "mismatch";
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function maskTaskBoardPersonalData(markdown: string, knownNames: string[]): string {
+  let masked = markdown.replace(
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+    "[E-POSTA MASKELENDİ]",
+  );
+  masked = masked.replace(
+    /(?<![\p{L}\p{N}])\+?(?:\d[\s().-]*){8,14}\d(?![\p{L}\p{N}])/gu,
+    "[TELEFON MASKELENDİ]",
+  );
+
+  const uniqueNames = [...new Set(knownNames.flatMap((name) => {
+    const trimmed = name.trim();
+    const nameParts = trimmed.split(/\s+/).filter((part) => part.length >= 2);
+    return trimmed ? [trimmed, ...nameParts] : [];
+  }))]
+    .sort((left, right) => right.length - left.length);
+  for (const name of uniqueNames) {
+    const namePattern = new RegExp(
+      `(^|[^\\p{L}\\p{N}])${escapeRegExp(name)}(?=$|[^\\p{L}\\p{N}])`,
+      "giu",
+    );
+    masked = masked.replace(namePattern, "$1[KİŞİSEL AD MASKELENDİ]");
+  }
+  return masked;
+}
+
 router.get("/staff/access", async (req, res): Promise<void> => {
   const userId = requireUser(req, res);
   if (!userId) return;
@@ -122,29 +152,38 @@ router.get("/staff/cio/task-board", async (req, res): Promise<void> => {
         if (overview) internalReview = { ...internalReview, ...overview, status: "READ_ONLY" };
       } catch { /* The Markdown source remains available when the database is not. */ }
     }
-    res.json(GetCioTaskBoardResponse.parse({ source, markdown, internalReview }));
+    const knownProfiles = await db
+      .select({ fullName: staffProfilesTable.fullName })
+      .from(staffProfilesTable);
+    const maskedMarkdown = maskTaskBoardPersonalData(
+      markdown,
+      knownProfiles.map((profile) => profile.fullName),
+    );
+    res.json(GetCioTaskBoardResponse.parse({ source, markdown: maskedMarkdown, internalReview }));
   } catch {
     if (!res.headersSent) res.status(503).json({ error: "Proje görev kaydı okunamadı." });
   }
 });
 
-function serializeProfile(profile: StaffProfile) {
+function serializeProfile(profile: StaffProfile, knownNames: string[]) {
   return {
     id: profile.id,
-    internalId: profile.internalId,
-    fullName: profile.fullName,
-    contactEmail: profile.contactEmail,
+    internalId: profile.internalId || `STAFF-PROFILE-${profile.id}`,
     proposedRole: profile.proposedRole,
     profileStatus: profile.profileStatus,
     languages: profile.languages,
-    educationSummary: profile.educationSummary,
-    businessSummary: profile.businessSummary,
-    additionalResponsibility: profile.additionalResponsibility,
+    educationSummary: maskTaskBoardPersonalData(profile.educationSummary, knownNames),
+    businessSummary: maskTaskBoardPersonalData(profile.businessSummary, knownNames),
+    additionalResponsibility: profile.additionalResponsibility
+      ? maskTaskBoardPersonalData(profile.additionalResponsibility, knownNames)
+      : profile.additionalResponsibility,
     approvalRequired: profile.approvalRequired,
     supportRequested: profile.supportRequested,
-    supportNote: profile.supportNote,
+    supportNote: profile.supportNote ? maskTaskBoardPersonalData(profile.supportNote, knownNames) : profile.supportNote,
     publicVisibility: profile.publicVisibility,
-    verificationNote: profile.verificationNote,
+    verificationNote: profile.verificationNote
+      ? maskTaskBoardPersonalData(profile.verificationNote, knownNames)
+      : profile.verificationNote,
     createdAt: profile.createdAt.toISOString(),
     updatedAt: profile.updatedAt.toISOString(),
   };
@@ -158,7 +197,8 @@ router.get("/staff/profiles", async (req, res): Promise<void> => {
     .from(staffProfilesTable)
     .orderBy(asc(staffProfilesTable.createdAt));
 
-  res.json(profiles.map(serializeProfile));
+  const knownNames = profiles.map((profile) => profile.fullName);
+  res.json(profiles.map((profile) => serializeProfile(profile, knownNames)));
 });
 
 router.get("/staff/operations-desk", async (req, res): Promise<void> => {

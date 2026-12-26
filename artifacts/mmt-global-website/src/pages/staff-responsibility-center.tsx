@@ -12,7 +12,6 @@ import {
   GraduationCap,
   Languages,
   LayoutDashboard,
-  Mail,
   Megaphone,
   Plane,
   Trophy,
@@ -226,7 +225,7 @@ function StaffProfileCard({ profile }: { profile: StaffProfile }) {
               Taslak kayıt
             </span>
           </div>
-          <h3 className="mt-4 text-3xl font-semibold tracking-tight">{profile.fullName}</h3>
+          <h3 className="mt-4 text-3xl font-semibold tracking-tight">{profile.internalId}</h3>
           <p className="mt-2 text-base font-semibold text-primary">{profile.proposedRole}</p>
         </div>
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground/55">
@@ -255,22 +254,6 @@ function StaffProfileCard({ profile }: { profile: StaffProfile }) {
               <p className="mt-1 text-sm leading-6">{profile.educationSummary}</p>
             </div>
           </div>
-          {profile.contactEmail ? (
-            <div className="flex gap-3">
-              <Mail className="mt-0.5 shrink-0 text-primary" size={18} />
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-foreground/40">
-                  İç iletişim
-                </p>
-                <a
-                  href={`mailto:${profile.contactEmail}`}
-                  className="mt-1 block break-all text-sm leading-6 transition-colors hover:text-primary"
-                >
-                  {profile.contactEmail}
-                </a>
-              </div>
-            </div>
-          ) : null}
         </div>
 
         <div className="space-y-4">
@@ -348,8 +331,8 @@ function SharedFinanceDesk({ profiles }: { profiles: StaffProfile[] }) {
             Finans ve müşteri değerlendirme masası
           </h2>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-foreground/65">
-            Selen Hanım ve Fırat Bey, müşteri taleplerini aynı dosya akışında
-            takip eder; görevler ayrı, nihai onay sınırı ortaktır.
+            Finans sorumluları müşteri taleplerini aynı dosya akışında takip eder;
+            görevler ayrı, nihai onay sınırı ortaktır.
           </p>
         </div>
         <Link
@@ -387,7 +370,7 @@ function SharedFinanceDesk({ profiles }: { profiles: StaffProfile[] }) {
                 {isSelen ? "Finans değerlendirme odağı" : "Müşteri ve dosya odağı"}
               </p>
               <h3 className="mt-3 text-2xl font-semibold tracking-tight">
-                {profile.fullName}
+                {profile.internalId}
               </h3>
               <p className="mt-1 text-sm font-semibold text-foreground/60">
                 {profile.proposedRole}

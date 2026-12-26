@@ -2757,9 +2757,6 @@ export const StaffProfileStatus = {
 export interface StaffProfile {
   id: number;
   internalId: string;
-  fullName: string;
-  /** @nullable */
-  contactEmail?: string | null;
   proposedRole: string;
   profileStatus: StaffProfileStatus;
   languages: string[];

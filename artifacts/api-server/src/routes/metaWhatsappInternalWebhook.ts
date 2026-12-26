@@ -86,7 +86,7 @@ router.post(WEBHOOK_PATH, (req, res): void => {
   }
 
   const entries = (payload as { entry: unknown[] }).entry;
-  const changeCount = entries.reduce((count, entry) => {
+  const changeCount = entries.reduce<number>((count, entry) => {
     if (!entry || typeof entry !== "object") return count;
     const changes = (entry as { changes?: unknown }).changes;
     return count + (Array.isArray(changes) ? Math.min(changes.length, 500 - count) : 0);

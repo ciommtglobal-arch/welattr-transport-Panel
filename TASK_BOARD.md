@@ -294,3 +294,11 @@ Bu bölüm, proje geçmişi ve sohbetler arası devir için **tek güncel kayıt
 - **Plan kayıtları:** `.local/tasks/mmtconnect-preview-auth-stability.md`, `mmtconnect-staff-task-ai-workflow.md`, `mmtconnect-customer-quotes-sales.md`, `mmtconnect-finance-metrics.md`, `mmtconnect-citrus-logistics-flow.md`, `mmtconnect-welattr-holding-hub.md`; proje görevleri `#182`–`#187` öneri olarak açıldı.
 - **Güvenlik / onay:** `MMT-ONAY-20261226-02` beklemede; öneriler gerçek ödeme, dış iletişim, ücret, hesap/secret/DNS değişikliği, Production verisi veya yayın yetkisi vermez. Herhangi bir Development şema yazımı gerekirse ayrı onay sınırı korunacak.
 - **Sonraki adım:** CIO, önerilen görevlerden hangilerinin Replit'te başlatılacağını seçsin; önce `#182` önizleme/API/Clerk temel işi gerekir.
+
+### 2026-12-26 — Lojistik kuyruğu ve personel PII sınırları
+
+- **Katkı:** Gerçek lojistik kuyruğu yalnız `verified_real` ve `isTest=false` kayıtlarını listeler; yeni talep/taşıyıcı/saha kayıtları `manual` ve TEST olarak kalır. Teklif ve iç iletişim sınıflandırması üst kayıttan taşınır. Personel profil API’si ad/e-posta döndürmez; görev panosu bilinen profil adlarını, e-posta ve telefon biçimlerini maskeler. Meta WhatsApp köprüsü değiştirilmeden kapalı varsayılan, imza ve CIO onay kontrolleri korundu.
+- **Kanıt:** `pnpm run typecheck` ve API build geçti; ilişkili 5 test dosyasında 62 geçti, 12 atlandı. Secret taramasında değer benzeri bulgu yok; PII biçimi eşleşmeleri yalnız yapay test fixture’larında; ham görev panosu/profil alanları loglanmıyor.
+- **Güvenlik ve veri sınırı:** DB sorgusu/yazımı, migration, commit, deployment veya yayın yapılmadı. `recordClassification` DB’de mevcut olmayabilir; gerçek ortamda şema/alan doğrulanmadan bu kod canlıya alınmamalı. Henüz hiçbir kaynak akışı `verified_real` sınıflandırmasını vermiyor; bu yüzden gerçek kuyruğun boş kalması güvenli varsayılandır.
+- **CIO onayı:** Meta köprüsü kapalı kaldı; dış mesaj veya yayın tetiklenmedi. Personel maskesi profil tablosundan salt okunur ad listesi gerektirir; bu veri okunamazsa görev panosu 503 ile kapalı kalır.
+- **Sonraki adım:** Canlıya alma öncesinde şema eşleşmesini ve doğrulanmış gerçek kayıt onay akışını ayrıca onayla; bu görevde DB veya yayın adımı yok.

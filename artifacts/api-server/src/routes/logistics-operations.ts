@@ -204,7 +204,9 @@ router.post("/logistics/requests", async (req, res): Promise<void> => {
         transportMode: input.transportMode,
         loadingDate: input.loadingDate.toISOString().slice(0, 10),
         notes: input.notes?.trim() || null,
-        isTest: input.isTest ?? false,
+        // Customer-submitted records remain manual/test until separately verified.
+        isTest: true,
+        recordClassification: "manual",
       })
       .returning();
     const [shipment] = await tx
@@ -256,7 +258,8 @@ router.post("/logistics/carriers", async (req, res): Promise<void> => {
       availability: input.availability.trim(),
       notes: input.notes?.trim() || null,
       status: "pending",
-      isTest: input.isTest ?? false,
+      isTest: true,
+      recordClassification: "manual",
     })
     .returning();
 
@@ -320,7 +323,8 @@ router.post("/logistics/field-intake", async (req, res): Promise<void> => {
           transportMode: input.transportMode,
           loadingDate: input.loadingDate.toISOString().slice(0, 10),
           notes: input.notes?.trim() || null,
-          isTest: false,
+          isTest: true,
+          recordClassification: "manual",
         }).returning();
         await tx.insert(logisticsShipmentsTable).values({
           requestId: created.id,
@@ -352,7 +356,8 @@ router.post("/logistics/field-intake", async (req, res): Promise<void> => {
       availability: input.availability.toISOString().slice(0, 10),
       notes: input.notes?.trim() || null,
       status: "pending",
-      isTest: false,
+      isTest: true,
+      recordClassification: "manual",
     }).returning();
     req.log?.info({ carrierId: carrier.id, capturedBy: actor.userId }, "Authorized empty truck field lead captured");
     res.status(201).json(CreateLogisticsFieldIntakeResponse.parse({
@@ -398,14 +403,35 @@ router.get("/logistics/operations", async (req, res): Promise<void> => {
     status ? eq(logisticsShipmentsTable.status, status) : undefined,
   );
   const requestWhere = requestId
-    ? eq(logisticsRequestsTable.id, requestId)
-    : undefined;
+    ? and(
+        eq(logisticsRequestsTable.id, requestId),
+        eq(logisticsRequestsTable.recordClassification, "verified_real"),
+        eq(logisticsRequestsTable.isTest, false),
+      )
+    : and(
+        eq(logisticsRequestsTable.recordClassification, "verified_real"),
+        eq(logisticsRequestsTable.isTest, false),
+      );
   const offerWhere = requestId
-    ? eq(logisticsOffersTable.requestId, requestId)
-    : undefined;
+    ? and(
+        eq(logisticsOffersTable.requestId, requestId),
+        eq(logisticsOffersTable.recordClassification, "verified_real"),
+        eq(logisticsOffersTable.isTest, false),
+      )
+    : and(
+        eq(logisticsOffersTable.recordClassification, "verified_real"),
+        eq(logisticsOffersTable.isTest, false),
+      );
   const communicationWhere = requestId
-    ? eq(logisticsCommunicationsTable.requestId, requestId)
-    : undefined;
+    ? and(
+        eq(logisticsCommunicationsTable.requestId, requestId),
+        eq(logisticsCommunicationsTable.recordClassification, "verified_real"),
+        eq(logisticsCommunicationsTable.isTest, false),
+      )
+    : and(
+        eq(logisticsCommunicationsTable.recordClassification, "verified_real"),
+        eq(logisticsCommunicationsTable.isTest, false),
+      );
 
   const [requests, carriers, shipments, offers, communications, staff] =
     await Promise.all([
@@ -417,6 +443,10 @@ router.get("/logistics/operations", async (req, res): Promise<void> => {
       db
         .select()
         .from(logisticsCarriersTable)
+        .where(and(
+          eq(logisticsCarriersTable.recordClassification, "verified_real"),
+          eq(logisticsCarriersTable.isTest, false),
+        ))
         .orderBy(desc(logisticsCarriersTable.createdAt)),
       db
         .select()
@@ -445,18 +475,38 @@ router.get("/logistics/operations", async (req, res): Promise<void> => {
         .orderBy(staffUsersTable.email),
     ]);
 
-  const shipmentByRequest = new Map(shipments.map((shipment) => [shipment.requestId, shipment]));
+  const verifiedRequests = requests.filter(
+    (request) => request.recordClassification === "verified_real" && request.isTest === false,
+  );
+  const verifiedRequestIds = new Set(verifiedRequests.map((request) => request.id));
+  const verifiedCarriers = carriers.filter(
+    (carrier) => carrier.recordClassification === "verified_real" && carrier.isTest === false,
+  );
+  const verifiedShipments = shipments.filter((shipment) => verifiedRequestIds.has(shipment.requestId));
+  const verifiedOffers = offers.filter(
+    (offer) =>
+      offer.recordClassification === "verified_real" &&
+      offer.isTest === false &&
+      verifiedRequestIds.has(offer.requestId),
+  );
+  const verifiedCommunications = communications.filter(
+    (communication) =>
+      communication.recordClassification === "verified_real" &&
+      communication.isTest === false &&
+      verifiedRequestIds.has(communication.requestId),
+  );
+  const shipmentByRequest = new Map(verifiedShipments.map((shipment) => [shipment.requestId, shipment]));
   const included = (id: number) => !status || shipmentByRequest.has(id);
   res.setHeader("Cache-Control", "no-store");
   res.json(GetLogisticsOperationsResponse.parse({
     canApprove: authorization.isFounder,
-    requests: requests.filter(request => included(request.id)).map((request) =>
+    requests: verifiedRequests.filter(request => included(request.id)).map((request) =>
       serializeRequest(request, shipmentByRequest.get(request.id)),
     ),
-    carriers: carriers.map(serializeCarrier),
-    shipments: shipments.map(serializeShipment),
-    offers: offers.filter(offer => included(offer.requestId)).map(serializeOffer),
-    communications: communications.filter(row => included(row.requestId)).map(serializeCommunication),
+    carriers: verifiedCarriers.map(serializeCarrier),
+    shipments: verifiedShipments.map(serializeShipment),
+    offers: verifiedOffers.filter(offer => included(offer.requestId)).map(serializeOffer),
+    communications: verifiedCommunications.filter(row => included(row.requestId)).map(serializeCommunication),
     staff,
   }));
 });
@@ -533,7 +583,11 @@ router.post("/logistics/communications", async (req, res): Promise<void> => {
   }
   const input = parsed.data;
   const [request] = await db
-    .select({ id: logisticsRequestsTable.id, isTest: logisticsRequestsTable.isTest })
+    .select({
+      id: logisticsRequestsTable.id,
+      isTest: logisticsRequestsTable.isTest,
+      recordClassification: logisticsRequestsTable.recordClassification,
+    })
     .from(logisticsRequestsTable)
     .where(eq(logisticsRequestsTable.id, input.requestId))
     .limit(1);
@@ -554,6 +608,7 @@ router.post("/logistics/communications", async (req, res): Promise<void> => {
       message: input.message.trim(),
       createdByClerkUserId: authorization.userId,
       isTest: request.isTest,
+      recordClassification: request.recordClassification,
     })
     .returning();
   res.status(201).json(serializeCommunication(communication));

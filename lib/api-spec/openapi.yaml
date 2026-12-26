@@ -6863,7 +6863,6 @@ components:
       required:
         - id
         - internalId
-        - fullName
         - proposedRole
         - profileStatus
         - languages
@@ -6878,11 +6877,6 @@ components:
           type: integer
         internalId:
           type: string
-        fullName:
-          type: string
-        contactEmail:
-          type: [string, "null"]
-          format: email
         proposedRole:
           type: string
         profileStatus:

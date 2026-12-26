@@ -53,8 +53,17 @@ function unexpired(offer: LogisticsOffer) {
   if (offer.validUntil <= new Date()) fail(409, "Teklifin geçerlilik süresi dolmuş; yeni taslak veya revizyon gerekli.");
 }
 async function audit(tx: Tx, requestId: number, actor: LogisticsActor, message: string, isTest: boolean,
+  recordClassification: string,
   channel: "phone" | "email" | "whatsapp" | "note" = "note", direction: "internal" | "outbound" = "internal") {
-  await tx.insert(communications).values({ requestId, createdByClerkUserId: actor.userId, channel, direction, message, isTest });
+  await tx.insert(communications).values({
+    requestId,
+    createdByClerkUserId: actor.userId,
+    channel,
+    direction,
+    message,
+    isTest,
+    recordClassification,
+  });
 }
 async function lockedShipment(tx: Tx, requestId: number) {
   const [row] = await tx.select().from(shipments).where(eq(shipments.requestId, requestId)).limit(1).for("update");
@@ -75,10 +84,11 @@ function preLoading(shipment: LogisticsShipment) {
     fail(409, "Teklif işlemi yalnız planlama ve onay aşamasında yapılabilir.");
   }
 }
-async function approvedCarrier(tx: Tx, carrierId: number, isTest: boolean) {
+async function approvedCarrier(tx: Tx, carrierId: number, isTest: boolean, recordClassification: string) {
   const [carrier] = await tx.select().from(carriers).where(eq(carriers.id, carrierId)).limit(1).for("update");
   if (!carrier || carrier.status !== "approved") fail(400, "Kurucu tarafından değerlendirilmiş onaylı taşıyıcı seçin.");
   if (carrier.isTest !== isTest) fail(400, "TEST kayıtları gerçek operasyonla eşleştirilemez.");
+  if (carrier.recordClassification !== recordClassification) fail(400, "Kayıt sınıflandırmaları uyuşmuyor.");
   return carrier;
 }
 
@@ -118,7 +128,7 @@ export async function saveLogisticsOffer(input: OfferInput | Revision, actor: Lo
     if (!["planning", "quote_approval"].includes(shipment.status)) fail(409, "Önce talebi planlamaya alın; müşteri onayı veya yükleme aşamasındaki teklifi değiştirmeyin.");
     const [request] = await tx.select().from(requests).where(eq(requests.id, shipment.requestId)).limit(1);
     if (!request) fail(404, "Yük talebi bulunamadı.");
-    await approvedCarrier(tx, input.carrierId, request.isTest);
+    await approvedCarrier(tx, input.carrierId, request.isTest, request.recordClassification);
     if ("isTest" in input && input.isTest !== undefined && input.isTest !== request.isTest) fail(400, "Teklif TEST durumu yük talebiyle aynı olmalıdır.");
     const values = {
       carrierId: input.carrierId, carrierCostAmount: input.carrierCostAmount,
@@ -133,7 +143,9 @@ export async function saveLogisticsOffer(input: OfferInput | Revision, actor: Lo
     }
     const [saved] = await tx.insert(offers).values({
         ...values, requestId: request.id, createdByClerkUserId: actor.userId,
-        isTest: request.isTest, status: "pending_approval",
+        isTest: request.isTest,
+        recordClassification: request.recordClassification,
+        status: "pending_approval",
         approvedAt: null, approvedByClerkUserId: null, sentAt: null,
       }).returning();
     if (!saved) fail(409, "Teklif başka oturumda değişmiş.");
@@ -145,7 +157,8 @@ export async function saveLogisticsOffer(input: OfferInput | Revision, actor: Lo
         `Taşıyıcı maliyeti: ${existing.carrierCostAmount} ${existing.currency} → ${saved.carrierCostAmount} ${saved.currency}.\n` +
         `Müşteri fiyatı: ${existing.customerPriceAmount} ${existing.currency} → ${saved.customerPriceAmount} ${saved.currency}.\n` +
         `Eski şartlar: ${existing.includedServices}\nYeni şartlar: ${saved.includedServices}`
-      : `Teklif #${saved.id}: taslak oluşturuldu; kurucu onayı bekliyor.`, request.isTest);
+      : `Teklif #${saved.id}: taslak oluşturuldu; kurucu onayı bekliyor.`,
+      request.isTest, request.recordClassification);
     return saved;
   });
 }
@@ -158,7 +171,7 @@ export async function approveLogisticsOffer(id: number, actor: LogisticsActor, e
     preLoading(shipment);
     if (offer.status !== "pending_approval") fail(409, "Teklif artık kurucu onayı beklemiyor.");
     unexpired(offer);
-    await approvedCarrier(tx, offer.carrierId, offer.isTest);
+    await approvedCarrier(tx, offer.carrierId, offer.isTest, offer.recordClassification);
     const [accepted] = await tx.select().from(offers).where(and(eq(offers.requestId, offer.requestId), eq(offers.status, "accepted"))).limit(1);
     if (accepted) fail(409, "Bu talep için müşteri kabulü zaten kaydedilmiş.");
     const [updated] = await tx.update(offers).set({
@@ -166,7 +179,7 @@ export async function approveLogisticsOffer(id: number, actor: LogisticsActor, e
     }).where(and(eq(offers.id, id), eq(offers.status, "pending_approval"))).returning();
     if (!updated) fail(409, "Teklif başka oturumda değişmiş.");
     await tx.update(shipments).set({ status: "customer_approval", updatedAt: nextVersion(shipment) }).where(eq(shipments.id, shipment.id));
-    await audit(tx, offer.requestId, actor, `Teklif #${id}: kurucu onayı kaydedildi. Müşteri kabulü, hukuki imza ve tahsilat değildir.`, offer.isTest);
+    await audit(tx, offer.requestId, actor, `Teklif #${id}: kurucu onayı kaydedildi. Müşteri kabulü, hukuki imza ve tahsilat değildir.`, offer.isTest, offer.recordClassification);
     return updated;
   });
 }
@@ -184,7 +197,7 @@ export async function markLogisticsOfferSent(id: number, actor: LogisticsActor,
       .where(and(eq(offers.id, id), eq(offers.status, "approved"))).returning();
     if (!updated) fail(409, "Teklif başka oturumda değişmiş.");
     await audit(tx, offer.requestId, actor, `Teklif #${id}: kullanıcı tarafından doğrulanan manuel gönderim kaydı. ${input.note.trim()}`,
-      offer.isTest, input.channel, "outbound");
+      offer.isTest, offer.recordClassification, input.channel, "outbound");
     return updated;
   });
 }
@@ -204,7 +217,7 @@ export async function decideLogisticsOffer(id: number, actor: LogisticsActor,
     } else {
       if (offer.status !== "sent" || !ownerApproved(offer)) fail(409, "Kurucu onayı ve doğrulanmış gönderim kaydı gerekli.");
       unexpired(offer);
-      await approvedCarrier(tx, offer.carrierId, offer.isTest);
+      await approvedCarrier(tx, offer.carrierId, offer.isTest, offer.recordClassification);
       const [accepted] = await tx.select().from(offers).where(and(eq(offers.requestId, offer.requestId), eq(offers.status, "accepted"))).limit(1);
       if (accepted) fail(409, "Bir yük talebi için yalnız bir müşteri kabulü kaydedilebilir.");
       status = "accepted";
@@ -218,7 +231,8 @@ export async function decideLogisticsOffer(id: number, actor: LogisticsActor,
       }
     }
     await audit(tx, offer.requestId, actor,
-      `Teklif #${id}: ${status === "accepted" ? "kurucu tarafından müşterinin harici kabulü kaydedildi; hukuki imza veya tahsilat değildir" : "kurucu tarafından reddedildi"}. ${input.note.trim()}`, offer.isTest);
+      `Teklif #${id}: ${status === "accepted" ? "kurucu tarafından müşterinin harici kabulü kaydedildi; hukuki imza veya tahsilat değildir" : "kurucu tarafından reddedildi"}. ${input.note.trim()}`,
+      offer.isTest, offer.recordClassification);
     return updated;
   });
 }
@@ -234,7 +248,9 @@ export async function updateLogisticsShipment(id: number, input: ShipmentUpdate,
       const valid = candidates.find(offer => ownerApproved(offer) &&
         (input.status === "loading" ? offer.status === "accepted" : ["approved", "sent", "accepted"].includes(offer.status)));
       if (!valid) fail(409, input.status === "loading" ? "Yükleme için kurucu onaylı teklif ve müşteri kabul kaydı gerekli." : "Önce teklifin kurucu onayı gerekir.");
-      if (input.status === "loading") await approvedCarrier(tx, valid.carrierId, valid.isTest);
+      if (input.status === "loading") {
+        await approvedCarrier(tx, valid.carrierId, valid.isTest, valid.recordClassification);
+      }
     }
     if (input.assignedStaffClerkUserId) {
       const [staff] = await tx.select().from(staffUsersTable).where(and(
@@ -258,7 +274,8 @@ export async function updateLogisticsShipment(id: number, input: ShipmentUpdate,
     if (!updated) fail(409, "Sevkiyat başka oturumda değişmiş; yenileyin.");
     const [request] = await tx.select().from(requests).where(eq(requests.id, id)).limit(1);
     await audit(tx, id, actor, changed ? `Operasyon durumu: ${existing.status} → ${input.status}.`
-      : "Operasyon planı / iç not güncellendi.", request?.isTest ?? false);
+      : "Operasyon planı / iç not güncellendi.",
+      request?.isTest ?? true, request?.recordClassification ?? "unknown");
     return updated;
   });
 }

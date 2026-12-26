@@ -74,7 +74,7 @@ function fixture() {
     phone: "+900000000000", origin: "Mersin", destination: "TEST Liman",
     cargoType: "TEST Narenciye", weightKg: 1000, volumeM3: 10,
     transportMode: "road" as const, loadingDate: futureDay(), notes: "PRIVATE TEST NOTE",
-    isTest: true, createdAt: new Date(), updatedAt: new Date(),
+    isTest: true, recordClassification: "manual", createdAt: new Date(), updatedAt: new Date(),
   } satisfies LogisticsRequest;
 }
 afterEach(() => vi.unstubAllEnvs());

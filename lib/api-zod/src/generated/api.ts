@@ -4666,8 +4666,6 @@ export const HealthCheckResponse = zod.object({
 export const GetStaffProfilesResponseItem = zod.object({
   "id": zod.int(),
   "internalId": zod.string(),
-  "fullName": zod.string(),
-  "contactEmail": zod.email().nullish(),
   "proposedRole": zod.string(),
   "profileStatus": zod.enum(['draft', 'verified', 'archived']),
   "languages": zod.array(zod.string()),

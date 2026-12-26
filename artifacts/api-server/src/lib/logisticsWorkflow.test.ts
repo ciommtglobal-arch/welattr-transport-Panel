@@ -84,8 +84,8 @@ const draft = () => ({
 beforeEach(() => {
   fixture.state.auditFail = false; fixture.state.locks = [];
   fixture.state.data = {
-    requests: [{ id: 1, isTest: false }],
-    carriers: [{ id: 1, status: "approved", isTest: false, notes: "Original applicant note" }],
+    requests: [{ id: 1, isTest: false, recordClassification: "verified_real" }],
+    carriers: [{ id: 1, status: "approved", isTest: false, recordClassification: "verified_real", notes: "Original applicant note" }],
     shipments: [{ id: 1, requestId: 1, status: "new_request", assignedStaffClerkUserId: null,
       plannedLoadingAt: null, plannedDeliveryAt: null, actualLoadingAt: null, actualDeliveryAt: null, internalNote: null, updatedAt: new Date() }],
     offers: [], communications: [], staff: [],

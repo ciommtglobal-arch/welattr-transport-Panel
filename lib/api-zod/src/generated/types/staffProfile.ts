@@ -10,9 +10,6 @@ import type { StaffProfileStatus } from './staffProfileStatus';
 export interface StaffProfile {
   id: number;
   internalId: string;
-  fullName: string;
-  /** @nullable */
-  contactEmail?: string | null;
   proposedRole: string;
   profileStatus: StaffProfileStatus;
   languages: string[];
