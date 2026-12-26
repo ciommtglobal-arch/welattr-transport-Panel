@@ -302,3 +302,10 @@ Bu bölüm, proje geçmişi ve sohbetler arası devir için **tek güncel kayıt
 - **Güvenlik ve veri sınırı:** DB sorgusu/yazımı, migration, commit, deployment veya yayın yapılmadı. `recordClassification` DB’de mevcut olmayabilir; gerçek ortamda şema/alan doğrulanmadan bu kod canlıya alınmamalı. Henüz hiçbir kaynak akışı `verified_real` sınıflandırmasını vermiyor; bu yüzden gerçek kuyruğun boş kalması güvenli varsayılandır.
 - **CIO onayı:** Meta köprüsü kapalı kaldı; dış mesaj veya yayın tetiklenmedi. Personel maskesi profil tablosundan salt okunur ad listesi gerektirir; bu veri okunamazsa görev panosu 503 ile kapalı kalır.
 - **Sonraki adım:** Canlıya alma öncesinde şema eşleşmesini ve doğrulanmış gerçek kayıt onay akışını ayrıca onayla; bu görevde DB veya yayın adımı yok.
+
+### 2026-12-26 — Pilot dalını GitHub'a gönderme denemesi
+
+- **Kanıt:** Yerel etkin dal `pilot/ai-collaboration`, HEAD `c363d1ca8730359f4cc56db07d8cbf2011101de7`; başlangıç çalışma ağacı temizdi. `origin` hostu `github.com`; uzak `pilot/ai-collaboration` ref'i bulunmadı.
+- **İşlem / sonuç:** CIO'nun isteğiyle mevcut HEAD, force kullanmadan `origin/pilot/ai-collaboration` dalına gönderilmeye çalışıldı; Git push exit code 128 ile başarısız oldu. Güvenli dry-run da başarısız oldu; hata kategorisi kesinleştirilemedi. Commit oluşturulmadı, HEAD değişmedi; uzak dalın oluştuğu doğrulanmadı.
+- **Onay / risk:** GitHub'a bu dalı gönderme talebi açıkça verildi. Origin yapılandırmasında gömülü credential biçimi tespit edildi; değeri gösterilmedi ve yapılandırma değiştirilmedi. Push hatasının nedeni bu credential olarak kanıtlanmadı.
+- **Sonraki adım:** CIO, GitHub tarafında origin deposuna yazma yetkisini güvenli biçimde doğrulasın; gizli değeri sohbete paylaşmasın. Sonrasında push yeniden denenebilir.
