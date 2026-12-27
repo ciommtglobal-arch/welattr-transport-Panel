@@ -43,6 +43,11 @@ type BusinessProfileForm = {
   website: string;
 };
 
+type BusinessProfileDraftStorage = Pick<
+  BusinessProfileForm,
+  "businessType" | "field" | "roles"
+>;
+
 type ListingSocials = {
   instagram: string;
   facebook: string;
@@ -62,6 +67,11 @@ type ListingDraft = {
   experience: string;
   socials: ListingSocials;
 };
+
+type ListingDraftStorage = Pick<
+  ListingDraft,
+  "role" | "title" | "description" | "employmentType" | "experience"
+>;
 
 const emptyListingSocials: ListingSocials = {
   instagram: "",
@@ -307,9 +317,16 @@ function VerificationForm({
 
     try {
       const savedDraft = window.sessionStorage.getItem(draftStorageKey);
-      return savedDraft
-        ? { ...profileForm, ...(JSON.parse(savedDraft) as Partial<BusinessProfileForm>) }
-        : profileForm;
+      if (!savedDraft) return profileForm;
+      const draft = JSON.parse(savedDraft) as Partial<BusinessProfileForm>;
+      // Keep contact details, registration identifiers, and company names out
+      // of browser storage; retain only fields needed to resume the form.
+      return {
+        ...profileForm,
+        businessType: draft.businessType ?? profileForm.businessType,
+        field: draft.field ?? profileForm.field,
+        roles: Array.isArray(draft.roles) ? draft.roles : profileForm.roles,
+      };
     } catch {
       return profileForm;
     }
@@ -321,7 +338,12 @@ function VerificationForm({
   useEffect(() => {
     if (initialProfile) return;
     try {
-      window.sessionStorage.setItem(draftStorageKey, JSON.stringify(form));
+      const draft: BusinessProfileDraftStorage = {
+        businessType: form.businessType,
+        field: form.field,
+        roles: form.roles,
+      };
+      window.sessionStorage.setItem(draftStorageKey, JSON.stringify(draft));
     } catch {
       // If session storage is unavailable, the form still works normally.
     }
@@ -585,7 +607,17 @@ function VerifiedPublisher({ profile }: { profile: B2BBusinessProfile }) {
     if (typeof window === "undefined") return {};
     try {
       const stored = window.sessionStorage.getItem(draftStorageKey);
-      return stored ? (JSON.parse(stored) as Partial<ListingDraft>) : {};
+      if (!stored) return {};
+      const draft = JSON.parse(stored) as Partial<ListingDraft>;
+      // Restore only non-sensitive listing fields. Names, location, salary,
+      // and social handles stay in form memory and are never persisted here.
+      return {
+        role: draft.role,
+        title: draft.title,
+        description: draft.description,
+        employmentType: draft.employmentType,
+        experience: draft.experience,
+      };
     } catch {
       return {};
     }
@@ -632,14 +664,10 @@ function VerifiedPublisher({ profile }: { profile: B2BBusinessProfile }) {
         JSON.stringify({
           role,
           title,
-          fullName,
-          location,
           description,
           employmentType,
-          salary,
           experience,
-          socials,
-        } satisfies ListingDraft),
+        } satisfies ListingDraftStorage),
       );
     } catch {
       // If session storage is unavailable, the form still works normally.

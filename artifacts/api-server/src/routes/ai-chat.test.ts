@@ -70,6 +70,8 @@ describe("POST /api/ai/chat", () => {
   });
 
   it("limits each allowlisted user to five requests per minute", async () => {
+    state.userId = "cio-rate-limit-test-subject";
+    vi.stubEnv("FOUNDER_CLERK_USER_IDS", state.userId);
     const app = testApp();
     for (let i = 0; i < 5; i += 1) {
       expect((await request(app).post("/api/ai/chat").send({ prompt: `draft-${i}` })).status).toBe(200);
@@ -80,6 +82,8 @@ describe("POST /api/ai/chat", () => {
   });
 
   it("returns a controlled error without exposing provider details", async () => {
+    state.userId = "cio-provider-error-test-subject";
+    vi.stubEnv("FOUNDER_CLERK_USER_IDS", state.userId);
     state.callDraft.mockRejectedValue(new Error("private provider credential"));
     const response = await request(testApp()).post("/api/ai/chat").send({ prompt: "draft" });
     expect(response.status).toBe(503);

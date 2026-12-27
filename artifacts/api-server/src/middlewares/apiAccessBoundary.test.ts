@@ -20,7 +20,7 @@ function testApp() {
 beforeEach(() => {
   auth.userId = "";
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv("REPLIT_DEPLOYMENT", "");
+  vi.stubEnv("REPLIT_DEPLOYMENT", undefined);
   vi.stubEnv("MMT_FOUNDER_REVIEWER_CLERK_USER_ID_TEST", "cio-test-subject");
   vi.stubEnv("FOUNDER_CLERK_USER_IDS", "cio-test-subject");
   vi.stubEnv("FOUNDER_CLERK_USER_ID", "");
