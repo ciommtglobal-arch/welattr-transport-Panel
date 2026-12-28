@@ -127,8 +127,8 @@ function HomeRedirect() {
 }
 
 export default function ClerkApp() {
-  if (!clerkPubKey) return <main role="alert">Giriş servisi yapılandırması doğrulanamadı.</main>;
   const [, setLocation] = useLocation();
+  if (!clerkPubKey) return <main role="alert">Giriş servisi yapılandırması doğrulanamadı.</main>;
   return (
     <ClerkProvider
       publishableKey={clerkPubKey}
