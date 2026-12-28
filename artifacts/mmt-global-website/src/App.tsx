@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps, type
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ClerkProvider, SignIn, SignUp, useAuth } from '@clerk/react';
 import { arSA, enUS, ruRU, trTR, ukUA } from '@clerk/localizations';
-import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { StaffSignInForm } from '@/components/staff-sign-in-form';
@@ -145,10 +144,12 @@ const KvkkPage = lazy(() => import('@/pages/site-pages').then((module) => ({ def
 const PrivacyPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.PrivacyPage })));
 const RefundPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.RefundPage })));
 const ServiceTermsPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.ServiceTermsPage })));
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
+// Production and development must use an explicitly configured key, never a host-derived key.
+const configuredClerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
+const clerkPubKey = (import.meta.env.PROD
+  ? /^pk_live_[A-Za-z0-9+/]+={0,2}$/
+  : /^pk_(?:test|live)_[A-Za-z0-9+/]+={0,2}$/
+).test(configuredClerkPubKey) ? configuredClerkPubKey : '';
 const clerkProxyConfig = resolveClerkProxyConfig(
   import.meta.env.VITE_CLERK_PROXY_URL,
   window.location.origin,
@@ -174,10 +175,6 @@ const clerkLocalizations: Record<Exclude<Locale, "ckb">, ClerkLocalization> = {
 function clerkLocalizationFor(locale: Locale): ClerkLocalization {
   // Clerk does not bundle Sorani; keep its auth UI on the supported English pack.
   return locale === "ckb" ? clerkLocalizations.en : clerkLocalizations[locale];
-}
-
-if (!clerkPubKey) {
-  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
 }
 
 const clerkAppearance = {
@@ -689,6 +686,10 @@ function ClerkApp() {
       <Toaster />
     </TooltipProvider>
   );
+
+  if (clerkRoute && !clerkPubKey) {
+    return <main role="alert">Giriş servisi yapılandırması doğrulanamadı.</main>;
+  }
 
   return (
     clerkRoute ? (
