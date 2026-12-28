@@ -43,6 +43,7 @@ const fallbackHtml = `<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MMT Global Panel</title>
   <style>
@@ -165,6 +166,7 @@ async function proxyClerkRequest(req, res, requestPath) {
     }
     const cookies = upstream.headers.getSetCookie?.();
     if (cookies?.length) responseHeaders['set-cookie'] = cookies;
+    responseHeaders["x-robots-tag"] = "noindex, nofollow, noarchive";
     res.writeHead(upstream.status, responseHeaders);
     if (req.method === 'HEAD' || !upstream.body) {
       res.end();
@@ -182,12 +184,19 @@ async function proxyClerkRequest(req, res, requestPath) {
 }
 
 const server = http.createServer((req, res) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   let requestPath;
   try {
     requestPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   } catch (error) {
     res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Geçersiz istek yolu.');
+    return;
+  }
+
+  if (requestPath === "/robots.txt" && (req.method === "GET" || req.method === "HEAD")) {
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end(req.method === "HEAD" ? undefined : "User-agent: *\nDisallow: /\n");
     return;
   }
 
