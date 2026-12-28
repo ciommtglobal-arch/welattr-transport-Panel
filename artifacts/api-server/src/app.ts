@@ -1,7 +1,6 @@
 import express, { type Express } from "express";
 import pinoHttp from "pino-http";
 import { clerkMiddleware } from "@clerk/express";
-import { publishableKeyFromHost } from "@clerk/shared/keys";
 import router from "./routes";
 import kasaRouter from "./routes/kasa";
 import { logger } from "./lib/logger";
@@ -17,10 +16,19 @@ import {
 import {
   CLERK_PROXY_PATH,
   clerkProxyMiddleware,
-  getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
 
 const app: Express = express();
+
+// A hostname never establishes an approved Clerk instance. Reject missing or
+// non-production credentials before any production proxy/auth middleware.
+const configuredClerkPublishableKey = process.env.CLERK_PUBLISHABLE_KEY?.trim();
+const configuredClerkSecretKey = process.env.CLERK_SECRET_KEY?.trim();
+if (process.env.NODE_ENV === "production" &&
+    (!configuredClerkPublishableKey || !/^pk_live_[A-Za-z0-9+/]+={0,2}$/.test(configuredClerkPublishableKey) ||
+     !configuredClerkSecretKey || !/^sk_live_[A-Za-z0-9_-]+$/.test(configuredClerkSecretKey))) {
+  throw new Error("Clerk Production configuration not verified: explicit production key pair required");
+}
 
 app.use(
   pinoHttp({
@@ -44,11 +52,9 @@ app.use(
 app.use(createCorsOriginMiddleware(resolveCorsAllowedOrigins()));
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 app.use(
-  clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(
-      getClerkProxyHost(req) ?? "",
-      process.env.CLERK_PUBLISHABLE_KEY,
-    ),
+  clerkMiddleware(() => ({
+    publishableKey: configuredClerkPublishableKey,
+    secretKey: configuredClerkSecretKey,
   })),
 );
 app.use(apiAccessBoundary);
