@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { ClerkProvider, Show, SignIn, SignUp, useClerk } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
 import { trTR } from '@clerk/localizations';
 import { Redirect, Route, Switch, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,7 +15,11 @@ import UsersPage from '@/pages/users';
 import ReportsPage from '@/pages/reports';
 import ServiceInvoicesPage from '@/pages/service-invoices';
 
-const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+const configuredClerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
+const clerkPubKey = (import.meta.env.PROD
+  ? /^pk_live_[A-Za-z0-9+/]+={0,2}$/
+  : /^pk_(?:test|live)_[A-Za-z0-9+/]+={0,2}$/
+).test(configuredClerkPubKey) ? configuredClerkPubKey : '';
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -124,6 +127,7 @@ function HomeRedirect() {
 }
 
 export default function ClerkApp() {
+  if (!clerkPubKey) return <main role="alert">Giriş servisi yapılandırması doğrulanamadı.</main>;
   const [, setLocation] = useLocation();
   return (
     <ClerkProvider
