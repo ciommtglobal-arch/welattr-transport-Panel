@@ -35,13 +35,25 @@ jobs:
           cd "$RUNNER_TEMP/mmt12-context"
           git apply --check scripts/mmt12-ci-launcher-proof.patch
           git apply scripts/mmt12-ci-launcher-proof.patch
-          find . -type f \( -name '.env' -o -name '.env.local' -o -name '.env.production' -o -name '.env.development' -o -name '.env.production.local' -o -name '.env.development.local' \) -delete
+          # Deliberately retain synthetic sentinels in the source context. Only
+          # .dockerignore, not pre-deletion, may exclude them.
+          test -f .dockerignore
+          test ! -e scripts/.render-panel-build-binding.json
+          mkdir -p scripts/mmt12-ci-canary/secrets
+          for f in .env.mmt12-ci-canary mmt12-ci-canary.secret scripts/mmt12-ci-canary/.env.production scripts/mmt12-ci-canary/secrets/canary.txt scripts/mmt12-ci-canary/credentials.json scripts/mmt12-ci-canary/private.key; do
+            test ! -e "$f"
+            printf '%s\n' 'SYNTHETIC-DO-NOT-COPY' > "$f"
+            test -s "$f"
+          done
+          echo 'CONTEXT_CANARIES_PRESENT=6; no secret values supplied'
+          sha256sum .dockerignore
           sha256sum scripts/mmt12-ci-launcher-proof.patch
           cat > Dockerfile.mmt12-proof <<'DOCKER'
           # syntax=docker/dockerfile:1
           FROM node:20-slim
           WORKDIR /app
           COPY . .
+          RUN test ! -e .env.mmt12-ci-canary && test ! -e mmt12-ci-canary.secret && test ! -e scripts/mmt12-ci-canary/.env.production && test ! -e scripts/mmt12-ci-canary/secrets/canary.txt && test ! -e scripts/mmt12-ci-canary/credentials.json && test ! -e scripts/mmt12-ci-canary/private.key && echo 'DOCKERIGNORE_COPY_CANARIES_ABSENT=6/6'
           ENV CI=true ALLOW_LIVE_EXTERNAL_SEND=false
           RUN node --version && corepack enable && corepack prepare pnpm@10.30.3 --activate && pnpm --version && pnpm install --frozen-lockfile --prod=false
           # The build and its gateway/binding tests have no external network or secrets.
@@ -64,8 +76,62 @@ jobs:
             test -f artifacts/mmt-global-website/dist/public/index.html
             test -f artifacts/kasa/dist/public/index.html
             test -f scripts/.render-panel-build-binding.json
+            node -e "const b=require(\"./scripts/.render-panel-build-binding.json\");if(b.v!==1||b.host!==\"clerk.example.invalid\"||!(/^[a-f0-9]{64}$/).test(b.digest)||Object.keys(b).sort().join(\",\")!==\"digest,host,v\")process.exit(1);console.log(\"BINDING_MARKER_IN_IMAGE=PASS; v=1; synthetic host; SHA256 digest present\")"
             if NODE_ENV=production ALLOW_LIVE_EXTERNAL_SEND=false node scripts/render-panel-start.cjs; then
               echo "Unexpected startup without production configuration"; exit 1
             fi
             echo "Artifacts exist; launcher rejected missing config. No signed session, SQL, or production connectivity tested."
           '
+      - name: Verify all saved Docker layers exclude source env and secret files
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker image save mmt12-isolated-proof:local -o "$RUNNER_TEMP/mmt12-image.tar"
+          python3 - "$RUNNER_TEMP/mmt12-image.tar" <<'PY'
+          import fnmatch, json, os, sys, tarfile
+          from pathlib import PurePosixPath
+          patterns = [
+              '.env*', '*.env', '*.env.*', '.secrets*', '.credentials*',
+              '.netrc', '.npmrc', '.pypirc', '*.secret', '*.secrets',
+              '*secret*.json', '*secret*.txt', '*secret*.yaml', '*secret*.yml',
+              '*credentials*.json', '*credentials*.txt', '*credential*.yaml', '*credential*.yml',
+              '*service-account*.json', '*service_account*.json', '*.pem', '*.key',
+              '*.p12', '*.pfx', '*.kdbx', 'id_rsa*', 'id_ed25519*',
+          ]
+          banned_dirs = {'secret','secrets','credentials','tokens','.ssh','.aws','.gnupg'}
+          source_violations = 0
+          canary_violations = 0
+          marker_layers = 0
+          with tarfile.open(sys.argv[1], 'r:*') as image:
+              manifest = json.load(image.extractfile('manifest.json'))
+              assert len(manifest) == 1
+              layers = manifest[0]['Layers']
+              for name in layers:
+                  with tarfile.open(fileobj=image.extractfile(name), mode='r|*') as layer:
+                      for member in layer:
+                          if not (member.isfile() or member.issym() or member.islnk()):
+                              continue
+                          path = member.name.lstrip('./')
+                          parts = PurePosixPath(path).parts
+                          if not parts or parts[0] != 'app':
+                              continue
+                          if any('mmt12-ci-canary' in p for p in parts):
+                              canary_violations += 1
+                          if path == 'app/scripts/.render-panel-build-binding.json':
+                              marker_layers += 1
+                          # Only project-origin files. Registry dependency fixtures are
+                          # not source credential files and may include public certificates.
+                          if 'node_modules' in parts or '.pnpm-store' in parts:
+                              continue
+                          leaf=parts[-1].lower()
+                          if any(p.lower() in banned_dirs for p in parts[1:-1]) or any(fnmatch.fnmatchcase(leaf, p) for p in patterns):
+                              source_violations += 1
+          print(f'IMAGE_LAYERS_CHECKED={len(layers)}')
+          print(f'CANARY_FILES_IN_IMAGE_LAYERS={canary_violations}')
+          print(f'FORBIDDEN_PROJECT_ENV_SECRET_FILES_IN_IMAGE_LAYERS={source_violations}')
+          print(f'BINDING_MARKER_LAYER_COUNT={marker_layers}')
+          if canary_violations or source_violations or marker_layers < 1:
+              raise SystemExit('IMAGE_LAYER_AUDIT=FAIL')
+          print('IMAGE_LAYER_AUDIT=PASS')
+          PY
+          rm -f "$RUNNER_TEMP/mmt12-image.tar"
