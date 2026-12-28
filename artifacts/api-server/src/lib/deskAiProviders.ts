@@ -1,3 +1,4 @@
+import { guardedExternalFetch } from "./liveExternalSend";
 import { GEMINI_WORKSPACE_MODEL, generateGeminiWorkspaceText } from "./geminiWorkspace";
 import { DeskError } from "./communicationDeskPolicy";
 import { assertDeskWriteGate } from "./communicationDeskWriteGate";
@@ -170,7 +171,7 @@ async function callDeskProviderOnce(provider: DeskProvider, prompt: string, mode
         attemptCount: 1, retryCount: 0, retryHistory: [] } };
     }
     if (provider === "meta") {
-      const response = await fetch(`${META_API_BASE_URL}/chat/completions`, {
+      const response = await guardedExternalFetch(fetch, `${META_API_BASE_URL}/chat/completions`, {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(DESK_PROVIDER_TIMEOUT_MS),
         headers: { Authorization: `Bearer ${process.env.MODEL_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -205,7 +206,7 @@ async function callDeskProviderOnce(provider: DeskProvider, prompt: string, mode
       return { result: { provider, model, text, usage, status: "completed", responseId: safeId(result.id),
         attemptCount: 1, retryCount: 0, retryHistory: [] } };
     }
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const response = await guardedExternalFetch(fetch, "https://api.openai.com/v1/responses", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(DESK_PROVIDER_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model, input: prompt, instructions: INSTRUCTIONS,

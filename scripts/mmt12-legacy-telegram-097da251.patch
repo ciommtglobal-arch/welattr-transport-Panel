@@ -1,0 +1,44 @@
+diff --git a/telegram-bot/bot.py b/telegram-bot/bot.py
+index dba46b9..08aaf2e 100644
+--- a/telegram-bot/bot.py
++++ b/telegram-bot/bot.py
+@@ -4,0 +5 @@ import threading
++from external_send import guarded_call, guarded_request, live_external_send_allowed
+@@ -46 +47 @@ async def handle_group_message(update: Update, context: ContextTypes.DEFAULT_TYP
+-        await context.bot.send_message(
++        await guarded_call(context.bot.send_message,
+@@ -67,0 +69,3 @@ def main():
++    if not live_external_send_allowed():
++        print("External sending disabled; Telegram polling not started.")
++        return
+@@ -74 +78 @@ def main():
+-    app = ApplicationBuilder().token(TOKEN).build()
++    app = ApplicationBuilder().token(TOKEN).request(guarded_request()).get_updates_request(guarded_request()).build()
+diff --git a/telegram-bot/external_send.py b/telegram-bot/external_send.py
+new file mode 100644
+index 0000000..ee64131
+--- /dev/null
++++ b/telegram-bot/external_send.py
+@@ -0,0 +1,22 @@
++"""Strict, default-off Telegram transport policy (no token or network needed)."""
++import os
++
++def live_external_send_allowed():
++    return os.environ.get("ALLOW_LIVE_EXTERNAL_SEND") == "true"
++
++def require_live_external_send():
++    if not live_external_send_allowed():
++        raise RuntimeError("External sending disabled (ALLOW_LIVE_EXTERNAL_SEND).")
++
++async def guarded_call(method, *args, **kwargs):
++    require_live_external_send()
++    return await method(*args, **kwargs)
++
++def guarded_request():
++    # Lazy import keeps the policy independently testable with no Telegram SDK.
++    from telegram.request import HTTPXRequest
++    class GuardedRequest(HTTPXRequest):
++        async def do_request(self, *args, **kwargs):
++            require_live_external_send()
++            return await super().do_request(*args, **kwargs)
++    return GuardedRequest()

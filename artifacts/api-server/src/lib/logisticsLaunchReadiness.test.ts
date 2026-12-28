@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { probeLogisticsTelegram } from "./logisticsLaunchReadiness";
 
-const env = { TELEGRAM_BOT_TOKEN: "123:TEST-PLACEHOLDER" };
+const env = { ALLOW_LIVE_EXTERNAL_SEND: "true", TELEGRAM_BOT_TOKEN: "123:TEST-PLACEHOLDER" };
 const reply = (result: object) => new Response(JSON.stringify({ ok: true, result }));
 describe("Telegram readiness is strictly read-only", () => {
   it("does not call Telegram without configuration", async () => {

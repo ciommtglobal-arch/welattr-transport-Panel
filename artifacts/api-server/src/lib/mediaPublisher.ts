@@ -1,3 +1,4 @@
+import { guardedExternalFetch, requireLiveExternalSend } from "./liveExternalSend";
 import { createHmac } from "node:crypto";
 import {
   db,
@@ -41,6 +42,7 @@ function buildCaption(item: MediaItem) {
 }
 
 async function sendTelegram(item: MediaItem) {
+  requireLiveExternalSend();
   const config = getTelegramConfig();
   if (!config) {
     throw new Error(
@@ -85,7 +87,7 @@ async function sendTelegram(item: MediaItem) {
           : "sendDocument";
   }
 
-  const response = await fetch(`${endpoint}/${method}`, {
+  const response = await guardedExternalFetch(fetch, `${endpoint}/${method}`, {
     method: "POST",
     body: form,
     signal: AbortSignal.timeout(30_000),
@@ -101,6 +103,7 @@ async function sendTelegram(item: MediaItem) {
 }
 
 async function sendWebhook(item: MediaItem) {
+  requireLiveExternalSend();
   const config = getWebhookConfig();
   if (!config) return null;
 
@@ -133,7 +136,7 @@ async function sendWebhook(item: MediaItem) {
   const signature = createHmac("sha256", config.secret)
     .update(body, "utf8")
     .digest("hex");
-  const response = await fetch(config.url, {
+  const response = await guardedExternalFetch(fetch, config.url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -194,6 +197,7 @@ async function ensureDelivery(
 }
 
 export async function dispatchMediaToTelegram(mediaItemId: number) {
+  requireLiveExternalSend();
   const [item] = await db
     .select()
     .from(mediaItemsTable)
@@ -244,6 +248,7 @@ export async function dispatchMediaToTelegram(mediaItemId: number) {
 }
 
 export async function dispatchMediaToDestinations(mediaItemId: number) {
+  requireLiveExternalSend();
   const [item] = await db.select().from(mediaItemsTable).where(eq(mediaItemsTable.id, mediaItemId)).limit(1);
   if (!item || item.status !== "approved" || item.pilotType !== "pilot_real" || !item.founderApprovedAt) {
     throw new Error("TEST veya onaysız medya dış hedeflere gönderilemez.");
@@ -264,6 +269,7 @@ export async function dispatchMediaToDestinations(mediaItemId: number) {
 }
 
 export async function dispatchMediaToWebhook(mediaItemId: number) {
+  requireLiveExternalSend();
   const [item] = await db
     .select()
     .from(mediaItemsTable)

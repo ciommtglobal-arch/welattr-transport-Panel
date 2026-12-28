@@ -1,3 +1,4 @@
+import { guardedExternalFetch } from "./liveExternalSend";
 // Buyer requests go directly to the Shopify Storefront API, never the Admin proxy.
 const API_VERSION = "2026-04";
 const TIMEOUT_MS = 10000;
@@ -40,7 +41,7 @@ async function config(refresh = false) {
   url.searchParams.set("include_secrets", "true");
   url.searchParams.set("connector_names", "shopify-store");
   url.searchParams.set("refresh_policy", "none");
-  const response = await fetch(url, {
+  const response = await guardedExternalFetch(fetch, url, {
     headers: { Accept: "application/json", X_REPLIT_TOKEN: identity },
     cache: "no-store",
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -60,7 +61,7 @@ async function config(refresh = false) {
 
 export async function shopifyStorefrontRequest<T>(query: string, variables: Record<string, unknown> = {}, retry = true): Promise<T> {
   const { domain, token } = await config();
-  const response = await fetch(`https://${domain}/api/${API_VERSION}/graphql.json`, {
+  const response = await guardedExternalFetch(fetch, `https://${domain}/api/${API_VERSION}/graphql.json`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Shopify-Storefront-Access-Token": token },
     body: JSON.stringify({ query, variables }),

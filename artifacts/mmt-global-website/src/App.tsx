@@ -1,3 +1,4 @@
+import { explicitClerkPublishableKey } from '@/lib/explicitClerkPublishableKey';
 import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ClerkProvider, SignIn, SignUp, useAuth } from '@clerk/react';
@@ -145,11 +146,9 @@ const PrivacyPage = lazy(() => import('@/pages/site-pages').then((module) => ({ 
 const RefundPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.RefundPage })));
 const ServiceTermsPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.ServiceTermsPage })));
 // Production and development must use an explicitly configured key, never a host-derived key.
-const configuredClerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
-const clerkPubKey = (import.meta.env.PROD
-  ? /^pk_live_[A-Za-z0-9+/]+={0,2}$/
-  : /^pk_(?:test|live)_[A-Za-z0-9+/]+={0,2}$/
-).test(configuredClerkPubKey) ? configuredClerkPubKey : '';
+const clerkPubKey = explicitClerkPublishableKey(
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY, import.meta.env.PROD,
+);
 const clerkProxyConfig = resolveClerkProxyConfig(
   import.meta.env.VITE_CLERK_PROXY_URL,
   window.location.origin,
@@ -488,7 +487,9 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 }
 
 function App() {
-  if (clerkProxyConfig.error) {
+  if (clerkProxyConfig.error || (import.meta.env.PROD &&
+      (clerkProxyUrl !== "https://panel.mmtglobal.com.tr/api/__clerk" ||
+       window.location.origin !== "https://panel.mmtglobal.com.tr"))) {
     return (
       <main
         role="alert"

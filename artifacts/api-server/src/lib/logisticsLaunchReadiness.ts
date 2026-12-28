@@ -1,3 +1,4 @@
+import { guardedExternalFetch, liveExternalSendAllowed } from "./liveExternalSend";
 import { sql } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
@@ -88,12 +89,12 @@ export async function probeLogisticsTelegram(
     privateChat: env.FOUNDER_CHAT_ID?.trim() ? "not_checked" : "not_configured",
     groupConfigured: Boolean(env.TELEGRAM_GROUP_ID?.trim()), sendingEnabled: false,
   };
-  if (!token) return result;
+  if (!token || !liveExternalSendAllowed(env)) return result;
   async function read(method: "getMe" | "getChat", body?: { chat_id: string }) {
-    const response = await send(`https://api.telegram.org/bot${token}/${method}`, {
+    const response = await guardedExternalFetch(send, `https://api.telegram.org/bot${token}/${method}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}), signal: AbortSignal.timeout(8000), redirect: "error",
-    });
+    }, env);
     if (!response.ok) throw new Error("Telegram read-only check failed.");
     return telegramResult.parse(await response.json()).result;
   }

@@ -56,10 +56,21 @@ jobs:
           RUN test ! -e .env.mmt12-ci-canary && test ! -e mmt12-ci-canary.secret && test ! -e scripts/mmt12-ci-canary/.env.production && test ! -e scripts/mmt12-ci-canary/secrets/canary.txt && test ! -e scripts/mmt12-ci-canary/credentials.json && test ! -e scripts/mmt12-ci-canary/private.key && echo 'DOCKERIGNORE_COPY_CANARIES_ABSENT=6/6'
           ENV CI=true ALLOW_LIVE_EXTERNAL_SEND=false
           RUN node --version && corepack enable && corepack prepare pnpm@10.30.3 --activate && pnpm --version && pnpm install --frozen-lockfile --prod=false
+          RUN --network=none node --experimental-vm-modules --test scripts/mmt12-security-closure.test.cjs
           # The build and its gateway/binding tests have no external network or secrets.
           RUN --network=none export VITE_CLERK_PUBLISHABLE_KEY="pk_live_$(node -p 'Buffer.from("clerk.example.invalid$").toString("base64")')" VITE_CLERK_PROXY_URL=https://panel.mmtglobal.com.tr/api/__clerk CLERK_EXPECTED_ISSUER=https://clerk.example.invalid; sh scripts/render-panel-build.sh
           CMD ["node", "scripts/render-panel-start.cjs"]
           DOCKER
+      - name: Offline standalone Telegram closure (exact archived source)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 097da251a44e69370a7dbfdd32892be51e701d0b
+          mkdir -p "$RUNNER_TEMP/mmt12-legacy/telegram-bot"
+          git show 097da251a44e69370a7dbfdd32892be51e701d0b:telegram-bot/bot.py > "$RUNNER_TEMP/mmt12-legacy/telegram-bot/bot.py"
+          PATCH="$PWD/scripts/mmt12-legacy-telegram-097da251.patch"
+          (cd "$RUNNER_TEMP/mmt12-legacy" && git apply --unidiff-zero --check "$PATCH" && git apply --unidiff-zero "$PATCH")
+          MMT12_LEGACY_BOT="$RUNNER_TEMP/mmt12-legacy/telegram-bot/bot.py" python3 scripts/mmt12-telegram-closure.test.py
       - name: Actual Docker build (Node 20, locked dependencies, no registry push)
         shell: bash
         run: |

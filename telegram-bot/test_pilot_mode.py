@@ -34,6 +34,11 @@ def event(user_id=71001, chat_type="private", chat_id=None):
 
 
 class PilotTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.env_patch = patch.dict(os.environ, {"ALLOW_LIVE_EXTERNAL_SEND": "true"})
+        self.env_patch.start()
+        self.addCleanup(self.env_patch.stop)
+
     async def test_authorized_private_command_is_explicitly_test_only(self):
         update = event()
         context = SimpleNamespace(bot_data={"pilot_allowed_users": frozenset({71001})})
@@ -58,7 +63,7 @@ class PilotTests(unittest.IsolatedAsyncioTestCase):
             update.effective_message.reply_text.assert_not_awaited()
 
     def test_pilot_registers_no_listing_or_moderation_handlers(self):
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.dict(os.environ, {"ALLOW_LIVE_EXTERNAL_SEND": "true"}, clear=True):
             application = build_pilot_application(TEST_CONFIG)
         handlers = [handler for group in application.handlers.values() for handler in group]
         self.assertTrue(all(isinstance(handler, CommandHandler) for handler in handlers))
@@ -91,7 +96,7 @@ class PilotTests(unittest.IsolatedAsyncioTestCase):
     async def test_report_command_is_disabled_when_feature_flag_is_absent(self):
         update = event()
         context = SimpleNamespace(bot_data={"pilot_allowed_users": frozenset({71001})})
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.dict(os.environ, {"ALLOW_LIVE_EXTERNAL_SEND": "true"}, clear=True):
             await pilot_report_command(update, context)
         update.effective_message.reply_text.assert_awaited_once_with(REPORT_DISABLED)
 
@@ -117,7 +122,7 @@ class PilotTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/staff/test-lojistik", text)
 
     def test_no_recipients_fails_closed(self):
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.dict(os.environ, {"ALLOW_LIVE_EXTERNAL_SEND": "true"}, clear=True):
             with self.assertRaises(RuntimeError):
                 build_pilot_application(SimpleNamespace(token="unused", contact_admin_ids=frozenset()))
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from external_send import guarded_call, guarded_request, require_live_external_send, live_external_send_allowed
+
 import asyncio
 import logging
 import os
@@ -41,7 +43,7 @@ async def pilot_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     if not _is_authorized_private_update(update, context):
         return
     message = update.effective_message
-    await message.reply_text(
+    await guarded_call(message.reply_text,
         "MMT GLOBAL — ÖZEL TEST PİLOTU\n\n"
         f"Dosya: {PILOT_REFERENCE}\n"
         "Bot: özel sohbet TEST modu açık.\n"
@@ -66,7 +68,7 @@ async def pilot_report_command(
         return
     message = update.effective_message
     enabled = os.getenv(PILOT_REPORT_ENABLED_ENV, "").strip().lower() == "true"
-    await message.reply_text(
+    await guarded_call(message.reply_text,
         get_pilot_report_text(enabled=enabled, path=DEFAULT_SUMMARY_PATH)
     )
 
@@ -77,11 +79,12 @@ async def safe_error(_update: object, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 def build_pilot_application(config: PilotConfig) -> Application:
+    require_live_external_send()
     if os.getenv("REPLIT_DEPLOYMENT") or os.getenv("NODE_ENV") == "production":
         raise RuntimeError("The TEST pilot must not run in production.")
     if not config.contact_admin_ids:
         raise RuntimeError("The private TEST pilot requires configured recipients.")
-    application = Application.builder().token(config.token).build()
+    application = Application.builder().request(guarded_request()).get_updates_request(guarded_request()).token(config.token).build()
     application.bot_data["pilot_allowed_users"] = config.contact_admin_ids
     application.add_handler(CommandHandler(["start", "help", "pilot"], pilot_command))
     application.add_handler(CommandHandler("pilotrapor", pilot_report_command))
@@ -94,7 +97,7 @@ async def run_pilot(config: PilotConfig) -> None:
     async with application:
         # run_polling()/Updater bootstrap can delete an existing webhook.
         # Use explicit get_updates instead, and refuse webhook conflicts.
-        hook = await application.bot.get_webhook_info()
+        hook = await guarded_call(application.bot.get_webhook_info)
         if hook.url:
             raise RuntimeError("Existing webhook preserved; TEST polling not started.")
         if hook.pending_update_count:
@@ -107,7 +110,7 @@ async def run_pilot(config: PilotConfig) -> None:
         try:
             while True:
                 try:
-                    updates = await application.bot.get_updates(
+                    updates = await guarded_call(application.bot.get_updates,
                         offset=offset, timeout=25, allowed_updates=["message"],
                     )
                 except TelegramError as exc:

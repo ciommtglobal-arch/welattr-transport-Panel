@@ -7,6 +7,8 @@ does not store Telegram tokens or user data in the repository.
 
 from __future__ import annotations
 
+from external_send import guarded_call, guarded_request, require_live_external_send, live_external_send_allowed
+
 import logging
 import asyncio
 import os
@@ -272,7 +274,7 @@ async def sender_is_admin(
     if user.id in context.bot_data["config"].moderator_ids:
         return True
     try:
-        member = await context.bot.get_chat_member(chat.id, user.id)
+        member = await guarded_call(context.bot.get_chat_member, chat.id, user.id)
     except TelegramError:
         return False
     return member.status in {ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.OWNER}
@@ -283,7 +285,7 @@ async def delete_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if not message:
         return
     try:
-        await message.delete()
+        await guarded_call(message.delete)
     except TelegramError as exc:
         logger.warning("Could not delete message %s: %s", message.message_id, exc)
 
@@ -310,7 +312,7 @@ async def issue_strike(
 
     if should_ban:
         try:
-            await context.bot.ban_chat_member(
+            await guarded_call(context.bot.ban_chat_member,
                 chat.id, user.id, revoke_messages=True
             )
             logger.info("Banned user %s from %s (%s)", user.id, chat.id, reason)
@@ -319,7 +321,7 @@ async def issue_strike(
             logger.warning("Could not ban user %s: %s", user.id, exc)
 
     try:
-        await context.bot.send_message(
+        await guarded_call(context.bot.send_message,
             chat_id=chat.id,
             message_thread_id=message.message_thread_id,
             text=(
@@ -370,7 +372,7 @@ async def moderate_and_validate(
 
     if is_listing_candidate(text) and not is_formatted_listing(text):
         try:
-            await context.bot.send_message(
+            await guarded_call(context.bot.send_message,
                 chat_id=message.chat.id,
                 message_thread_id=thread_id,
                 text=(
@@ -390,7 +392,7 @@ async def id_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     if not chat or not message:
         return
     if chat.type == "private":
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "Bu sohbetin Telegram kullanıcı ID'si:\n"
             f"{chat.id}\n\n"
             "Bu numara telefon numarası değildir. Bot üzerinden gelen "
@@ -398,7 +400,7 @@ async def id_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         )
         return
     thread_id = message.message_thread_id
-    await message.reply_text(
+    await guarded_call(message.reply_text,
         "Kimlik bilgileri:\n"
         f"TELEGRAM_GROUP_ID={chat.id}\n"
         f"message_thread_id={thread_id}\n\n"
@@ -409,7 +411,7 @@ async def id_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     if message:
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "MMT Global Lojistik Bot komutları:\n"
             "/id — grup ve topic ID'sini gösterir\n"
             "/load — yük ilanı oluşturur\n"
@@ -431,7 +433,7 @@ async def relay_private_contact(
         return
 
     if not config.contact_admin_ids:
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "İletişim yönlendirmesi henüz bağlanmadı. "
             "Lütfen daha sonra tekrar deneyin."
         )
@@ -448,17 +450,17 @@ async def relay_private_contact(
     delivered = 0
     for admin_id in config.contact_admin_ids:
         try:
-            await context.bot.send_message(chat_id=admin_id, text=relay_text)
+            await guarded_call(context.bot.send_message, chat_id=admin_id, text=relay_text)
             delivered += 1
         except TelegramError as exc:
             logger.warning("Could not relay private contact to %s: %s", admin_id, exc)
 
     if delivered:
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "Mesajınız MMT Global operasyon ekibine iletildi."
         )
     else:
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "Mesajınız iletilemedi. Operasyon hesabı botla daha önce "
             "özel sohbet başlatmış olmalı."
         )
@@ -470,7 +472,7 @@ async def links_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     if not message or not is_target_group(update, config):
         return
     if not await sender_is_admin(update, context):
-        await message.reply_text("Bu komut yalnızca grup yöneticileri içindir.")
+        await guarded_call(message.reply_text, "Bu komut yalnızca grup yöneticileri içindir.")
         return
 
     lines: list[str] = []
@@ -482,7 +484,7 @@ async def links_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
             "Grup Bilgisi > Düzenle > Grup Türü > Genel Grup adımından ayarlayın."
         )
     try:
-        invite = await context.bot.create_chat_invite_link(
+        invite = await guarded_call(context.bot.create_chat_invite_link,
             chat_id=message.chat.id,
             name="MMT Global operasyon daveti",
         )
@@ -504,7 +506,7 @@ async def links_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         else:
             lines.append(f"{label}: topic ID henüz ayarlanmadı.")
 
-    await message.reply_text(
+    await guarded_call(message.reply_text,
         "\n".join(lines)
         + "\n\nNot: Bot API bir grubu public yapamaz ve davet linkini "
         "belirli bir topic'e kilitleyemez. Public kullanıcı adı Telegram "
@@ -529,7 +531,7 @@ async def start_listing(
         else config.vehicles_topic_id
     )
     if target_topic is None:
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "Bu ilan türünün topic ID'si henüz ayarlanmadı. "
             "Yönetici LOADS_TOPIC_ID veya EMPTY_VEHICLES_TOPIC_ID değerini eklemeli."
         )
@@ -543,7 +545,7 @@ async def start_listing(
         active_users.add(update.effective_user.id)
 
     title = "YÜK" if listing_type == LISTING_LOAD else "BOŞ ARAÇ"
-    await message.reply_text(
+    await guarded_call(message.reply_text,
         f"{title} ilanı oluşturuluyor.\n\n"
         "1/8 — Çıkış noktası nedir? Şehir + ülke/bölge yazın. "
         "Örnek: Mersin, Türkiye"
@@ -555,7 +557,7 @@ async def begin_from_button(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> int:
     query = update.callback_query
-    await query.answer()
+    await guarded_call(query.answer)
     listing_type = (
         LISTING_LOAD if query.data == CALLBACK_LOAD else LISTING_VEHICLE
     )
@@ -578,7 +580,7 @@ async def cancel_listing(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> int:
     if update.callback_query:
-        await update.callback_query.answer()
+        await guarded_call(update.callback_query.answer)
     chat = update.effective_chat
     user = update.effective_user
     if chat and user:
@@ -587,7 +589,7 @@ async def cancel_listing(
     context.user_data.clear()
     message = update.effective_message
     if message:
-        await message.reply_text("İlan formu iptal edildi.")
+        await guarded_call(message.reply_text, "İlan formu iptal edildi.")
     return ConversationHandler.END
 
 
@@ -595,7 +597,7 @@ async def collect_origin(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> int:
     context.user_data["origin"] = (update.effective_message.text or "").strip()
-    await update.effective_message.reply_text(
+    await guarded_call(update.effective_message.reply_text,
         "2/8 — Varış noktası nedir? Şehir + ülke/bölge yazın. "
         "Örnek: Erbil, Irak"
     )
@@ -612,7 +614,7 @@ async def collect_destination(
         if listing_type == LISTING_LOAD
         else "3/8 — Hangi yük türüne uygun? Örnek: genel kargo, frigorifik, parsiyel"
     )
-    await update.effective_message.reply_text(cargo_prompt)
+    await guarded_call(update.effective_message.reply_text, cargo_prompt)
     return CARGO
 
 
@@ -620,7 +622,7 @@ async def collect_cargo(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> int:
     context.user_data["cargo"] = (update.effective_message.text or "").strip()
-    await update.effective_message.reply_text("4/8 — Tonaj nedir? Örnek: 24 ton")
+    await guarded_call(update.effective_message.reply_text, "4/8 — Tonaj nedir? Örnek: 24 ton")
     return TONNAGE
 
 
@@ -628,7 +630,7 @@ async def collect_tonnage(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> int:
     context.user_data["tonnage"] = (update.effective_message.text or "").strip()
-    await update.effective_message.reply_text(
+    await guarded_call(update.effective_message.reply_text,
         "5/8 — Dorse/kasa tipi nedir? Örnek: tenteli, frigorifik, açık kasa, lowbed"
     )
     return BODY_TYPE
@@ -638,7 +640,7 @@ async def collect_body_type(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> int:
     context.user_data["body_type"] = (update.effective_message.text or "").strip()
-    await update.effective_message.reply_text(
+    await guarded_call(update.effective_message.reply_text,
         "6/8 — Taşıma ücreti/kira bedeli nedir? Para birimiyle yazın. "
         "Örnek: 1.200 USD veya 45.000 TL. Pazarlık ise 'Teklif' yazın."
     )
@@ -649,7 +651,7 @@ async def collect_freight_price(
     update: Update, context: ContextTypes.DEFAULT_TYPE
 ) -> int:
     context.user_data["freight_price"] = (update.effective_message.text or "").strip()
-    await update.effective_message.reply_text(
+    await guarded_call(update.effective_message.reply_text,
         "7/8 — İlan sahibinin telefon numarasını ülke koduyla yazın. "
         "Örnek: +90 532 123 45 67. Numara paylaşmak istemiyorsanız 'bot' yazın. "
         "Telefon numarası ilan topic'inde yayınlanmaz; operasyon için gizli tutulur."
@@ -664,7 +666,7 @@ async def collect_contact_phone(
     if normalize_text(phone) in {"bot", "bot uzerinden", "operasyon"}:
         context.user_data["contact_phone"] = ""
     elif not is_valid_phone(phone):
-        await update.effective_message.reply_text(
+        await guarded_call(update.effective_message.reply_text,
             "Geçerli bir telefon numarası yazın. Örnek: +90 532 123 45 67. "
             "Numara paylaşmak istemiyorsanız 'bot' yazabilirsiniz."
         )
@@ -672,7 +674,7 @@ async def collect_contact_phone(
     else:
         context.user_data["contact_phone"] = phone
 
-    await update.effective_message.reply_text(
+    await guarded_call(update.effective_message.reply_text,
         "8/8 — İletişim tercihinizi yazın. Telegram kullanıcı adı yazabilir "
         "veya bot üzerinden iletişim için 'bot' yazabilirsiniz."
     )
@@ -726,7 +728,7 @@ async def collect_contact(
         else config.vehicles_topic_id
     )
     try:
-        await context.bot.send_message(
+        await guarded_call(context.bot.send_message,
             chat_id=chat.id,
             message_thread_id=target_topic,
             text=formatted,
@@ -734,7 +736,7 @@ async def collect_contact(
         if config.contact_admin_ids:
             for admin_id in config.contact_admin_ids:
                 try:
-                    await context.bot.send_message(
+                    await guarded_call(context.bot.send_message,
                         chat_id=admin_id,
                         text=private_contact,
                     )
@@ -744,10 +746,10 @@ async def collect_contact(
                         admin_id,
                         exc,
                     )
-        await message.reply_text("İlanınız ilgili topic'e formatlı olarak gönderildi.")
+        await guarded_call(message.reply_text, "İlanınız ilgili topic'e formatlı olarak gönderildi.")
     except TelegramError as exc:
         logger.exception("Could not publish listing: %s", exc)
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "İlan gönderilemedi. Botun topic'e mesaj gönderme yetkisini kontrol edin."
         )
 
@@ -758,7 +760,7 @@ async def collect_contact(
 
 
 async def post_init(application: Application) -> None:
-    await application.bot.set_my_commands(
+    await guarded_call(application.bot.set_my_commands,
         [
             ("help", "Bot yardımını göster"),
             ("id", "Grup ve topic ID'sini göster"),
@@ -768,16 +770,17 @@ async def post_init(application: Application) -> None:
             ("cancel", "Aktif formu iptal et"),
         ]
     )
-    me = await application.bot.get_me()
+    me = await guarded_call(application.bot.get_me)
     logger.info("MMT Global Telegram bot started as @%s", me.username)
 
 
 def build_application(config: Config) -> Application:
+    require_live_external_send()
     if config.pilot_mode:
         from pilot_mode import build_pilot_application
         return build_pilot_application(config)
     application = (
-        Application.builder()
+        Application.builder().request(guarded_request()).get_updates_request(guarded_request())
         .token(config.token)
         .post_init(post_init)
         .build()
@@ -845,6 +848,9 @@ def build_application(config: Config) -> Application:
 
 
 def main() -> None:
+    if not live_external_send_allowed():
+        logger.info("External sending disabled; Telegram polling not started.")
+        return
     config = Config.from_env()
     if config.pilot_mode:
         from pilot_mode import run_pilot

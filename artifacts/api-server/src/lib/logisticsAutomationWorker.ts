@@ -1,3 +1,4 @@
+import { guardedExternalFetch, liveExternalSendAllowed } from "./liveExternalSend";
 import { and, asc, eq, isNotNull, lt, notExists } from "drizzle-orm";
 import {
   db, logisticsRequestsTable as requests, logisticsShipmentsTable as shipments,
@@ -12,7 +13,7 @@ import {
 } from "./logisticsAutomation";
 
 export function productionAutomationEnabled() {
-  return process.env.NODE_ENV === "production" && Boolean(process.env.REPLIT_DEPLOYMENT);
+  return liveExternalSendAllowed() && process.env.NODE_ENV === "production" && Boolean(process.env.REPLIT_DEPLOYMENT);
 }
 
 // Durable catch-up handles sources such as WhatsApp which already create real
@@ -69,7 +70,7 @@ export async function dispatchOneLogisticsJob(send: typeof fetch = fetch, reques
   let messageId: string | null = null;
   try {
     const topic = process.env.LOADS_TOPIC_ID;
-    const response = await send(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    const response = await guardedExternalFetch(send, `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST", signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -123,7 +124,7 @@ export function startLogisticsAutomationWorker() {
   }
   let busy = false;
   const timer = setInterval(async () => {
-    if (busy) return;
+    if (busy || !liveExternalSendAllowed()) return;
     busy = true;
     try {
       await prepareUntrackedLogisticsRequests();

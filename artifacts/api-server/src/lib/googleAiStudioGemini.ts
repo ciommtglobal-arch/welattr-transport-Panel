@@ -1,3 +1,4 @@
+import { guardedExternalFetch, requireLiveExternalSend } from "./liveExternalSend";
 import { GoogleGenAI } from "@google/genai";
 
 export const GOOGLE_AI_STUDIO_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
@@ -46,6 +47,7 @@ export async function pingGoogleAiStudioGemini(): Promise<{ model: string; text:
     apiKey,
     httpOptions: { timeout: 12_000, retryOptions: { attempts: 1 } },
   });
+  requireLiveExternalSend();
   const response = await ai.models.generateContent({
     model: GOOGLE_AI_STUDIO_GEMINI_DEFAULT_MODEL,
     contents: "Reply with exactly: OK",
@@ -72,7 +74,7 @@ export async function generateGoogleAiStudioGeminiText(options: {
   if (!apiKey) throw new GoogleAiStudioGeminiError(503);
 
   const url = `${GOOGLE_AI_STUDIO_GEMINI_BASE_URL}/v1beta/models/${encodeURIComponent(options.model)}:generateContent`;
-  const response = await fetch(url, {
+  const response = await guardedExternalFetch(fetch, url, {
     method: "POST",
     redirect: "error",
     signal: AbortSignal.timeout(options.timeoutMs),

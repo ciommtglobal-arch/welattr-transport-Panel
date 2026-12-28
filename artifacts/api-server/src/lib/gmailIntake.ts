@@ -1,3 +1,4 @@
+import { guardedExternalFetch } from "./liveExternalSend";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod/v4";
 import { DeskError } from "./communicationDeskPolicy";
@@ -67,7 +68,7 @@ class GmailError extends DeskError {
 }
 async function call<T>(url: string, schema: z.ZodType<T>, init: RequestInit = {}, fetcher = fetch): Promise<T> {
   // Never follow a redirect carrying Google credentials to a different origin.
-  const response = await fetcher(url, { ...init, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8_000) });
+  const response = await guardedExternalFetch(fetcher, url, { ...init, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8_000) });
   if (!response.ok) throw new GmailError(response.status);
   const data = schema.safeParse(await response.json());
   if (!data.success) throw new DeskError(503, "Google yanıtı doğrulanamadı.");

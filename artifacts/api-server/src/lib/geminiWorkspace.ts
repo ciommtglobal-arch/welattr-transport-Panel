@@ -1,3 +1,4 @@
+import { requireLiveExternalSend } from "./liveExternalSend";
 import { GoogleGenAI, type Content } from "@google/genai";
 import { desc, eq } from "drizzle-orm";
 import { db, geminiWorkspaceTurnsTable as turns, type GeminiWorkspaceTurn } from "@workspace/db";
@@ -22,6 +23,7 @@ export async function generateGeminiWorkspaceText(options: {
   const ai = new GoogleGenAI({ apiKey, httpOptions: {
     baseUrl, apiVersion: "", timeout: 45_000, retryOptions: { attempts: 1 },
   } });
+  requireLiveExternalSend();
   return ai.models.generateContent({
     model: options.model ?? GEMINI_WORKSPACE_MODEL, contents: options.contents,
     config: { systemInstruction: options.systemInstruction, maxOutputTokens: options.maxOutputTokens },

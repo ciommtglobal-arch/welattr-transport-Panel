@@ -1,3 +1,4 @@
+import { guardedExternalFetch } from "./liveExternalSend";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 export interface TamiCredentials {
@@ -213,7 +214,7 @@ export async function tamiRequest(
 
   let response: Response;
   try {
-    response = await fetch(getTamiEndpoint(path, credentials), {
+    response = await guardedExternalFetch(fetch, getTamiEndpoint(path, credentials), {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -287,7 +288,7 @@ export async function createTamiHostedToken(input: {
   };
   let response: Response;
   try {
-    response = await fetch(
+    response = await guardedExternalFetch(fetch,
       getTamiEndpoint("/hosted/create-one-time-hosted-token", credentials),
       {
         method: "POST",

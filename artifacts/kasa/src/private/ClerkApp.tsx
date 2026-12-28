@@ -1,3 +1,4 @@
+import { explicitClerkPublishableKey } from '@/lib/explicitClerkPublishableKey';
 import { useEffect, useRef } from 'react';
 import { ClerkProvider, Show, SignIn, SignUp, useClerk } from '@clerk/react';
 import { trTR } from '@clerk/localizations';
@@ -15,12 +16,13 @@ import UsersPage from '@/pages/users';
 import ReportsPage from '@/pages/reports';
 import ServiceInvoicesPage from '@/pages/service-invoices';
 
-const configuredClerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim() ?? '';
-const clerkPubKey = (import.meta.env.PROD
-  ? /^pk_live_[A-Za-z0-9+/]+={0,2}$/
-  : /^pk_(?:test|live)_[A-Za-z0-9+/]+={0,2}$/
-).test(configuredClerkPubKey) ? configuredClerkPubKey : '';
+const clerkPubKey = explicitClerkPublishableKey(
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY, import.meta.env.PROD,
+);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const clerkProxyVerified = !import.meta.env.PROD ||
+  (clerkProxyUrl === "https://panel.mmtglobal.com.tr/api/__clerk" &&
+   window.location.origin === "https://panel.mmtglobal.com.tr");
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function stripBase(path: string): string {
@@ -128,7 +130,7 @@ function HomeRedirect() {
 
 export default function ClerkApp() {
   const [, setLocation] = useLocation();
-  if (!clerkPubKey) return <main role="alert">Giriş servisi yapılandırması doğrulanamadı.</main>;
+  if (!clerkPubKey || !clerkProxyVerified) return <main role="alert">Giriş servisi yapılandırması doğrulanamadı.</main>;
   return (
     <ClerkProvider
       publishableKey={clerkPubKey}

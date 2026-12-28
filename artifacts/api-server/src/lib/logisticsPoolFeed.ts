@@ -1,3 +1,4 @@
+import { requireLiveExternalSend } from "./liveExternalSend";
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import { request } from "node:https";
@@ -41,6 +42,7 @@ export const feedItemSchema = z.object({
 export const feedSchema = z.object({ items: z.array(feedItemSchema).max(1000) }).strict().refine(f => new Set(f.items.map(i => i.id)).size === f.items.length, "Tekrarlanan kaynak kimliği");
 export type FeedItem = z.infer<typeof feedItemSchema>;
 export async function readPublicFeed(url: string): Promise<FeedItem[]> {
+  requireLiveExternalSend();
   const u = new URL(safeFeedUrl(url));
   const addresses = await lookup(u.hostname, {all:true,verbatim:true});
   if (!addresses.length || addresses.some(a => !publicAddress(a.address))) throw new Error("Kaynak adresi genel ağa ait değil.");
@@ -49,6 +51,7 @@ export async function readPublicFeed(url: string): Promise<FeedItem[]> {
   // are not followed. TLS still verifies the original hostname.
   const raw = await new Promise<string>((resolve,reject) => {
     let count = 0; const chunks: Buffer[] = [];
+    requireLiveExternalSend();
     const req = request(u, {
       method:"GET", headers: {Accept:"application/json","Accept-Encoding":"identity"},
       lookup: (_hostname, options, cb) => {

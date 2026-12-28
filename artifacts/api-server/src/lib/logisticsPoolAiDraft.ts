@@ -1,3 +1,4 @@
+import { requireLiveExternalSend } from "./liveExternalSend";
 import { isQuarantinedMarketPayload } from "./marketSourcePolicy";
 import { GoogleGenAI } from "@google/genai";
 import { and, eq, inArray } from "drizzle-orm";
@@ -188,6 +189,7 @@ export async function createLogisticsPoolMatchAiDraft(
   userCooldown.set(actorUserId, now);
   let response;
   try {
+    requireLiveExternalSend();
     response = await ai.models.generateContent({
       model: "gemini-3.8-flash",
       contents: [{ role: "user", parts: [{ text: prompt }] }],

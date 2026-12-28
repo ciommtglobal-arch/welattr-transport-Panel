@@ -7,6 +7,8 @@ channel after Telegram confirms the payment.
 
 from __future__ import annotations
 
+from external_send import guarded_call, guarded_request, require_live_external_send, live_external_send_allowed
+
 import asyncio
 import logging
 import os
@@ -217,7 +219,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     config: Config = context.application.bot_data["config"]
     if update.message is None:
         return
-    await update.message.reply_text(
+    await guarded_call(update.message.reply_text,
         welcome_text(config),
         parse_mode="HTML",
         reply_markup=payment_keyboard(),
@@ -235,18 +237,18 @@ async def vip_report(
     config: Config = context.application.bot_data["config"]
     store: MembershipStore = context.application.bot_data["store"]
     try:
-        channel_member = await context.bot.get_chat_member(
+        channel_member = await guarded_call(context.bot.get_chat_member,
             chat_id=config.channel_id,
             user_id=update.effective_user.id,
         )
     except TelegramError:
-        await update.message.reply_text(
+        await guarded_call(update.message.reply_text,
             "Rapor alınamadı. VIP kanal yöneticiliği doğrulanamadı."
         )
         return
 
     if channel_member.status not in {"creator", "administrator"}:
-        await update.message.reply_text(
+        await guarded_call(update.message.reply_text,
             "Bu komutu yalnızca VIP kanal yöneticileri kullanabilir."
         )
         return
@@ -268,7 +270,7 @@ async def vip_report(
                 f"• Kullanıcı ID: <code>{row['user_id']}</code> — "
                 f"{row['paid_at'][:16].replace('T', ' ')} UTC — {status}"
             )
-    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+    await guarded_call(update.message.reply_text, "\n".join(lines), parse_mode="HTML")
 
 
 async def choose_payment(
@@ -277,10 +279,10 @@ async def choose_payment(
     query = update.callback_query
     if query is None:
         return
-    await query.answer()
+    await guarded_call(query.answer)
 
     if query.data == WALLET_CALLBACK:
-        await query.edit_message_text(
+        await guarded_call(query.edit_message_text,
             "💳 Wallet Pay merchant hesabı henüz aktif değil. "
             "Şimdilik Telegram Stars ile ödeme kullanılabilir."
         )
@@ -288,7 +290,7 @@ async def choose_payment(
 
     config: Config = context.application.bot_data["config"]
     payload = f"{PAYLOAD_PREFIX}{uuid.uuid4().hex}"
-    await context.bot.send_invoice(
+    await guarded_call(context.bot.send_invoice,
         chat_id=query.from_user.id,
         title="MMT Global VIP",
         description=f"{config.access_days} günlük özel VIP kanal erişimi",
@@ -322,9 +324,9 @@ async def pre_checkout(
         and query.total_amount == config.price_stars
     )
     if valid:
-        await query.answer(ok=True)
+        await guarded_call(query.answer, ok=True)
     else:
-        await query.answer(
+        await guarded_call(query.answer,
             ok=False,
             error_message="Ödeme bilgileri geçersiz. Lütfen işlemi yeniden başlatın.",
         )
@@ -346,14 +348,14 @@ async def successful_payment(
         or not payment.invoice_payload.startswith(PAYLOAD_PREFIX)
     ):
         logger.warning("Rejected unexpected Stars payment payload")
-        await message.reply_text(
+        await guarded_call(message.reply_text,
             "Ödeme bilgileri doğrulanamadı. Lütfen destek hesabına yazın."
         )
         return
 
     paid_at = datetime.now(timezone.utc)
     expires_at = paid_at + timedelta(days=config.access_days)
-    invite = await context.bot.create_chat_invite_link(
+    invite = await guarded_call(context.bot.create_chat_invite_link,
         chat_id=config.channel_id,
         name=f"VIP {message.from_user.id if message.from_user else 'member'}",
         expire_date=paid_at + timedelta(hours=24),
@@ -367,7 +369,7 @@ async def successful_payment(
         invite_link=invite.invite_link,
         telegram_charge_id=payment.telegram_payment_charge_id,
     )
-    await message.reply_text(
+    await guarded_call(message.reply_text,
         "✅ Ödemeniz Telegram tarafından onaylandı.\n\n"
         f"VIP erişiminiz {config.access_days} gün geçerlidir.\n"
         "Aşağıdaki bağlantı tek kullanımlıktır:",
@@ -384,12 +386,12 @@ async def expire_memberships(context: ContextTypes.DEFAULT_TYPE) -> None:
     now = datetime.now(timezone.utc)
     for membership in store.expired_memberships(now):
         try:
-            await context.bot.ban_chat_member(
+            await guarded_call(context.bot.ban_chat_member,
                 chat_id=config.channel_id,
                 user_id=membership["user_id"],
                 revoke_messages=False,
             )
-            await context.bot.unban_chat_member(
+            await guarded_call(context.bot.unban_chat_member,
                 chat_id=config.channel_id,
                 user_id=membership["user_id"],
                 only_if_banned=True,
@@ -401,10 +403,13 @@ async def expire_memberships(context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 def main() -> None:
+    if not live_external_send_allowed():
+        logger.info("External sending disabled; Telegram polling not started.")
+        return
     config = Config.from_env()
     store = MembershipStore(config.database_path)
     application = (
-        Application.builder()
+        Application.builder().request(guarded_request()).get_updates_request(guarded_request())
         .token(config.token)
         .build()
     )

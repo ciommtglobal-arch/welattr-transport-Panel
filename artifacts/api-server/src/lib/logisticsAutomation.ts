@@ -1,3 +1,4 @@
+import { liveExternalSendAllowed } from "./liveExternalSend";
 import { createHash, randomUUID } from "node:crypto";
 import { dirname } from "node:path";
 import { and, asc, eq } from "drizzle-orm";
@@ -51,6 +52,7 @@ export function requestInformationComplete(r: LogisticsRequest) {
 }
 export function automationDispatchBlockers(isTest = false) {
   return [
+    ...(!liveExternalSendAllowed() ? ["Global dış gönderim kilidi kapalı."] : []),
     ...(isTest ? ["TEST kaydı dışarı gönderilmez."] : []),
     ...(process.env.NODE_ENV !== "production" || !process.env.REPLIT_DEPLOYMENT
       ? ["Gerçek gönderim yalnız kullanıcı tarafından yayımlanmış production ortamında çalışır."] : []),

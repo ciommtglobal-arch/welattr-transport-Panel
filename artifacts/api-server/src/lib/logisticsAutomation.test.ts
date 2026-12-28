@@ -94,10 +94,10 @@ describe("Automation boundaries without database writes", () => {
     expect(publicMessageSafe("Referans: +90 555 555 55 55")).toBe(false);
   });
   it("never attempts external delivery in preview/test, even with credentials", async () => {
-    vi.stubEnv("NODE_ENV", "development"); vi.stubEnv("REPLIT_DEPLOYMENT", "1");
+    vi.stubEnv("ALLOW_LIVE_EXTERNAL_SEND", "false"); vi.stubEnv("NODE_ENV", "development"); vi.stubEnv("REPLIT_DEPLOYMENT", "1");
     vi.stubEnv("TELEGRAM_BOT_TOKEN", "TEST_ONLY"); vi.stubEnv("TELEGRAM_GROUP_ID", "-1001234567890");
     const send = vi.fn(); expect(await dispatchOneLogisticsJob(send)).toBe(false); expect(send).not.toHaveBeenCalled();
-    expect(productionAutomationEnabled()).toBe(false); expect(automationDispatchBlockers(true)).toHaveLength(2);
+    expect(productionAutomationEnabled()).toBe(false); expect(automationDispatchBlockers(true)).toContain("Global dış gönderim kilidi kapalı.");
   });
   it("rejects unauthenticated, unrelated and HMAC-only requests before any database access", async () => {
     state.actor = { userId: "", isFounder: false };
@@ -161,6 +161,7 @@ describe.skipIf(process.env.LOGISTICS_AUTOMATION_DB_TEST !== "1")("Automation on
     return action({ action: "approve", expectedVersion: response.job!.version, publicContentConfirmed: true, note: "TEST public listing review" });
   }
   function liveFixture() {
+    vi.stubEnv("ALLOW_LIVE_EXTERNAL_SEND", "true");
     vi.stubEnv("NODE_ENV", "production"); vi.stubEnv("REPLIT_DEPLOYMENT", "TEST_FIXTURE");
     vi.stubEnv("TELEGRAM_BOT_TOKEN", "TEST_ONLY"); vi.stubEnv("TELEGRAM_GROUP_ID", "-1001234567890");
   }
