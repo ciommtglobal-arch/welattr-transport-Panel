@@ -1,0 +1,71 @@
+name: MMT-12 isolated Node 20 Docker proof (NO-GO)
+on:
+  push:
+    branches: ['chore/mmt12-clerk-ci-proof-20261228']
+    paths: ['.github/workflows/mmt12-docker-proof.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mmt12-docker-proof-20261228
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ALLOW_LIVE_EXTERNAL_SEND: 'false'
+    steps:
+      - name: Checkout exact isolated commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify scope and assemble ephemeral candidate (no production settings)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/chore/mmt12-clerk-ci-proof-20261228"
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for f in artifacts/mmt-global-website/src/App.tsx artifacts/api-server/src/app.ts artifacts/kasa/src/private/ClerkApp.tsx; do
+            if grep -q 'publishableKeyFromHost' "$f"; then echo "Host-derived key remains: $f"; exit 1; fi
+          done
+          mkdir -p "$RUNNER_TEMP/mmt12-context"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/mmt12-context"
+          cd "$RUNNER_TEMP/mmt12-context"
+          git apply --check scripts/mmt12-ci-launcher-proof.patch
+          git apply scripts/mmt12-ci-launcher-proof.patch
+          find . -type f \( -name '.env' -o -name '.env.local' -o -name '.env.production' -o -name '.env.development' -o -name '.env.production.local' -o -name '.env.development.local' \) -delete
+          sha256sum scripts/mmt12-ci-launcher-proof.patch
+          cat > Dockerfile.mmt12-proof <<'DOCKER'
+          # syntax=docker/dockerfile:1
+          FROM node:20-slim
+          WORKDIR /app
+          COPY . .
+          ENV CI=true ALLOW_LIVE_EXTERNAL_SEND=false
+          RUN node --version && corepack enable && corepack prepare pnpm@10.30.3 --activate && pnpm --version && pnpm install --frozen-lockfile --prod=false
+          # The build and its gateway/binding tests have no external network or secrets.
+          RUN --network=none export VITE_CLERK_PUBLISHABLE_KEY="pk_live_$(node -p 'Buffer.from("clerk.example.invalid$").toString("base64")')" VITE_CLERK_PROXY_URL=https://panel.mmtglobal.com.tr/api/__clerk CLERK_EXPECTED_ISSUER=https://clerk.example.invalid; sh scripts/render-panel-build.sh
+          CMD ["node", "scripts/render-panel-start.cjs"]
+          DOCKER
+      - name: Actual Docker build (Node 20, locked dependencies, no registry push)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker version
+          DOCKER_BUILDKIT=1 docker build --progress=plain -f "$RUNNER_TEMP/mmt12-context/Dockerfile.mmt12-proof" -t mmt12-isolated-proof:local "$RUNNER_TEMP/mmt12-context"
+      - name: Offline smoke and launcher rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --entrypoint sh mmt12-isolated-proof:local -eu -c '
+            node -e "if(process.versions.node.split(\".\")[0]!==\"20\")process.exit(1);console.log(process.version)"
+            test -f artifacts/api-server/dist/index.mjs
+            test -f artifacts/mmt-global-website/dist/public/index.html
+            test -f artifacts/kasa/dist/public/index.html
+            test -f scripts/.render-panel-build-binding.json
+            if NODE_ENV=production ALLOW_LIVE_EXTERNAL_SEND=false node scripts/render-panel-start.cjs; then
+              echo "Unexpected startup without production configuration"; exit 1
+            fi
+            echo "Artifacts exist; launcher rejected missing config. No signed session, SQL, or production connectivity tested."
+          '
