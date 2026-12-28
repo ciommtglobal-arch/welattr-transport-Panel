@@ -1,0 +1,42 @@
+# NO-GO / REFERENCE ONLY / NEVER SYNC THIS DRAFT.
+# Existing service id: srv-dbj1jme7bikc73e5lupg. Exact name verified.
+# Do not create a Blueprint or new service. Preserve existing billing/plan/DB.
+# sync:false is a placeholder, not an update for existing services.
+previews:
+  generation: "off"
+services:
+  - type: web
+    name: welattr-transport-Panel
+    runtime: docker
+    repo: https://github.com/ciommtglobal-arch/welattr-transport-Panel
+    branch: main
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: node server.js
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOW_LIVE_EXTERNAL_SEND
+        value: "false"
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_EXPECTED_FAPI_HOST
+        sync: false
+      - key: CLERK_EXPECTED_ISSUER
+        sync: false
+      - key: CLERK_APPROVED_ISSUERS_JSON
+        sync: false
+      - key: CLERK_APPROVED_KEY_PAIR_SHA256
+        sync: false
+      - key: VITE_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_CLERK_PROXY_URL
+        sync: false
+      - key: FOUNDER_CLERK_USER_IDS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
