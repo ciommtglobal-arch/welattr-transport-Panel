@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ClerkProvider, Show, SignIn, SignUp, useClerk } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
+import { explicitClerkPublishableKey } from '@/lib/explicitClerkPublishableKey';
+import { resolveClerkProxyConfig } from '@/lib/clerk-proxy-config';
 import { trTR } from '@clerk/localizations';
 import { Redirect, Route, Switch, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,8 +17,11 @@ import UsersPage from '@/pages/users';
 import ReportsPage from '@/pages/reports';
 import ServiceInvoicesPage from '@/pages/service-invoices';
 
-const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const clerkPubKey = explicitClerkPublishableKey(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY, import.meta.env.PROD);
+const clerkProxyUrl = import.meta.env.PROD
+  ? resolveClerkProxyConfig(import.meta.env.VITE_CLERK_PROXY_URL, window.location.origin, true).proxyUrl
+  : import.meta.env.VITE_CLERK_PROXY_URL;
+if (!clerkPubKey || (import.meta.env.PROD && !clerkProxyUrl)) throw new Error('Clerk configuration not verified');
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function stripBase(path: string): string {

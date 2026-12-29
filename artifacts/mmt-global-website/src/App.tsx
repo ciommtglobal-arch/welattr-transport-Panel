@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ComponentProps, type
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ClerkProvider, SignIn, SignUp, useAuth } from '@clerk/react';
 import { arSA, enUS, ruRU, trTR, ukUA } from '@clerk/localizations';
-import { publishableKeyFromHost } from '@clerk/react/internal';
+import { explicitClerkPublishableKey } from '@/lib/explicitClerkPublishableKey';
+import { resolveClerkProxyConfig } from '@/lib/clerk-proxy-config';
 import { shadcn } from '@clerk/themes';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { StaffSignInForm } from '@/components/staff-sign-in-form';
@@ -131,13 +132,10 @@ const KvkkPage = lazy(() => import('@/pages/site-pages').then((module) => ({ def
 const PrivacyPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.PrivacyPage })));
 const RefundPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.RefundPage })));
 const ServiceTermsPage = lazy(() => import('@/pages/site-pages').then((module) => ({ default: module.ServiceTermsPage })));
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-const clerkProxyUrl = import.meta.env.DEV
-  ? import.meta.env.VITE_CLERK_PROXY_URL
-  : `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/__clerk`;
+const clerkPubKey = explicitClerkPublishableKey(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY, import.meta.env.PROD);
+const clerkProxyUrl = import.meta.env.PROD
+  ? resolveClerkProxyConfig(import.meta.env.VITE_CLERK_PROXY_URL, window.location.origin, true).proxyUrl
+  : import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const isStaffDomain = window.location.hostname.toLowerCase() === 'panel.mmtglobal.com.tr';
 type ClerkLocalization = NonNullable<
@@ -154,7 +152,7 @@ const clerkLocalizations: Record<Locale, ClerkLocalization> = {
   ku: enUS as unknown as ClerkLocalization,
 };
 
-if (!clerkPubKey) {
+if (!clerkPubKey || (import.meta.env.PROD && !clerkProxyUrl)) {
   throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
 }
 
