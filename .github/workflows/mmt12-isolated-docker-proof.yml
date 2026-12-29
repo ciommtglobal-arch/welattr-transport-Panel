@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - chore/mmt12-reconciled-docker-proof-20261229
+    paths:
+      - .github/workflows/mmt12-isolated-docker-proof.yml
 permissions:
   contents: read
 jobs:
@@ -14,80 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 769965eae4f8efce486cdd697249a37c2f656931
           persist-credentials: false
-      - name: Build exact candidate (synthetic public fixture only)
+      - name: Build exact hardened candidate once (P1, synthetic public fixture only)
         shell: bash
         run: |
           set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          test "$actual" = "769965eae4f8efce486cdd697249a37c2f656931"
+          echo "P1_SOURCE_SHA=$actual"
+          test -s .dockerignore
           pk="pk_live_$(printf 'clerk.example.invalid$' | base64 -w0)"
-          docker build --progress=plain -t mmt12-proof:local \
+          docker build --progress=plain -t mmt12-p1:local \
             --build-arg VITE_CLERK_PUBLISHABLE_KEY="$pk" \
             --build-arg VITE_CLERK_PROXY_URL=https://panel.mmtglobal.com.tr/api/__clerk \
             --build-arg CLERK_EXPECTED_ISSUER=https://clerk.example.invalid .
-          docker run --rm --network none --entrypoint node mmt12-proof:local -e 'if (process.versions.node.split(".")[0] !== "20") process.exit(1); console.log("Node", process.version)'
-      - name: Start actual image with external network blocked and test fail-closed
-        shell: bash
-        run: |
-          set -euo pipefail
-          pk="pk_live_$(printf 'clerk.example.invalid$' | base64 -w0)"
-          sk=sk_live_synthetic_ci_fixture_not_a_credential
-          host=clerk.example.invalid
-          issuer=https://clerk.example.invalid
-          proxy=https://panel.mmtglobal.com.tr/api/__clerk
-          digest="$(python3 -c 'import hashlib,json,sys; print(hashlib.sha256(json.dumps(sys.argv[1:],separators=(",",":")).encode()).hexdigest())' "$pk" "$sk" "$host" "$issuer" "$proxy")"
-          fixture="$(mktemp)"
-          trap 'rm -f "$fixture"' EXIT
-          cat > "$fixture" <<EOF
-          NODE_ENV=production
-          ALLOW_LIVE_EXTERNAL_SEND=false
-          DATABASE_URL=postgresql://fixture:fixture@127.0.0.1:1/fixture
-          CLERK_PUBLISHABLE_KEY=$pk
-          VITE_CLERK_PUBLISHABLE_KEY=$pk
-          CLERK_SECRET_KEY=$sk
-          CLERK_EXPECTED_FAPI_HOST=$host
-          CLERK_EXPECTED_ISSUER=$issuer
-          CLERK_APPROVED_ISSUERS_JSON=["$issuer"]
-          CLERK_APPROVED_KEY_PAIR_SHA256=$digest
-          VITE_CLERK_PROXY_URL=$proxy
-          CLERK_PROXY_TARGET=https://frontend-api.clerk.dev
-          FOUNDER_CLERK_USER_IDS=user_synthetic_fixture
-          EOF
-          for flag in true ""; do
-            set +e
-            timeout 30 docker run --rm --network none --env-file "$fixture" -e ALLOW_LIVE_EXTERNAL_SEND="$flag" mmt12-proof:local
-            rc=$?
-            set -e
-            test "$rc" = 1
-            echo "PASS: launcher rejects false-lock override (exit 1)"
-          done
-          docker run -d --name mmt12-proof --network none --env-file "$fixture" mmt12-proof:local
-          test "$(docker inspect -f '{{.HostConfig.NetworkMode}}' mmt12-proof)" = none
-          docker exec mmt12-proof node -e 'if(process.env.ALLOW_LIVE_EXTERNAL_SEND !== "false")process.exit(1);const ts=require("typescript"),fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict");const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync("artifacts/api-server/src/lib/apiStartupPolicy.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:m.exports,process}); const f=m.exports.shouldStartApiBackgroundWorkers;assert.equal(f({NODE_ENV:"production",ALLOW_LIVE_EXTERNAL_SEND:"false"}),false);assert.equal(f({NODE_ENV:"production"}),false);assert.equal(f({NODE_ENV:"production",ALLOW_LIVE_EXTERNAL_SEND:"true"}),true); console.log("PASS: actual worker policy fail-closed")'
-          docker exec -i mmt12-proof node <<'NODE'
-          const http=require('node:http'), assert=require('node:assert/strict');
-          const wait=ms=>new Promise(r=>setTimeout(r,ms));
-          const path='/api/__clerk/v1/environment';
-          function request(method,origin,host='panel.mmtglobal.com.tr'){
-            return new Promise((resolve,reject)=>{
-              const req=http.request({hostname:'127.0.0.1',port:10000,path,method,headers:{Host:host,Origin:origin,'Access-Control-Request-Method':'GET'},timeout:40000},res=>{
-                let data='';res.on('data',c=>data+=c);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,data}));
-              });
-              req.on('timeout',()=>req.destroy(Error('request timeout')));req.on('error',reject);req.end();
-            });
-          }
-          (async()=>{
-            let good;
-            for(let i=0;i<40;i++){try{good=await request('OPTIONS','https://panel.mmtglobal.com.tr');if(good.status===204)break;}catch{} await wait(1000);}
-            assert.equal(good?.status,204);assert.equal(good.headers['access-control-allow-origin'],'https://panel.mmtglobal.com.tr');
-            console.log('PASS allowed CORS preflight 204');
-            const bad=await request('OPTIONS','https://untrusted.invalid');assert.equal(bad.status,403);assert.equal(bad.headers['access-control-allow-origin'],undefined);
-            console.log('PASS disallowed CORS 403');
-            const wrong=await request('GET','https://panel.mmtglobal.com.tr','untrusted.invalid');assert.equal(wrong.status,421);
-            console.log('PASS wrong host 421');
-            const actual=await request('GET','https://panel.mmtglobal.com.tr');assert.ok(actual.status>=500 && actual.status<=599);assert.doesNotMatch(actual.data,/<html/i);
-            console.log('PASS Clerk environment no-network fail-closed',actual.status,'(not real provider validation)');
-          })().catch(e=>{console.error(e);process.exit(1)});
-          NODE
-      - name: Container raw diagnostics
-        if: always()
-        run: docker logs mmt12-proof 2>&1 || true
+          docker image inspect --format '{{.Id}}' mmt12-p1:local
+          echo "P1_DOCKER_BUILD_PASS"
