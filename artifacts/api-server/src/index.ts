@@ -81,7 +81,9 @@ const onListening = (err?: Error) => {
       },
     });
   } else {
-    logger.info("Development API önizlemesinde arka plan worker'ları kapalı.");
+    logger.info(
+      "Arka plan worker'ları kapalı: NODE_ENV=production ve ALLOW_LIVE_EXTERNAL_SEND=true birlikte gerekli.",
+    );
   }
 };
 

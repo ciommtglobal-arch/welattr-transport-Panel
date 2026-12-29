@@ -1,0 +1,18 @@
+# Keep credentials, VCS metadata and generated files outside Docker build context.
+**/.env*
+**/*.key
+**/*.secret
+**/*.pem
+**/*.p12
+**/*.pfx
+**/.git
+**/node_modules
+**/coverage
+**/.cache
+**/.pnpm-store
+**/test-results
+**/playwright-report
+**/tmp
+**/.tmp
+**/*.log
+# Keep source tests and fixtures: the candidate runs its tests during build.
